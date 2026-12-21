@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
@@ -22,8 +23,24 @@ def _age_days(iso_ts: str | None) -> float:
         return 1e9
 
 
+def _fetch_repo_meta(repo: str, api_base: str, headers: dict[str, str]) -> dict[str, Any] | None:
+    try:
+        data = http_get_json(f"{api_base}/repos/{repo}", headers=headers, timeout=15).data or {}
+    except Exception as e:
+        log.debug("repo meta failed for %s: %s", repo, e)
+        return None
+    return {
+        "fetched_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        "stars": int(data.get("stargazers_count") or 0),
+        "archived": bool(data.get("archived")),
+        "disabled": bool(data.get("disabled")),
+        "fork": bool(data.get("fork")),
+        "pushed_at": data.get("pushed_at"),
+    }
+
+
 def apply_repo_meta(items: list[Opportunity], config: dict[str, Any], state: Any) -> None:
-    """Fetch cached repo metadata: skip archived/disabled repos, boost popular repos."""
+    """Fetch cached repo metadata in parallel: skip archived repos, boost popular repos."""
     cfg = config.get("repo_meta", {}) if isinstance(config.get("repo_meta"), dict) else {}
     if not cfg.get("enabled", True):
         return
@@ -39,33 +56,30 @@ def apply_repo_meta(items: list[Opportunity], config: dict[str, Any], state: Any
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    lookups = 0
-    checked_repos: set[str] = set()
+    # Collect unique repos that need fresh metadata (at most max_lookups per run).
+    to_fetch: list[str] = []
+    seen: set[str] = set()
+    for op in items:
+        if op.repo in seen:
+            continue
+        seen.add(op.repo)
+        meta = cache.get(op.repo)
+        if meta and _age_days(meta.get("fetched_at")) <= cache_days:
+            continue
+        if len(to_fetch) >= max_lookups:
+            break
+        to_fetch.append(op.repo)
+
+    if to_fetch:
+        # Parallel fetch keeps run time low when many repos are new.
+        with ThreadPoolExecutor(max_workers=min(8, len(to_fetch))) as pool:
+            results = list(pool.map(lambda r: (r, _fetch_repo_meta(r, api_base, headers)), to_fetch))
+        for repo, meta in results:
+            if meta is not None:
+                cache[repo] = meta  # Failures are not cached so they retry next run.
+
     for op in items:
         meta = cache.get(op.repo)
-        if not meta or _age_days(meta.get("fetched_at")) > cache_days:
-            if lookups >= max_lookups and op.repo not in checked_repos:
-                continue
-            if lookups >= max_lookups and op.repo not in cache:
-                continue
-            if op.repo not in checked_repos:
-                lookups += 1
-                checked_repos.add(op.repo)
-                try:
-                    data = http_get_json(f"{api_base}/repos/{op.repo}", headers=headers, timeout=15).data or {}
-                    meta = {
-                        "fetched_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
-                        "stars": int(data.get("stargazers_count") or 0),
-                        "archived": bool(data.get("archived")),
-                        "disabled": bool(data.get("disabled")),
-                        "fork": bool(data.get("fork")),
-                        "pushed_at": data.get("pushed_at"),
-                    }
-                    cache[op.repo] = meta
-                except Exception as e:
-                    log.debug("repo meta failed for %s: %s", op.repo, e)
-                    cache[op.repo] = {"fetched_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "stars": 0, "archived": False, "disabled": False, "fork": False}
-                    meta = cache[op.repo]
         if not meta:
             continue
         if skip_archived and (meta.get("archived") or meta.get("disabled")):

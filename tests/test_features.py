@@ -90,17 +90,22 @@ class RepoMetaTests(unittest.TestCase):
     def test_archived_repo_is_skipped_and_popular_boosted(self):
         cfg = load_config("config/config.example.toml")
         state = StateStore(path=Path("/tmp/unused-meta.json"))
-        with patch("src.core.repo_meta.http_get_json") as get_json:
-            get_json.side_effect = [
-                type("R", (), {"data": {"archived": True, "disabled": False, "stargazers_count": 5}})(),
-                type("R", (), {"data": {"archived": False, "disabled": False, "stargazers_count": 500}})(),
-            ]
+        def fake_get(url, **kwargs):
+            if "old/repo" in url:
+                return type("R", (), {"data": {"archived": True, "disabled": False, "stargazers_count": 5}})()
+            if "flaky/repo" in url:
+                raise RuntimeError("transient")
+            return type("R", (), {"data": {"archived": False, "disabled": False, "stargazers_count": 500}})()
+
+        with patch("src.core.repo_meta.http_get_json", side_effect=fake_get):
             another = _op(number=2, repo="ok/repo")
             archived = _op(number=1, repo="old/repo")
-            apply_repo_meta([archived, another], cfg, state)
+            flaky = _op(number=3, repo="flaky/repo")
+            apply_repo_meta([archived, another, flaky], cfg, state)
         self.assertEqual(archived.recommended_action, "skip")
         self.assertIn("archived", archived.risks[0].lower())
         self.assertTrue(any("stars" in w for w in another.why_now))
+        self.assertNotIn("flaky/repo", state.data.get("repo_meta_cache", {}))
 
 
 class ReportAndCommandsTests(unittest.TestCase):
@@ -172,6 +177,72 @@ class PaymentsHistoryTests(unittest.TestCase):
         self.assertEqual(len(entry["history"]), 1)
         self.assertEqual(entry["history"][0]["asset"], "ETH")
         self.assertAlmostEqual(entry["history"][0]["amount"], 0.25)
+
+
+class ScoreAccuracyTests(unittest.TestCase):
+    def test_keyword_matching_is_whole_word(self):
+        from src.core.score import _contains_any
+        self.assertFalse(_contains_any("the latest social update", {"test", "ci"}))
+        self.assertTrue(_contains_any("add a unit test here", {"test"}))
+        self.assertTrue(_contains_any("add documentation", {"documentation"}))
+
+
+class ClaimSafetyTests(unittest.TestCase):
+    def _cfg(self):
+        cfg = load_config("config/config.example.toml")
+        cfg["auto"]["enabled"] = True
+        cfg["github"]["write_token"] = "ghp_test"
+        return cfg
+
+    def _client(self):
+        return AiClient([ProviderTarget("nvidia", "https://a/v1", "qwen", "k")])
+
+    def test_no_claim_comment_when_ai_returns_no_edits(self):
+        cfg = self._cfg()
+        state = StateStore(path=Path("/tmp/unused-claim.json"))
+        empty_plan = EditPlan(pr_title="no change", pr_body="", files={}, patches={})
+        with (
+            patch.object(StateStore, "save", lambda self: None),
+            patch("src.auto.runner.gh.get_issue", return_value={"state": "open", "assignees": []}),
+            patch("src.auto.runner.gh.find_open_pr_for_issue", return_value=None),
+            patch("src.auto.runner.gh.ensure_writable_target", return_value={"push_repo": "bot/repo", "base_repo": "example/repo", "owner": "bot", "is_fork": True}),
+            patch("src.auto.runner.gh.get_repo", return_value={"default_branch": "main"}),
+            patch("src.auto.runner.generate_edit_plan", return_value=empty_plan),
+            patch("src.auto.runner.gh.comment_on_issue") as comment,
+        ):
+            result = run_automation([_op()], cfg, state, client=self._client())
+        self.assertEqual(result["submitted"], 0)
+        self.assertEqual(result["claimed"], 0)
+        self.assertFalse(comment.called)
+        self.assertEqual(state.data.get("auto_actions", []), [])
+
+    def test_claimed_issue_is_retried_without_second_claim_comment(self):
+        cfg = self._cfg()
+        state = StateStore(path=Path("/tmp/unused-claim.json"))
+        state.data["auto_actions"] = [
+            {"id": "github:example/repo#1", "repo": "example/repo", "number": 1, "title": "Fix typo in README",
+             "claim": True, "at": "2026-12-21T00:00:00Z", "status": "claimed", "skill_tags": ["docs"], "retry_count": 1}
+        ]
+        plan = EditPlan(pr_title="docs: fix typo", pr_body="Fixes #1", files={"README.md": "ok\n"}, summary="typo")
+        with (
+            patch.object(StateStore, "save", lambda self: None),
+            patch("src.auto.runner.gh.get_issue", return_value={"state": "open", "assignees": []}),
+            patch("src.auto.runner.gh.find_open_pr_for_issue", return_value=None),
+            patch("src.auto.runner.gh.ensure_writable_target", return_value={"push_repo": "bot/repo", "base_repo": "example/repo", "owner": "bot", "is_fork": True}),
+            patch("src.auto.runner.gh.get_repo", return_value={"default_branch": "main"}),
+            patch("src.auto.runner.generate_edit_plan", return_value=plan),
+            patch("src.auto.runner._git", return_value=""),
+            patch("src.auto.runner._validate_edits"),
+            patch("src.auto.runner.write_edits", return_value=["README.md"]),
+            patch("src.auto.runner.gh.create_pr", return_value={"html_url": "https://github.com/example/repo/pull/2"}),
+            patch("src.auto.runner.gh.comment_on_issue") as comment,
+        ):
+            result = run_automation([], cfg, state, client=self._client())
+        self.assertEqual(result["submitted"], 1)
+        # Only the PR link comment is posted, never a second claim comment.
+        self.assertEqual(comment.call_count, 1)
+        self.assertIn("Opened a PR", comment.call_args[0][3])
+        self.assertEqual(state.data["auto_actions"][0]["status"], "submitted")
 
 
 class RepoTestsRunnerTests(unittest.TestCase):

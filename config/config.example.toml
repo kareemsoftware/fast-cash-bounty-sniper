@@ -118,6 +118,8 @@ avoid_skill_tags = ["devops"]
 # Run the repo's Python tests before pushing a PR (skipped if pytest missing/no tests).
 test_before_pr = true
 test_timeout_seconds = 240
+# Retry a claimed issue whose PR failed, without posting a second claim comment.
+max_retries = 2
 
 [learning]
 # Learn from past outcomes: reward repos/tags that merged, punish failed/closed ones.

@@ -90,6 +90,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "avoid_skill_tags": ["devops"],
         "test_before_pr": True,
         "test_timeout_seconds": 240,
+        "max_retries": 2,
     },
     "learning": {
         "enabled": True,

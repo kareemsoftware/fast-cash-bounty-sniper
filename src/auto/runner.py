@@ -15,7 +15,7 @@ from typing import Any
 
 from src.ai.client import AiClient, AiError
 from src.auto import github_api as gh
-from src.auto.coder import generate_edit_plan, write_edits
+from src.auto.coder import EditPlan, generate_edit_plan, write_edits
 from src.core.learning import record_outcome
 from src.core.models import Opportunity, utc_now_iso
 from src.notify.telegram import send_telegram_text
@@ -35,11 +35,23 @@ def _claims_today(state: StateStore) -> int:
     return sum(1 for a in actions if str(a.get("at", "")).startswith(today) and a.get("claim"))
 
 
-def _already_acted(state: StateStore, op_id: str) -> bool:
-    actions = state.data.get("auto_actions") or []
-    for a in actions:
-        if a.get("id") == op_id and a.get("status") in {"claimed", "submitted"}:
-            return True
+def _find_action(state: StateStore, op_id: str) -> dict[str, Any] | None:
+    for a in state.data.get("auto_actions") or []:
+        if a.get("id") == op_id:
+            return a
+    return None
+
+
+def _already_acted(state: StateStore, op_id: str, max_retries: int = 2) -> bool:
+    entry = _find_action(state, op_id)
+    if not entry:
+        return False
+    status = entry.get("status")
+    if status in {"submitted", "merged", "closed"}:
+        return True
+    if status == "claimed":
+        # Claimed but no PR yet: allow retries until max_retries.
+        return int(entry.get("retry_count", 0)) >= max_retries
     return False
 
 
@@ -60,6 +72,13 @@ def _git(args: list[str], cwd: Path, token: str = "") -> str:
 
 def _current_sha() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+
+
+def _record_action(state: StateStore, entry: dict[str, Any]) -> None:
+    actions = state.data.setdefault("auto_actions", [])
+    actions.append(entry)
+    if len(actions) > 1000:
+        del actions[: len(actions) - 1000]
 
 
 def _validate_edits(repo_dir: Path, written: list[str]) -> None:
@@ -84,6 +103,10 @@ def _validate_edits(repo_dir: Path, written: list[str]) -> None:
                 json.loads(text)
             except json.JSONDecodeError as e:
                 raise ValueError(f"Invalid JSON in {rel}: {e}")
+        elif low.endswith(".go") and shutil.which("gofmt"):
+            proc = subprocess.run(["gofmt", "-e", rel], cwd=str(repo_dir), capture_output=True, text=True)
+            if proc.returncode != 0:
+                raise ValueError(f"Go syntax error in {rel}: {proc.stderr.strip()[:200]}")
 
 
 def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) -> None:
@@ -169,72 +192,47 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
     return result
 
 
-def _record_action(state: StateStore, entry: dict[str, Any]) -> None:
-    actions = state.data.setdefault("auto_actions", [])
-    actions.append(entry)
-    if len(actions) > 1000:
-        del actions[: len(actions) - 1000]
-
-
-def _execute_one(
+def _prepare_and_push(
     op: Opportunity,
     config: dict[str, Any],
     state: StateStore,
     client: AiClient,
     token: str,
+    *,
+    entry: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    auto_cfg = config.get("auto", {})
+    """Generate edits, validate them, claim (only when work is ready), push and open PR."""
     api_base = str(config.get("github", {}).get("api_base", "https://api.github.com")).rstrip("/")
     repo = op.repo
     number = int(op.issue_number or 0)
-    if not number or "/" not in repo:
-        return {"id": op.id, "status": "skipped", "error": "missing repo or issue number"}
-
-    # Fresh safety checks via the API: issue still open, unassigned, no open PR.
-    issue = gh.get_issue(token, repo, number, api_base)
-    if str(issue.get("state") or "").lower() != "open":
-        return {"id": op.id, "status": "skipped", "error": "issue is not open"}
-    if issue.get("assignees") or issue.get("assignee"):
-        return {"id": op.id, "status": "skipped", "error": "issue is already assigned"}
-    existing_pr = gh.find_open_pr_for_issue(token, repo, number, api_base)
-    if existing_pr:
-        return {"id": op.id, "status": "skipped", "error": f"open PR already exists: {existing_pr}"}
-
-    # 1) Claim the issue with a short comment.
-    claim_text = op.claim_draft or (
-        f"Hi! I'd like to take this issue. I can deliver a small scoped fix now and open a PR shortly."
-    )
     payout_line = format_payout_line(config)
-    if payout_line and payout_line not in claim_text:
-        claim_text = f"{claim_text}\n\n{payout_line}"
-    claim_url = ""
-    try:
-        comment = gh.comment_on_issue(token, repo, number, claim_text, api_base)
-        claim_url = str(comment.get("html_url") or "")
-    except Exception as e:
-        return {"id": op.id, "status": "failed", "error": f"claim comment failed: {e}"}
-    op.status = "claimed"
-    _record_action(
-        state,
-        {"id": op.id, "repo": repo, "number": number, "claim": True, "at": utc_now_iso(), "claim_url": claim_url, "status": "claimed"},
-    )
-    log.info("Claimed %s (%s)", op.id, claim_url or "no comment url")
 
-    # 2) Prepare a writable target (upstream if push allowed, otherwise a fork).
-    target = gh.ensure_writable_target(token, repo, api_base)
-    repo_info = gh.get_repo(token, repo, api_base)
+    # 1) Prepare a writable target (upstream if push allowed, otherwise a fork).
+    try:
+        target = gh.ensure_writable_target(token, repo, api_base)
+        repo_info = gh.get_repo(token, repo, api_base)
+    except Exception as e:
+        return {"id": op.id, "status": "failed", "claimed": False, "error": f"repo setup failed: {e}"}
     base_branch = str(repo_info.get("default_branch") or "main")
     branch = f"bounty/issue-{number}-{_current_sha()}"
 
-    # 3) Generate the code change with the AI model.
-    try:
-        plan = generate_edit_plan(client, token, repo, base_branch, op, api_base=api_base)
-    except (AiError, ValueError, Exception) as e:
-        return {"id": op.id, "status": "failed", "claimed": True, "error": f"AI code generation failed: {e}"}
-    if not plan.files:
-        return {"id": op.id, "status": "failed", "claimed": True, "error": "AI returned no file changes"}
+    # 2) Generate the code change BEFORE posting any public comment.
+    plan: EditPlan | None = None
+    last_err = ""
+    for _attempt in range(2):
+        try:
+            candidate = generate_edit_plan(client, token, repo, base_branch, op, api_base=api_base)
+        except Exception as e:
+            last_err = str(e)
+            continue
+        if candidate.files or candidate.patches:
+            plan = candidate
+            break
+        last_err = "AI returned no file changes"
+    if plan is None:
+        return {"id": op.id, "status": "failed", "claimed": False, "error": f"AI code generation failed: {last_err}"}
 
-    # 4) Clone, apply edits, commit, push, open PR.
+    # 3) Clone, apply, validate and test the edits locally first.
     repo_dir = Path(tempfile.mkdtemp(prefix="bounty-sniper-"))
     try:
         clone_url = f"https://github.com/{target['base_repo']}.git"
@@ -246,9 +244,47 @@ def _execute_one(
         _git(["checkout", "-b", branch], cwd=repo_dir)
         written = write_edits(repo_dir, plan.files, plan.patches)
         if not written:
-            return {"id": op.id, "status": "failed", "claimed": True, "error": "no files written"}
+            return {"id": op.id, "status": "failed", "claimed": False, "error": "no files written"}
         _validate_edits(repo_dir, written)
         _run_repo_tests(repo_dir, written, config)
+    except Exception as e:
+        shutil.rmtree(repo_dir, ignore_errors=True)
+        if entry is not None:
+            entry["retry_count"] = int(entry.get("retry_count", 0)) + 1
+            entry["error"] = str(e)
+        return {"id": op.id, "status": "failed", "claimed": entry is not None, "error": str(e)}
+
+    try:
+        # 4) Claim the issue now that a validated change exists.
+        if entry is None:
+            claim_text = op.claim_draft or (
+                "Hi! I'd like to take this issue. I can deliver a small scoped fix now and open a PR shortly."
+            )
+            if payout_line and payout_line not in claim_text:
+                claim_text = f"{claim_text}\n\n{payout_line}"
+            try:
+                comment = gh.comment_on_issue(token, repo, number, claim_text, api_base)
+            except Exception as e:
+                return {"id": op.id, "status": "failed", "claimed": False, "error": f"claim comment failed: {e}"}
+            claim_url = str(comment.get("html_url") or "")
+            entry = {
+                "id": op.id,
+                "repo": repo,
+                "number": number,
+                "title": op.title,
+                "url": op.url,
+                "claim": True,
+                "at": utc_now_iso(),
+                "claim_url": claim_url,
+                "status": "claimed",
+                "skill_tags": list(op.skill_tags),
+                "retry_count": 0,
+            }
+            _record_action(state, entry)
+            op.status = "claimed"
+            log.info("Claimed %s (%s)", op.id, claim_url or "no comment url")
+
+        # 5) Commit, push and open the PR.
         _git(["add", "-A"], cwd=repo_dir)
         commit_msg = f"{plan.pr_title}\n\nFixes #{number}"
         _git(["commit", "-m", commit_msg], cwd=repo_dir)
@@ -271,39 +307,60 @@ def _execute_one(
             api_base=api_base,
         )
         pr_url = str(pr.get("html_url") or "")
-        op.status = "submitted"
-        _record_action(
-            state,
+        entry.update(
             {
-                "id": op.id,
-                "repo": repo,
-                "number": number,
-                "claim": False,
-                "at": utc_now_iso(),
+                "status": "submitted",
                 "pr_url": pr_url,
                 "branch": branch,
                 "files": written,
                 "skill_tags": list(op.skill_tags),
-                "status": "submitted",
-            },
+                "submitted_at": utc_now_iso(),
+            }
         )
+        entry.pop("error", None)
+        op.status = "submitted"
         if pr_url:
             try:
-                gh.comment_on_issue(
-                    token,
-                    repo,
-                    number,
-                    f"Opened a PR for this: {pr_url}",
-                    api_base,
-                )
+                gh.comment_on_issue(token, repo, number, f"Opened a PR for this: {pr_url}", api_base)
             except Exception as e:
                 log.warning("PR link comment failed for %s: %s", op.id, e)
         log.info("Opened PR for %s: %s", op.id, pr_url)
         return {"id": op.id, "status": "submitted", "pr_url": pr_url, "files": written}
     except Exception as e:
+        entry["retry_count"] = int(entry.get("retry_count", 0)) + 1
+        entry["error"] = str(e)
         return {"id": op.id, "status": "failed", "claimed": True, "error": str(e)}
     finally:
         shutil.rmtree(repo_dir, ignore_errors=True)
+
+
+def _execute_one(
+    op: Opportunity,
+    config: dict[str, Any],
+    state: StateStore,
+    client: AiClient,
+    token: str,
+) -> dict[str, Any]:
+    api_base = str(config.get("github", {}).get("api_base", "https://api.github.com")).rstrip("/")
+    repo = op.repo
+    number = int(op.issue_number or 0)
+    if not number or "/" not in repo:
+        return {"id": op.id, "status": "skipped", "error": "missing repo or issue number"}
+
+    # Fresh safety checks via the API: issue still open, unassigned, no open PR.
+    try:
+        issue = gh.get_issue(token, repo, number, api_base)
+    except Exception as e:
+        return {"id": op.id, "status": "failed", "error": f"issue lookup failed: {e}"}
+    if str(issue.get("state") or "").lower() != "open":
+        return {"id": op.id, "status": "skipped", "error": "issue is not open"}
+    if issue.get("assignees") or issue.get("assignee"):
+        return {"id": op.id, "status": "skipped", "error": "issue is already assigned"}
+    existing_pr = gh.find_open_pr_for_issue(token, repo, number, api_base)
+    if existing_pr:
+        return {"id": op.id, "status": "skipped", "error": f"open PR already exists: {existing_pr}"}
+
+    return _prepare_and_push(op, config, state, client, token, entry=None)
 
 
 def run_automation(
@@ -315,7 +372,8 @@ def run_automation(
 ) -> dict[str, Any]:
     """Fully automatic mode: claim, implement, and open PRs for top opportunities.
 
-    Never raises. Respects max_actions_per_run and max_claims_per_day.
+    Never raises. Respects max_actions_per_run, max_claims_per_day and /pause.
+    Retries issues that were claimed but whose PR failed.
     """
     auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
     result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "submitted": 0, "actions": [], "errors": []}
@@ -348,35 +406,63 @@ def run_automation(
         return result
     max_actions = int(state.data.get("auto_limit_override") or auto_cfg.get("max_actions_per_run", 1))
     max_per_day = int(auto_cfg.get("max_claims_per_day", 3))
-    min_score = int(auto_cfg.get("min_score_auto", 80))
+    min_score = int(auto_cfg.get("min_score_auto", 60))
+    max_retries = int(auto_cfg.get("max_retries", 2))
     allowed_repos = {str(r).lower() for r in (auto_cfg.get("allowed_repos") or [])}
+    risky = set(auto_cfg.get("avoid_skill_tags", ["devops"]))
 
-    candidates = [
+    # 1) Retry claimed issues whose PR step failed earlier (no new claim comment).
+    claimed_retries: list[dict[str, Any]] = []
+    for entry in state.data.get("auto_actions") or []:
+        if entry.get("status") != "claimed":
+            continue
+        if int(entry.get("retry_count", 0)) >= max_retries:
+            continue
+        repo = str(entry.get("repo") or "")
+        if not repo or (allowed_repos and repo.lower() not in allowed_repos):
+            continue
+        op = Opportunity(
+            id=str(entry.get("id")),
+            source="retry",
+            title=str(entry.get("title") or f"Fix issue #{entry.get('number')}"),
+            url=str(entry.get("url") or f"https://github.com/{repo}/issues/{entry.get('number')}"),
+            repo=repo,
+            issue_number=int(entry.get("number") or 0),
+            skill_tags=list(entry.get("skill_tags") or []),
+            score=min_score,
+            recommended_action="claim_now",
+        )
+        claimed_retries.append({"op": op, "entry": entry})
+
+    fresh_candidates = [
         op
         for op in opportunities
         if op.recommended_action == "claim_now"
         and op.score >= min_score
         and op.issue_number
         and (not allowed_repos or op.repo.lower() in allowed_repos)
-        and not _already_acted(state, op.id)
+        and not _already_acted(state, op.id, max_retries)
+        and not risky.intersection(op.skill_tags)
     ]
+    work: list[tuple[Opportunity, dict[str, Any] | None]] = [
+        (item["op"], item["entry"]) for item in claimed_retries
+    ] + [(op, None) for op in fresh_candidates]
 
-    # Small docs/typo issues are the safest first automation targets.
-    risky = set(auto_cfg.get("avoid_skill_tags", ["devops"]))
-    candidates = [op for op in candidates if not risky.intersection(op.skill_tags)]
-
-    for op in candidates:
+    for op, retry_entry in work:
         if result["attempted"] >= max_actions:
             break
-        if _claims_today(state) >= max_per_day:
+        if retry_entry is None and _claims_today(state) >= max_per_day:
             result["errors"].append(f"Daily claim limit reached ({max_per_day}).")
             break
         result["attempted"] += 1
         if dry_run:
-            result["actions"].append({"id": op.id, "status": "dry_run", "would": "claim + implement + open PR"})
+            result["actions"].append({"id": op.id, "status": "dry_run", "would": "generate + validate + claim + PR"})
             continue
         try:
-            outcome = _execute_one(op, config, state, client, token)
+            if retry_entry is not None:
+                outcome = _prepare_and_push(op, config, state, client, token, entry=retry_entry)
+            else:
+                outcome = _execute_one(op, config, state, client, token)
         except Exception as e:
             outcome = {"id": op.id, "status": "failed", "error": str(e)}
         result["actions"].append(outcome)
@@ -388,7 +474,9 @@ def run_automation(
             result["claimed"] += 1
             state.mark_notified(op.to_dict())
         if outcome.get("status") == "failed":
-            result["errors"].append(f"{op.id}: {outcome.get('error')}")
+            msg = f"{op.id}: {outcome.get('error')}"
+            result["errors"].append(msg)
+            log.warning("Auto action failed: %s", msg)
             record_outcome(state, op.repo, op.skill_tags, "failed")
         try:
             state.save()

@@ -55,6 +55,14 @@ Notes:
 - Payout depends on the maintainer merging the PR and on the platform. No tool can guarantee income.
 - Check the repo and bounty rules before enabling; auto-comments can break some project rules.
 
+## Reliability Rules
+
+- **Claim after validation:** the agent generates edits, applies them, validates syntax (Python/JSON/Go via gofmt where available) and runs repo tests *before* posting the claim comment. A failed AI answer never leaves a public claim without a PR.
+- **Retry claimed issues:** if a PR step fails after claiming, the next runs retry the PR (up to `max_retries`, default 2) without posting a second claim comment.
+- **Whole-word scoring:** keyword matching uses word boundaries, so "latest" does not match "test" and "social" does not match "ci".
+- **Fast metadata:** repo metadata is fetched in parallel and failures are not cached.
+- **AI retries:** enrichment and code generation rotate between NVIDIA, Kilo and OpenRouter on failure.
+
 ## Advanced Features
 
 1. **Wider sources:** 8 GitHub search queries (bounty, reward, 💎 Bounty, fresh, docs, bug, good first issue, title bounty).

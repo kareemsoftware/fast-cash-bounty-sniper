@@ -86,11 +86,19 @@ def _clean_str_list(value: Any, limit: int) -> list[str]:
 
 def enrich_opportunity(op: Opportunity, client: AiClient) -> bool:
     """Ask the AI to complete the action pack in place. Returns True on success."""
-    try:
-        reply = client.chat(build_messages(op))
-        data = _extract_json(reply.text)
-    except (AiError, ValueError, json.JSONDecodeError) as e:
-        log.warning("AI enrichment failed for %s: %s", op.id, e)
+    reply = None
+    data: dict[str, Any] | None = None
+    last_err: Exception | None = None
+    for attempt in range(2):
+        try:
+            c = client.copy_with(rotate=attempt) if hasattr(client, "copy_with") else client
+            reply = c.chat(build_messages(op))
+            data = _extract_json(reply.text)
+            break
+        except (AiError, ValueError, json.JSONDecodeError) as e:
+            last_err = e
+    if data is None or reply is None:
+        log.warning("AI enrichment failed for %s: %s", op.id, last_err)
         return False
 
     summary = " ".join(str(data.get("summary") or "").split())

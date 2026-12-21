@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any
 
 from src.core.models import Opportunity, ScoreBreakdown
@@ -33,8 +34,14 @@ def _norm(text: str | None) -> str:
     return (text or "").lower()
 
 
+@lru_cache(maxsize=512)
+def _keyword_pattern(keyword: str) -> re.Pattern[str]:
+    return re.compile(r"(?<![a-z0-9])" + re.escape(keyword) + r"(?![a-z0-9])")
+
+
 def _contains_any(text: str, keywords: set[str]) -> bool:
-    return any(k in text for k in keywords)
+    # Whole-word matching: 'test' must not match 'latest', 'ci' must not match 'social'.
+    return any(_keyword_pattern(k).search(text) for k in keywords)
 
 
 def _parse_bounty_from_text(text: str) -> float | None:
