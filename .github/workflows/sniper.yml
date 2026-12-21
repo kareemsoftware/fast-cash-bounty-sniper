@@ -2,18 +2,26 @@ name: Bounty Sniper
 
 on:
   schedule:
-    # Every 30 minutes. GitHub cron can be delayed slightly during high load.
+    # Every 30 minutes, 24/7. GitHub cron can be delayed slightly during high load.
     - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Run without sending Telegram notifications"
+        description: "Run without sending Telegram notifications or claiming/opening PRs"
         required: false
         default: "false"
         type: choice
         options:
           - "false"
           - "true"
+      auto:
+        description: "Fully automatic mode (claim + AI implement + open PR)"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
 
 permissions:
   contents: write
@@ -25,7 +33,7 @@ concurrency:
 jobs:
   hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,17 +43,33 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
       - name: Run bounty sniper
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Optional: free NVIDIA NIM key. If unset, Kilo gateway is used (no key needed).
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          # PAT with write access to fork repos and open PRs (classic PAT: repo scope).
+          GITHUB_WRITE_TOKEN: ${{ secrets.AUTO_GITHUB_TOKEN }}
+          # Fully automatic mode: claim -> AI implements -> open PR.
+          AUTO_ENABLED: ${{ github.event.inputs.auto || 'true' }}
+          AUTO_MAX_ACTIONS_PER_RUN: ${{ vars.AUTO_MAX_ACTIONS_PER_RUN || '1' }}
+          AUTO_MAX_CLAIMS_PER_DAY: ${{ vars.AUTO_MAX_CLAIMS_PER_DAY || '3' }}
+          AUTO_MIN_SCORE: ${{ vars.AUTO_MIN_SCORE || '60' }}
+          # Optional comma-separated whitelist of repos you trust, e.g. "owner/repo".
+          AUTO_ALLOWED_REPOS: ${{ vars.AUTO_ALLOWED_REPOS || '' }}
+          PAYOUT_WALLET: ${{ vars.PAYOUT_WALLET || '0x336B69ce5708b83c388F9d41F1D2fA8CEB409551' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           LOG_LEVEL: INFO
         run: |
-          python -m src.main --config config/config.example.toml
+          python -m src.main --config config/config.example.toml --auto
 
-      - name: Commit state (dedupe memory)
+      - name: Commit state (dedupe memory + PR/payment tracking)
+        if: always()
         run: |
           git add data/state.json 2>/dev/null || true
           if git diff --cached --quiet -- data/state.json; then
@@ -56,3 +80,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(state): update bounty sniper state [skip ci]"
           git push
+
+      - name: Alert on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            python - <<'PY'
+          import os, urllib.request, json
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          chat = os.environ["TELEGRAM_CHAT_ID"]
+          text = f"Bounty Sniper run failed: {os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"
+          data = json.dumps({"chat_id": chat, "text": text}).encode()
+          req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data, headers={"Content-Type": "application/json"})
+          urllib.request.urlopen(req, timeout=20).read()
+          PY
+          fi
