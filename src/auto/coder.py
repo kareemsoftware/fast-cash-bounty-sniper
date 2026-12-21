@@ -23,9 +23,9 @@ SKIP_PARTS = {
     "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Cargo.lock",
 }
 MAX_TREE_FILES = 400
-MAX_CONTEXT_FILES = 3
+MAX_CONTEXT_FILES = 5
 MAX_FILE_BYTES = 24_000
-MAX_TOTAL_CONTEXT_CHARS = 30_000
+MAX_TOTAL_CONTEXT_CHARS = 36_000
 
 
 @dataclass
@@ -60,12 +60,23 @@ def _keywords(text: str) -> set[str]:
     return {w for w in words if w not in stop}
 
 
+def _mentioned_paths(text: str) -> list[str]:
+    pattern = r"[A-Za-z0-9_./-]+\.(?:py|js|ts|tsx|jsx|go|rs|java|rb|php|c|h|cpp|cs|md|rst|json|toml|yaml|yml)"
+    found = []
+    for m in re.finditer(pattern, text):
+        p = m.group(0).lstrip("./")
+        if p and p not in found:
+            found.append(p)
+    return found
+
+
 def select_context_files(
     token: str,
     repo: str,
     ref: str,
     op: Opportunity,
     api_base: str = "https://api.github.com",
+    issue_body: str = "",
 ) -> tuple[list[str], dict[str, str]]:
     """Return (candidate_paths_sample, {path: text}) for AI context."""
     try:
@@ -78,11 +89,15 @@ def select_context_files(
         if path and _is_candidate(path, item.get("size")):
             candidates.append((path, int(item.get("size") or 0)))
 
-    kw = _keywords(f"{op.title} {op.body_excerpt} {op.labels}")
+    full_text = f"{op.title} {op.body_excerpt} {issue_body} {' '.join(op.labels)}"
+    kw = _keywords(full_text)
+    mentioned = _mentioned_paths(full_text)
     scored: list[tuple[int, str]] = []
     for path, _size in candidates:
         low = path.lower()
         score = 0
+        if any(low == m.lower() or low.endswith("/" + m.lower()) or m.lower().endswith("/" + low) for m in mentioned):
+            score += 100  # Files explicitly named in the issue are the best context.
         if low in {"readme.md", "readme.rst", "readme.txt"} or low.endswith("/readme.md"):
             score += 3
         for word in kw:
@@ -200,7 +215,7 @@ def generate_edit_plan(
     except Exception:
         issue = None
     issue_body = str((issue or {}).get("body") or op.body_excerpt or "")
-    tree_paths, context = select_context_files(token, repo, ref, op, api_base)
+    tree_paths, context = select_context_files(token, repo, ref, op, api_base, issue_body)
     messages = build_edit_messages(op, issue_body, tree_paths, context)
     # Full file contents need more output room than a short summary.
     # Reasoning models spend tokens on reasoning before the JSON answer.
