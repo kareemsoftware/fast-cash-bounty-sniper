@@ -206,6 +206,7 @@ def generate_edit_plan(
     op: Opportunity,
     *,
     api_base: str = "https://api.github.com",
+    feedback: str = "",
 ) -> EditPlan:
     issue = None
     try:
@@ -217,6 +218,13 @@ def generate_edit_plan(
     issue_body = str((issue or {}).get("body") or op.body_excerpt or "")
     tree_paths, context = select_context_files(token, repo, ref, op, api_base, issue_body)
     messages = build_edit_messages(op, issue_body, tree_paths, context)
+    if feedback:
+        messages.append(
+            {
+                "role": "user",
+                "content": f"A reviewer rejected the previous attempt. Fix these problems and return the full JSON again: {feedback}",
+            }
+        )
     # Full file contents need more output room than a short summary.
     # Reasoning models spend tokens on reasoning before the JSON answer.
     token_budget = max(client.max_tokens, 16384)

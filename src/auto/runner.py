@@ -16,6 +16,7 @@ from typing import Any
 from src.ai.client import AiClient, AiError
 from src.auto import github_api as gh
 from src.auto.coder import EditPlan, generate_edit_plan, write_edits
+from src.auto.review import review_plan
 from src.core.learning import record_outcome
 from src.core.models import Opportunity, utc_now_iso
 from src.notify.telegram import send_telegram_text
@@ -192,6 +193,11 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
     return result
 
 
+def auto_cfg_enabled(config: dict[str, Any], key: str, default: bool) -> bool:
+    auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
+    return bool(auto_cfg.get(key, default))
+
+
 def _prepare_and_push(
     op: Opportunity,
     config: dict[str, Any],
@@ -217,18 +223,34 @@ def _prepare_and_push(
     branch = f"bounty/issue-{number}-{_current_sha()}"
 
     # 2) Generate the code change BEFORE posting any public comment.
+    #    A second AI pass reviews the edit; rejected edits are regenerated once with feedback.
     plan: EditPlan | None = None
     last_err = ""
-    for _attempt in range(2):
+    feedback = ""
+    review_enabled = bool(auto_cfg_enabled(config, "review_before_pr", True))
+    for attempt in range(2):
         try:
-            candidate = generate_edit_plan(client, token, repo, base_branch, op, api_base=api_base)
+            candidate = generate_edit_plan(client, token, repo, base_branch, op, api_base=api_base, feedback=feedback)
         except Exception as e:
             last_err = str(e)
             continue
-        if candidate.files or candidate.patches:
-            plan = candidate
-            break
-        last_err = "AI returned no file changes"
+        if not (candidate.files or candidate.patches):
+            last_err = "AI returned no file changes"
+            continue
+        if review_enabled:
+            issue_body = ""
+            try:
+                issue_body = str((gh.get_issue(token, repo, number, api_base) or {}).get("body") or "")
+            except Exception:
+                pass
+            verdict = review_plan(client, op, candidate, issue_body)
+            if not verdict.get("approve", True) and attempt == 0:
+                feedback = "; ".join(verdict.get("issues") or [])[:600] or "change does not fully solve the issue"
+                last_err = f"review rejected: {feedback}"
+                log.info("AI review rejected first attempt for %s: %s", op.id, feedback[:200])
+                continue
+        plan = candidate
+        break
     if plan is None:
         return {"id": op.id, "status": "failed", "claimed": False, "error": f"AI code generation failed: {last_err}"}
 

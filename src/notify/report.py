@@ -45,6 +45,63 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
     return "\n".join(lines)
 
 
+def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any = None) -> str:
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    runs = [r for r in (state.data.get("runs") or []) if str(r.get("finished_at", "")).startswith(month)]
+    fetched = sum(int(r.get("fetched_total") or 0) for r in runs)
+    new_count = sum(int(r.get("new_count") or 0) for r in runs)
+    submitted = sum(int(r.get("auto_submitted") or 0) for r in runs)
+
+    actions = state.data.get("auto_actions") or []
+    month_actions = [a for a in actions if str(a.get("submitted_at") or a.get("at") or "").startswith(month)]
+    month_submitted = sum(1 for a in month_actions if a.get("pr_url"))
+    month_merged = sum(1 for a in month_actions if a.get("status") == "merged")
+    total_merged = sum(1 for a in actions if a.get("status") == "merged")
+    total_submitted = sum(1 for a in actions if a.get("status") in {"submitted", "merged", "closed"})
+
+    lines = [
+        f"Bounty Sniper monthly report ({month})",
+        f"Runs: {len(runs)} | fetched: {fetched} | new: {new_count} | PRs opened: {month_submitted} | merged: {month_merged}",
+        f"All-time: PRs opened {total_submitted} | merged {total_merged}",
+    ]
+    if payments_state is not None:
+        wallet = str((config.get("payments") or {}).get("wallet_address") or "")
+        data = (payments_state.data.get("payments") or {}).get(wallet) or {}
+        totals: dict[str, float] = {}
+        for item in data.get("history") or []:
+            if str(item.get("at", "")).startswith(month):
+                asset = str(item.get("asset") or "?")
+                totals[asset] = totals.get(asset, 0.0) + float(item.get("amount") or 0)
+        if totals:
+            lines.append("Income this month: " + ", ".join(f"{v:g} {k}" for k, v in sorted(totals.items())))
+        else:
+            lines.append("Income this month: none yet")
+        if data:
+            lines.append(f"Wallet balance: {float(data.get('eth') or 0):.6f} ETH | {float(data.get('usdc') or 0):.2f} USDC")
+    return "\n".join(lines)
+
+
+def maybe_send_monthly_report(config: dict[str, Any], state: Any, payments_state: Any = None) -> dict[str, Any]:
+    """Send one monthly Telegram report on/after the configured day. Never raises."""
+    app = config.get("app", {})
+    result: dict[str, Any] = {"sent": False}
+    if not app.get("send_monthly_report", True):
+        return result
+    now = datetime.now(timezone.utc)
+    month = now.strftime("%Y-%m")
+    day = int(app.get("monthly_report_day", 1))
+    if now.day < day:
+        return result
+    if state.data.get("last_monthly_report") == month:
+        return result
+    text = build_monthly_report(config, state, payments_state)
+    if send_telegram_text(config, text):
+        state.data["last_monthly_report"] = month
+        result["sent"] = True
+    result["text"] = text
+    return result
+
+
 def maybe_send_daily_report(config: dict[str, Any], state: Any, payments_state: Any = None) -> dict[str, Any]:
     """Send one daily Telegram report after the configured UTC hour. Never raises."""
     app = config.get("app", {})

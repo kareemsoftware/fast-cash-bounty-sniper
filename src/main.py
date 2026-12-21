@@ -23,7 +23,12 @@ from src.core.repo_meta import apply_repo_meta
 from src.core.score import score_opportunity
 from src.health import run_health_checks
 from src.notify.commands import poll_commands
-from src.notify.report import maybe_send_daily_report
+from src.notify.report import (
+    build_daily_report,
+    build_monthly_report,
+    maybe_send_daily_report,
+    maybe_send_monthly_report,
+)
 from src.notify.telegram import notify_opportunities, notify_summary
 from src.payments.wallet import check_payments
 from src.storage.state import StateStore
@@ -113,6 +118,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--auto", action="store_true", help="Fully automatic mode: claim, implement with AI, open PR")
     parser.add_argument("--health", action="store_true", help="Check GitHub, Telegram, AI, RPC and exit")
     parser.add_argument("--payments-only", action="store_true", help="Only check the payout wallet and exit")
+    parser.add_argument("--report", action="store_true", help="Print daily + monthly earnings report and exit")
     return parser.parse_args()
 
 
@@ -145,6 +151,14 @@ def main() -> int:
                 failed += 1
             print(f"[{mark}] {c['name']}: {c['detail']}")
         return 0 if failed == 0 else 1
+
+    if args.report:
+        r_state = StateStore.load(config.get("app", {}).get("state_path", "data/state.json"))
+        p_state = StateStore.load(config.get("app", {}).get("payments_state_path", "data/payments_state.json"))
+        print(build_daily_report(config, r_state, p_state))
+        print("")
+        print(build_monthly_report(config, r_state, p_state))
+        return 0
 
     if args.payments_only:
         p_state = StateStore.load(config.get("app", {}).get("payments_state_path", "data/payments_state.json"))
@@ -233,6 +247,9 @@ def main() -> int:
     daily_result = maybe_send_daily_report(config, state, payments_state)
     if daily_result.get("sent"):
         log.info("Daily report sent")
+    monthly_result = maybe_send_monthly_report(config, state, payments_state)
+    if monthly_result.get("sent"):
+        log.info("Monthly report sent")
 
     # Console report
     print_report(ranked, new_items, notifiable, limit=args.limit or 15)

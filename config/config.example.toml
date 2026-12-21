@@ -13,6 +13,9 @@ payments_state_path = "data/payments_state.json"
 # One Telegram report per day after this UTC hour.
 send_daily_report = true
 daily_report_hour_utc = 8
+# Monthly report on day 1 (after the daily hour).
+send_monthly_report = true
+monthly_report_day = 1
 log_level = "INFO"
 
 # Crisis profile: optimize for "one deal in 7 days"
@@ -41,6 +44,8 @@ queries = [
   "is:issue is:open label:bounty no:assignee sort:created-desc",
   "is:issue is:open label:\"💎 Bounty\" no:assignee sort:updated-desc",
   "is:issue is:open label:reward no:assignee sort:updated-desc",
+  "is:issue is:open label:bounty no:assignee sort:comments-asc",
+  "is:issue is:open label:paid no:assignee sort:updated-desc",
   "is:issue is:open label:bounty label:\"good first issue\" no:assignee sort:updated-desc",
   "is:issue is:open label:bounty label:documentation no:assignee sort:updated-desc",
   "is:issue is:open label:bounty label:bug no:assignee sort:updated-desc",
@@ -120,6 +125,8 @@ test_before_pr = true
 test_timeout_seconds = 240
 # Retry a claimed issue whose PR failed, without posting a second claim comment.
 max_retries = 2
+# Second AI pass reviews every edit; rejected edits are regenerated once with feedback.
+review_before_pr = true
 
 [learning]
 # Learn from past outcomes: reward repos/tags that merged, punish failed/closed ones.

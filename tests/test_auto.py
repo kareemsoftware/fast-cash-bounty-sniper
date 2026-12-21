@@ -94,6 +94,7 @@ class RunnerTests(unittest.TestCase):
             ),
             patch("src.auto.runner.gh.get_repo", return_value={"default_branch": "main"}),
             patch("src.auto.runner.generate_edit_plan", return_value=plan),
+            patch("src.auto.runner.review_plan", return_value={"approve": True, "issues": []}),
             patch("src.auto.runner._git", return_value=""),
             patch("src.auto.runner._validate_edits"),
             patch("src.auto.runner.write_edits", return_value=["README.md"]),

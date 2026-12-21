@@ -55,6 +55,18 @@ Notes:
 - Payout depends on the maintainer merging the PR and on the platform. No tool can guarantee income.
 - Check the repo and bounty rules before enabling; auto-comments can break some project rules.
 
+## AI Review Gate
+
+Before a PR is opened, a second AI pass reviews the proposed change against the issue:
+- rejected edits are regenerated once with the reviewer's feedback (`auto.review_before_pr = true`),
+- if the reviewer is unavailable, the edit is not blocked.
+
+## Reports & CLI
+
+- Daily Telegram report (default after 08:00 UTC) and monthly income report on day 1.
+- `python3 -m src.main --config config/config.example.toml --report` prints daily + monthly earnings.
+- 10 GitHub search queries now (including low-competition `comments-asc` and `label:paid`).
+
 ## Reliability Rules
 
 - **Claim after validation:** the agent generates edits, applies them, validates syntax (Python/JSON/Go via gofmt where available) and runs repo tests *before* posting the claim comment. A failed AI answer never leaves a public claim without a PR.

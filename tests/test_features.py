@@ -231,6 +231,7 @@ class ClaimSafetyTests(unittest.TestCase):
             patch("src.auto.runner.gh.ensure_writable_target", return_value={"push_repo": "bot/repo", "base_repo": "example/repo", "owner": "bot", "is_fork": True}),
             patch("src.auto.runner.gh.get_repo", return_value={"default_branch": "main"}),
             patch("src.auto.runner.generate_edit_plan", return_value=plan),
+            patch("src.auto.runner.review_plan", return_value={"approve": True, "issues": []}),
             patch("src.auto.runner._git", return_value=""),
             patch("src.auto.runner._validate_edits"),
             patch("src.auto.runner.write_edits", return_value=["README.md"]),
@@ -243,6 +244,64 @@ class ClaimSafetyTests(unittest.TestCase):
         self.assertEqual(comment.call_count, 1)
         self.assertIn("Opened a PR", comment.call_args[0][3])
         self.assertEqual(state.data["auto_actions"][0]["status"], "submitted")
+
+
+class ReviewGateTests(unittest.TestCase):
+    def _cfg(self):
+        cfg = load_config("config/config.example.toml")
+        cfg["auto"]["enabled"] = True
+        cfg["github"]["write_token"] = "ghp_test"
+        return cfg
+
+    def _client(self):
+        return AiClient([ProviderTarget("nvidia", "https://a/v1", "qwen", "k")])
+
+    def test_rejected_edit_is_regenerated_with_feedback(self):
+        cfg = self._cfg()
+        state = StateStore(path=Path("/tmp/unused-review.json"))
+        good = EditPlan(pr_title="docs: fix typo", pr_body="Fixes #1", files={"README.md": "ok\n"}, summary="typo")
+        feedback_seen = {}
+
+        def fake_gen(client, token, repo, ref, op, api_base="", feedback=""):
+            feedback_seen.setdefault("calls", []).append(feedback)
+            return good
+
+        with (
+            patch.object(StateStore, "save", lambda self: None),
+            patch("src.auto.runner.gh.get_issue", return_value={"state": "open", "assignees": [], "body": "fix typo"}),
+            patch("src.auto.runner.gh.find_open_pr_for_issue", return_value=None),
+            patch("src.auto.runner.gh.ensure_writable_target", return_value={"push_repo": "bot/repo", "base_repo": "example/repo", "owner": "bot", "is_fork": True}),
+            patch("src.auto.runner.gh.get_repo", return_value={"default_branch": "main"}),
+            patch("src.auto.runner.generate_edit_plan", side_effect=fake_gen),
+            patch("src.auto.runner.review_plan", side_effect=[
+                {"approve": False, "issues": ["wrong line changed"]},
+                {"approve": True, "issues": []},
+            ]),
+            patch("src.auto.runner._git", return_value=""),
+            patch("src.auto.runner._validate_edits"),
+            patch("src.auto.runner.write_edits", return_value=["README.md"]),
+            patch("src.auto.runner.gh.create_pr", return_value={"html_url": "https://github.com/example/repo/pull/9"}),
+            patch("src.auto.runner.gh.comment_on_issue"),
+        ):
+            result = run_automation([_op()], cfg, state, client=self._client())
+        self.assertEqual(result["submitted"], 1)
+        self.assertEqual(len(feedback_seen["calls"]), 2)
+        self.assertIn("wrong line changed", feedback_seen["calls"][1])
+
+
+class MonthlyReportTests(unittest.TestCase):
+    def test_monthly_report_counts_income(self):
+        from src.notify.report import build_monthly_report
+        cfg = load_config("config/config.example.toml")
+        state = StateStore(path=Path("/tmp/unused-month.json"))
+        wallet = cfg["payments"]["wallet_address"]
+        pstate = StateStore(path=Path("/tmp/unused-month-pay.json"))
+        pstate.data["payments"] = {wallet: {
+            "eth": 0.5, "usdc": 50.0,
+            "history": [{"at": __import__("src.core.models", fromlist=["utc_now_iso"]).utc_now_iso(), "asset": "USDC", "amount": 50.0}],
+        }}
+        text = build_monthly_report(cfg, state, pstate)
+        self.assertIn("Income this month: 50 USDC", text)
 
 
 class RepoTestsRunnerTests(unittest.TestCase):

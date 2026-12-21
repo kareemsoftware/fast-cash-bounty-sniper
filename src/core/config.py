@@ -28,6 +28,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "payments_state_path": "data/payments_state.json",
         "send_daily_report": True,
         "daily_report_hour_utc": 8,
+        "send_monthly_report": True,
+        "monthly_report_day": 1,
         "log_level": "INFO",
     },
     "profile": {
@@ -91,6 +93,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "test_before_pr": True,
         "test_timeout_seconds": 240,
         "max_retries": 2,
+        "review_before_pr": True,
     },
     "learning": {
         "enabled": True,
