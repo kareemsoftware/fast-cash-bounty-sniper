@@ -1,0 +1,60 @@
+# Fast-Cash Bounty Sniper configuration
+# Copy to config/config.toml and adjust. Secrets must come from environment variables.
+
+[app]
+name = "Fast-Cash Bounty Sniper"
+timezone = "UTC"
+max_notifications_per_run = 3
+min_score_notify = 75
+min_score_summary = 55
+dry_run = false
+state_path = "data/state.json"
+log_level = "INFO"
+
+# Crisis profile: optimize for "one deal in 7 days"
+# Available lanes: docs, translation, python, javascript, frontend, devops
+[profile]
+skill_lanes = ["docs", "translation", "python", "javascript"]
+preferred_languages = ["Python", "JavaScript", "TypeScript", "Shell", "Markdown"]
+preferred_labels = ["documentation", "docs", "good first issue", "help wanted", "bug", "translation", "i18n"]
+avoid_labels = ["security", "crypto-mining", "spam"]
+max_issue_age_days = 45
+min_bounty_usd = 20
+max_bounty_usd = 300
+preferred_bounty_min_usd = 25
+preferred_bounty_max_usd = 150
+
+[github]
+enabled = true
+# Use GITHUB_TOKEN env var for higher rate limits (recommended). Public search works without it but is limited.
+api_base = "https://api.github.com"
+per_page = 20
+max_pages_per_query = 1
+# Search queries run each cycle. Keep small to respect rate limits.
+# GitHub search qualifiers: https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests
+queries = [
+  "is:issue is:open label:bounty no:assignee sort:updated-desc",
+  "is:issue is:open label:\"💎 Bounty\" no:assignee sort:updated-desc",
+  "is:issue is:open label:bounty label:\"good first issue\" no:assignee sort:updated-desc",
+  "is:issue is:open label:bounty label:documentation no:assignee sort:updated-desc",
+  "is:issue is:open label:bounty label:bug no:assignee sort:updated-desc"
+]
+# Optional: restrict to orgs/repos (empty = global)
+include_repos = []
+exclude_repos = []
+
+[algora]
+enabled = false
+# Best-effort Algora org endpoint. API shapes may change; GitHub Search is the primary source.
+# If you know an Algora org slug, add it here and set enabled = true.
+api_base = "https://console.algora.io/api"
+orgs = [
+  # "your-org-slug"
+]
+limit_per_org = 20
+
+[telegram]
+enabled = true
+# TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be provided via environment variables.
+# Never hardcode secrets.
+send_summary_when_no_new = false

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Local config (may contain personal preferences; secrets must still use env vars)
+config/config.toml
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
+
+# Logs/temp
+*.log
+/tmp/

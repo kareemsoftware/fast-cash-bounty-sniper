@@ -1,0 +1,6 @@
+# No external runtime dependencies required.
+# The project uses Python standard library only (Python 3.11+).
+#
+# Optional dev tools (uncomment if you want):
+# ruff>=0.6.0
+# pytest>=8.0.0

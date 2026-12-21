@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from typing import Any
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+@dataclass
+class ScoreBreakdown:
+    cash_speed: int = 0
+    solvability: int = 0
+    skill_fit: int = 0
+    maintainer_trust: int = 0
+    competition_penalty: int = 0
+    risk_penalty: int = 0
+
+    @property
+    def total(self) -> int:
+        return (
+            self.cash_speed
+            + self.solvability
+            + self.skill_fit
+            + self.maintainer_trust
+            + self.competition_penalty
+            + self.risk_penalty
+        )
+
+    def to_dict(self) -> dict[str, int]:
+        data = asdict(self)
+        data["total"] = self.total
+        return data
+
+
+@dataclass
+class Opportunity:
+    id: str
+    source: str
+    title: str
+    url: str
+    repo: str
+    issue_number: int | None = None
+    labels: list[str] = field(default_factory=list)
+    bounty_amount_usd: float | None = None
+    currency: str = "USD"
+    created_at: str | None = None
+    updated_at: str | None = None
+    repo_pushed_at: str | None = None
+    has_assignee: bool = False
+    linked_pr_count: int = 0
+    comments_count: int = 0
+    author: str | None = None
+    body_excerpt: str = ""
+    skill_tags: list[str] = field(default_factory=list)
+    score: int = 0
+    score_breakdown: ScoreBreakdown = field(default_factory=ScoreBreakdown)
+    recommended_action: str = "skip"  # claim_now | review | skip
+    claim_draft: str = ""
+    plan_draft: list[str] = field(default_factory=list)
+    why_now: list[str] = field(default_factory=list)
+    risks: list[str] = field(default_factory=list)
+    status: str = "new"  # new|notified|claimed|submitted|won|lost|stale
+    discovered_at: str = field(default_factory=utc_now_iso)
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["score_breakdown"] = self.score_breakdown.to_dict()
+        return data
+
+    @property
+    def bounty_label(self) -> str:
+        if self.bounty_amount_usd is None:
+            return "bounty (amount unknown)"
+        amount = int(self.bounty_amount_usd) if self.bounty_amount_usd.is_integer() else self.bounty_amount_usd
+        return f"${amount} {self.currency}"
