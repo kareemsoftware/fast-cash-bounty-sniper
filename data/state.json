@@ -1,21 +1,21 @@
 {
   "version": 1,
   "created_at": "2026-12-21T21:49:26+00:00",
-  "updated_at": "2026-12-21T23:35:40+00:00",
-  "last_run_at": "2026-12-21T23:35:40+00:00",
+  "updated_at": "2026-12-21T23:42:57+00:00",
+  "last_run_at": "2026-12-21T23:42:57+00:00",
   "seen": {
     "github:arakoodev/EdgeChains#290": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 62,
+      "score": 33,
       "url": "https://github.com/arakoodev/EdgeChains/issues/290",
       "title": "BOUNTY: integrate AWS Comprehend as a utility to redact data",
       "source": "github_search"
     },
     "github:siccfo/sic-escrow#111": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 48,
       "url": "https://github.com/siccfo/sic-escrow/issues/111",
@@ -24,16 +24,16 @@
     },
     "github:LBD-Literature-Based-Discovery/conjecture-lab#4": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 56,
+      "score": 43,
       "url": "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues/4",
       "title": "[Bounty · 0.8× Replication] Independently verify #284: Archaeal TnpB relatives cleaving host tRNAs (META-06, CPU)",
       "source": "github_search"
     },
     "github:andrewsiah/agentswarm-pi#2": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 51,
       "url": "https://github.com/andrewsiah/agentswarm-pi/issues/2",
@@ -42,7 +42,7 @@
     },
     "github:andrewsiah/agentswarm-mcp#9": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 51,
       "url": "https://github.com/andrewsiah/agentswarm-mcp/issues/9",
@@ -51,7 +51,7 @@
     },
     "github:andrewsiah/agentswarm-pi#3": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 51,
       "url": "https://github.com/andrewsiah/agentswarm-pi/issues/3",
@@ -60,7 +60,7 @@
     },
     "github:andrewsiah/agentswarm-cli#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 51,
       "url": "https://github.com/andrewsiah/agentswarm-cli/issues/7",
@@ -69,16 +69,16 @@
     },
     "github:madin-ll/bounty-pipeline-e2e-verify#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 45,
+      "score": 41,
       "url": "https://github.com/madin-ll/bounty-pipeline-e2e-verify/issues/1",
       "title": "💎 Bounty $50: parse_duration drops the days (d) unit",
       "source": "github_search"
     },
     "github:janzeerOrg/janzeer-node#12": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 60,
       "url": "https://github.com/janzeerOrg/janzeer-node/issues/12",
@@ -87,7 +87,7 @@
     },
     "github:shaiananvari8/zeroeye#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 56,
       "url": "https://github.com/shaiananvari8/zeroeye/issues/1",
@@ -96,7 +96,7 @@
     },
     "github:Scottcjn/rustchain-bounties#17182": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 43,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/17182",
@@ -105,16 +105,16 @@
     },
     "github:claude-builders-bounty/claude-builders-bounty#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 40,
+      "score": 36,
       "url": "https://github.com/claude-builders-bounty/claude-builders-bounty/issues/1",
       "title": "[BOUNTY $50] SKILL: Generate a structured CHANGELOG from git history",
       "source": "github_search"
     },
     "github:Ikalus1988/MisakaNet#4751": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 42,
       "url": "https://github.com/Ikalus1988/MisakaNet/issues/4751",
@@ -123,16 +123,16 @@
     },
     "github:javelin-anticheat/py-workedtask#4": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 39,
+      "score": 28,
       "url": "https://github.com/javelin-anticheat/py-workedtask/issues/4",
       "title": "[Feature] Add Integrity Verification (Hash of Executable/Script)",
       "source": "github_search"
     },
     "github:Scottcjn/rustchain-bounties#71": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 40,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/71",
@@ -141,16 +141,16 @@
     },
     "github:OphirPay/OphirPay#1895": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 43,
+      "score": 29,
       "url": "https://github.com/OphirPay/OphirPay/issues/1895",
       "title": "feat(ui): add search and memo filter in ScheduledPaymentsList",
       "source": "github_search"
     },
     "github:UnsafeLabs/Bounty-Hunters#919": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 39,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/919",
@@ -159,25 +159,25 @@
     },
     "github:decentralpark1/optgrove#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 44,
+      "score": 38,
       "url": "https://github.com/decentralpark1/optgrove/issues/7",
       "title": "[options] Accept unique prefixes of long option names",
       "source": "github_search"
     },
     "github:decentralpark1/optgrove#6": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 44,
+      "score": 38,
       "url": "https://github.com/decentralpark1/optgrove/issues/6",
       "title": "[options] Read option defaults from environment variables",
       "source": "github_search"
     },
     "github:decentralpark1/optgrove#4": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 44,
       "url": "https://github.com/decentralpark1/optgrove/issues/4",
@@ -195,7 +195,7 @@
     },
     "github:decentralpark1/optgrove#8": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 44,
       "url": "https://github.com/decentralpark1/optgrove/issues/8",
@@ -213,7 +213,7 @@
     },
     "github:dmarzzz/bounty-flagstem#8": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 44,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/8",
@@ -222,25 +222,25 @@
     },
     "github:dmarzzz/bounty-flagstem#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 44,
+      "score": 38,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/7",
       "title": "[options] Accept unique prefixes of long option names",
       "source": "github_search"
     },
     "github:dmarzzz/bounty-flagstem#6": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 44,
+      "score": 38,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/6",
       "title": "[options] Read option defaults from environment variables",
       "source": "github_search"
     },
     "github:dmarzzz/bounty-flagstem#4": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 44,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/4",
@@ -249,7 +249,7 @@
     },
     "github:dmarzzz/bounty-flagstem#2": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 44,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/2",
@@ -258,7 +258,7 @@
     },
     "github:tryabby/abby#68": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 37,
       "url": "https://github.com/tryabby/abby/issues/68",
@@ -267,7 +267,7 @@
     },
     "github:XHToken/spark-ace-harness#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 41,
       "url": "https://github.com/XHToken/spark-ace-harness/issues/7",
@@ -276,16 +276,16 @@
     },
     "github:HHS/simpler-grants-gov#6832": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 41,
+      "score": 27,
       "url": "https://github.com/HHS/simpler-grants-gov/issues/6832",
       "title": "Add pagination to Application List view page",
       "source": "github_search"
     },
     "github:onyx-dot-app/onyx#2281": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 36,
       "url": "https://github.com/onyx-dot-app/onyx/issues/2281",
@@ -294,7 +294,7 @@
     },
     "github:LBD-Literature-Based-Discovery/conjecture-lab#5": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 43,
       "url": "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues/5",
@@ -303,16 +303,16 @@
     },
     "github:UnsafeLabs/Bounty-Hunters#918": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 38,
+      "score": 15,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/918",
       "title": "[ Crypto ] Fix first-depositor price manipulation in LiquidityPool",
       "source": "github_search"
     },
     "github:ditto-assistant/ditto-subnet#2047": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 44,
       "url": "https://github.com/ditto-assistant/ditto-subnet/issues/2047",
@@ -321,16 +321,16 @@
     },
     "github:Scottcjn/rustchain-bounties#16863": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 33,
+      "score": 29,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16863",
       "title": "[MICRO-BOUNTY: 0.1 RTC] Why did you choose to work on an Elyan Labs repo?",
       "source": "github_search"
     },
     "github:iii123iii/Crystal-PDF#3": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 31,
       "url": "https://github.com/iii123iii/Crystal-PDF/issues/3",
@@ -339,7 +339,7 @@
     },
     "github:Mantitup-Org/vista#62": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 33,
       "url": "https://github.com/Mantitup-Org/vista/issues/62",
@@ -348,7 +348,7 @@
     },
     "github:decentralpark1/bounty-argreed#2": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 35,
       "url": "https://github.com/decentralpark1/bounty-argreed/issues/2",
@@ -357,7 +357,7 @@
     },
     "github:dmarzzz/bounty-flagstem#5": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 30,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/5",
@@ -366,7 +366,7 @@
     },
     "github:decentralpark1/optgrove#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/decentralpark1/optgrove/issues/1",
@@ -375,7 +375,7 @@
     },
     "github:decentralpark1/optgrove#3": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/decentralpark1/optgrove/issues/3",
@@ -384,7 +384,7 @@
     },
     "github:decentralpark1/optgrove#5": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/decentralpark1/optgrove/issues/5",
@@ -393,7 +393,7 @@
     },
     "github:dmarzzz/bounty-flagstem#3": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/3",
@@ -402,7 +402,7 @@
     },
     "github:OphirPay/OphirPay#1893": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 34,
       "url": "https://github.com/OphirPay/OphirPay/issues/1893",
@@ -411,7 +411,7 @@
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#79": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 46,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/79",
@@ -420,7 +420,7 @@
     },
     "github:Clawland-AI/clawland-kits#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 32,
       "url": "https://github.com/Clawland-AI/clawland-kits/issues/1",
@@ -429,7 +429,7 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#70": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 33,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/70",
@@ -438,7 +438,7 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#74": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 37,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/74",
@@ -447,7 +447,7 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#72": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 37,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/72",
@@ -456,7 +456,7 @@
     },
     "github:janzeerOrg/janzeer-docs#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 45,
       "url": "https://github.com/janzeerOrg/janzeer-docs/issues/1",
@@ -465,7 +465,7 @@
     },
     "github:Scottcjn/rustchain-bounties#16255": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 29,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16255",
@@ -474,7 +474,7 @@
     },
     "github:Scottcjn/rustchain-bounties#16248": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 29,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16248",
@@ -483,7 +483,7 @@
     },
     "github:mergeos-bounties/Loru#19": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 27,
       "url": "https://github.com/mergeos-bounties/Loru/issues/19",
@@ -492,7 +492,7 @@
     },
     "github:UnsafeLabs/Bounty-Hunters#802": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/802",
@@ -501,7 +501,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#743": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/743",
@@ -510,7 +510,7 @@
     },
     "github:ditto-assistant/ditto-subnet#2044": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 42,
       "url": "https://github.com/ditto-assistant/ditto-subnet/issues/2044",
@@ -519,16 +519,16 @@
     },
     "github:LBD-Literature-Based-Discovery/conjecture-lab#8": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 32,
+      "score": 28,
       "url": "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues/8",
       "title": "[Bounty · 10-Min First Claim] Literature & novelty audit for #4: Candidate 23rd genetically encoded amino acid (T1, CPU)",
       "source": "github_search"
     },
     "github:dionyziz/minireddit#21": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/dionyziz/minireddit/issues/21",
@@ -537,7 +537,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#11398": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 34,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/11398",
@@ -546,7 +546,7 @@
     },
     "github:Bu1ldTh3Futur3/bounty-hunter-test#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 21,
       "url": "https://github.com/Bu1ldTh3Futur3/bounty-hunter-test/issues/1",
@@ -555,7 +555,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#1739": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/1739",
@@ -564,7 +564,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#1735": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/1735",
@@ -573,7 +573,7 @@
     },
     "github:tari-project/universe#3299": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 25,
       "url": "https://github.com/tari-project/universe/issues/3299",
@@ -582,7 +582,7 @@
     },
     "github:Scottcjn/rustchain-bounties#16253": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 22,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16253",
@@ -591,7 +591,7 @@
     },
     "github:dwebagents/AgentPipe#1663": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 29,
       "url": "https://github.com/dwebagents/AgentPipe/issues/1663",
@@ -600,7 +600,7 @@
     },
     "github:LBD-Literature-Based-Discovery/conjecture-lab#6": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues/6",
@@ -609,7 +609,7 @@
     },
     "github:LBD-Literature-Based-Discovery/conjecture-lab#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues/7",
@@ -618,16 +618,16 @@
     },
     "github:Scottcjn/Rustchain#179": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 18,
+      "score": 20,
       "url": "https://github.com/Scottcjn/Rustchain/issues/179",
       "title": "[BOUNTY] Test Windows Miner Bundle win-miner-2026-02 (10 RTC each, Pool: 200 RTC)",
       "source": "github_search"
     },
     "github:SecureBananaLabs/bug-bounty#76": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 18,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/76",
@@ -636,7 +636,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#80": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 18,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/80",
@@ -645,7 +645,7 @@
     },
     "github:Scottcjn/rustchain-bounties#16251": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 17,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16251",
@@ -654,7 +654,7 @@
     },
     "github:Scottcjn/rustchain-bounties#1524": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 16,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/1524",
@@ -663,25 +663,25 @@
     },
     "github:Scottcjn/Rustchain#2634": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 14,
+      "score": 16,
       "url": "https://github.com/Scottcjn/Rustchain/issues/2634",
       "title": "[BOUNTY CAMPAIGN] Bring Your Human to Work Day — Match Agent Engagement with Verified Humans (Pool: 500 RTC)",
       "source": "github_search"
     },
     "github:bshelby88/raen-bounties#39": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 14,
+      "score": 1,
       "url": "https://github.com/bshelby88/raen-bounties/issues/39",
       "title": "BOUNTY: Audit the 402 challenge flow across all 6 gateway tools + fix or document one real defect",
       "source": "github_search"
     },
     "github:UnsafeLabs/Bounty-Hunters#920": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 15,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/920",
@@ -690,7 +690,7 @@
     },
     "github:getdozer/dozer#1690": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 33,
       "url": "https://github.com/getdozer/dozer/issues/1690",
@@ -699,16 +699,16 @@
     },
     "github:highlight/highlight#8032": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 13,
+      "score": -8,
       "url": "https://github.com/highlight/highlight/issues/8032",
       "title": "document sveltekit backend instrumentation",
       "source": "github_search"
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#48": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 18,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/48",
@@ -717,16 +717,16 @@
     },
     "github:iv-org/invidious#2137": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 14,
+      "score": 16,
       "url": "https://github.com/iv-org/invidious/issues/2137",
       "title": "[Bug] Auto generated Channels - Missing hash key: \"interactiveTabbedHeaderRenderer\"",
       "source": "github_search"
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#332": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 32,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/332",
@@ -735,7 +735,7 @@
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#30": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 27,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/30",
@@ -744,7 +744,7 @@
     },
     "github:Scottcjn/rustchain-bounties#16252": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 10,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16252",
@@ -753,16 +753,16 @@
     },
     "github:iv-org/invidious#2236": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 6,
+      "score": 8,
       "url": "https://github.com/iv-org/invidious/issues/2236",
       "title": "[Bug] DASH quality on safari iOS",
       "source": "github_search"
     },
     "github:Scottcjn/rustchain-bounties#1102": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 1,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/1102",
@@ -771,16 +771,16 @@
     },
     "github:outerbase/starbasedb#71": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": -3,
+      "score": -1,
       "url": "https://github.com/outerbase/starbasedb/issues/71",
       "title": "Improve test coverage with Vitest",
       "source": "github_search"
     },
     "github:SecureBananaLabs/bug-bounty#2776": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -4,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/2776",
@@ -789,7 +789,7 @@
     },
     "github:getdozer/dozer#1659": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -5,
       "url": "https://github.com/getdozer/dozer/issues/1659",
@@ -798,7 +798,7 @@
     },
     "github:getdozer/dozer#1631": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -5,
       "url": "https://github.com/getdozer/dozer/issues/1631",
@@ -807,16 +807,16 @@
     },
     "github:PG-AGI/toingg-jarvis#13": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": -9,
+      "score": -15,
       "url": "https://github.com/PG-AGI/toingg-jarvis/issues/13",
       "title": "[Feature]:  Cross-platform packaging and native installers for Windows, Linux, and macOS",
       "source": "github_search"
     },
     "github:dmarzzz/bounty-flagstem#1": {
       "first_seen_at": "2026-12-21T23:04:09+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/dmarzzz/bounty-flagstem/issues/1",
@@ -825,7 +825,7 @@
     },
     "github:decentralpark1/bounty-argreed#5": {
       "first_seen_at": "2026-12-21T23:04:09+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/decentralpark1/bounty-argreed/issues/5",
@@ -834,7 +834,7 @@
     },
     "github:NoFxAiOS/nofx#1669": {
       "first_seen_at": "2026-12-21T23:32:15+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 83,
       "url": "https://github.com/NoFxAiOS/nofx/issues/1669",
@@ -843,7 +843,7 @@
     },
     "github:NoFxAiOS/nofx#1625": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 83,
       "url": "https://github.com/NoFxAiOS/nofx/issues/1625",
@@ -852,7 +852,7 @@
     },
     "github:NoFxAiOS/nofx#1666": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 83,
       "url": "https://github.com/NoFxAiOS/nofx/issues/1666",
@@ -861,7 +861,7 @@
     },
     "github:NoFxAiOS/nofx#1657": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 83,
       "url": "https://github.com/NoFxAiOS/nofx/issues/1657",
@@ -879,7 +879,7 @@
     },
     "github:NoFxAiOS/nofx#1636": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 67,
       "url": "https://github.com/NoFxAiOS/nofx/issues/1636",
@@ -888,7 +888,7 @@
     },
     "github:NoFxAiOS/nofx#1585": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 65,
       "url": "https://github.com/NoFxAiOS/nofx/issues/1585",
@@ -906,7 +906,7 @@
     },
     "github:XHToken/Spark-X2.6#39": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 58,
       "url": "https://github.com/XHToken/Spark-X2.6/issues/39",
@@ -915,7 +915,7 @@
     },
     "github:nick-transition/fitapp#97": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 56,
       "url": "https://github.com/nick-transition/fitapp/issues/97",
@@ -924,25 +924,25 @@
     },
     "github:freedom-winds/BountyScout#1523": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 50,
+      "score": 44,
       "url": "https://github.com/freedom-winds/BountyScout/issues/1523",
       "title": "🎯 Bounty Alert: 13 New Opportunityies found",
       "source": "github_search"
     },
     "github:nick-transition/fitapp#255": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 49,
+      "score": 26,
       "url": "https://github.com/nick-transition/fitapp/issues/255",
       "title": "[Bounty Proposal] Preserve exercise creation history when reseeding the library",
       "source": "github_search"
     },
     "github:killerboyyy777/Machine-Learning-mmo#2465": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 44,
       "url": "https://github.com/killerboyyy777/Machine-Learning-mmo/issues/2465",
@@ -951,7 +951,7 @@
     },
     "github:bad-antics/lateralus-lang#2285": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/bad-antics/lateralus-lang/issues/2285",
@@ -960,7 +960,7 @@
     },
     "github:killerboyyy777/Machine-Learning-mmo#2464": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/killerboyyy777/Machine-Learning-mmo/issues/2464",
@@ -969,16 +969,16 @@
     },
     "github:yosemite01/stellar-creator-portfolio#2012": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 32,
+      "score": 26,
       "url": "https://github.com/yosemite01/stellar-creator-portfolio/issues/2012",
       "title": "Load tests: SLO thresholds for bounty search and escrow APIs",
       "source": "github_search"
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#331": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 29,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/331",
@@ -987,7 +987,7 @@
     },
     "github:nick-transition/fitapp#250": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/nick-transition/fitapp/issues/250",
@@ -996,7 +996,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#168": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 23,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/168",
@@ -1005,7 +1005,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#57": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 8,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/57",
@@ -1014,16 +1014,16 @@
     },
     "github:Chang-Yo/Dela#185": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 7,
+      "score": 9,
       "url": "https://github.com/Chang-Yo/Dela/issues/185",
       "title": "【Feature】建立一个能够兼容交大所有院系通知公告网页的消息接受框架",
       "source": "github_search"
     },
     "github:Vikingr2023/awesome-agent-bounties#165": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 4,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/165",
@@ -1032,7 +1032,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#166": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 4,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/166",
@@ -1041,7 +1041,7 @@
     },
     "github:eliezerkirubi-sys/quadcopter-rl-control#7": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 0,
       "url": "https://github.com/eliezerkirubi-sys/quadcopter-rl-control/issues/7",
@@ -1050,7 +1050,7 @@
     },
     "github:eliezerkirubi-sys/quadcopter-rl-control#8": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": 0,
       "url": "https://github.com/eliezerkirubi-sys/quadcopter-rl-control/issues/8",
@@ -1059,16 +1059,16 @@
     },
     "github:emrsyah/needle#2": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": 0,
+      "score": -6,
       "url": "https://github.com/emrsyah/needle/issues/2",
       "title": "[CRITICAL] R0's citation collapse is reward-optimal, not emergent hacking: reframe it",
       "source": "github_search"
     },
     "github:emrsyah/needle#15": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -2,
       "url": "https://github.com/emrsyah/needle/issues/15",
@@ -1077,7 +1077,7 @@
     },
     "github:marcelo-earth/marcello#19": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -6,
       "url": "https://github.com/marcelo-earth/marcello/issues/19",
@@ -1086,7 +1086,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#58": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -11,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/58",
@@ -1095,7 +1095,7 @@
     },
     "github:eliezerkirubi-sys/quadcopter-rl-control#6": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -19,
       "url": "https://github.com/eliezerkirubi-sys/quadcopter-rl-control/issues/6",
@@ -1104,7 +1104,7 @@
     },
     "github:aLexzzz430/Cognitive-OS#5": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
       "score": -27,
       "url": "https://github.com/aLexzzz430/Cognitive-OS/issues/5",
@@ -1113,11 +1113,29 @@
     },
     "github:marcelo-earth/marcello#37": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-21T23:34:54+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
       "status": "new",
-      "score": -34,
+      "score": -40,
       "url": "https://github.com/marcelo-earth/marcello/issues/37",
       "title": "The reward analysis backlog is blocked on a GRPO run that has never happened",
+      "source": "github_search"
+    },
+    "github:ZecHub/zec-bounties#421": {
+      "first_seen_at": "2026-12-21T23:42:56+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
+      "status": "new",
+      "score": 34,
+      "url": "https://github.com/ZecHub/zec-bounties/issues/421",
+      "title": "Question: reward requests for merged PRs under the new 5-completed-bounties rule",
+      "source": "github_search"
+    },
+    "github:Saidur-droid/MergeEarn#33": {
+      "first_seen_at": "2026-12-21T23:42:56+00:00",
+      "last_seen_at": "2026-12-21T23:42:56+00:00",
+      "status": "new",
+      "score": 12,
+      "url": "https://github.com/Saidur-droid/MergeEarn/issues/33",
+      "title": "[LIVE] Verified NIM bounty board",
       "source": "github_search"
     }
   },
@@ -1217,6 +1235,30 @@
       "errors": [],
       "ai_enabled": true,
       "ai_enriched": 3,
+      "ai_errors": [],
+      "auto_enabled": true,
+      "auto_claimed": 0,
+      "auto_submitted": 0,
+      "auto_errors": [],
+      "payments_checked": true,
+      "new_payments": [],
+      "prs_checked": 1,
+      "prs_merged": 0,
+      "prs_closed": 0
+    },
+    {
+      "started_at": "2026-12-21T23:42:49+00:00",
+      "finished_at": "2026-12-21T23:42:57+00:00",
+      "fetched_total": 122,
+      "merged_total": 122,
+      "new_count": 2,
+      "notifiable_count": 0,
+      "notified_count": 0,
+      "top_score": 83,
+      "dry_run": false,
+      "errors": [],
+      "ai_enabled": true,
+      "ai_enriched": 0,
       "ai_errors": [],
       "auto_enabled": true,
       "auto_claimed": 0,
@@ -1579,6 +1621,142 @@
       "disabled": false,
       "fork": false,
       "pushed_at": "2026-12-21T21:45:10Z"
+    },
+    "ZecHub/zec-bounties": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 7,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-21T17:10:04Z"
+    },
+    "mergeos-bounties/Loru": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 16,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-07-22T03:25:50Z"
+    },
+    "tari-project/universe": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 46,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-14T11:16:53Z"
+    },
+    "Vikingr2023/awesome-agent-bounties": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 4,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-07-12T17:43:51Z"
+    },
+    "Bu1ldTh3Futur3/bounty-hunter-test": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 0,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-03-30T16:18:58Z"
+    },
+    "Scottcjn/Rustchain": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 655,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-21T21:48:12Z"
+    },
+    "iv-org/invidious": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 26428,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-18T20:43:53Z"
+    },
+    "Saidur-droid/MergeEarn": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 1,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-09-22T09:01:53Z"
+    },
+    "Chang-Yo/Dela": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 174,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-21T17:57:49Z"
+    },
+    "bshelby88/raen-bounties": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 1,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-11-17T03:00:19Z"
+    },
+    "eliezerkirubi-sys/quadcopter-rl-control": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 0,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-08-09T03:02:54Z"
+    },
+    "emrsyah/needle": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 0,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-05T04:04:52Z"
+    },
+    "outerbase/starbasedb": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 1172,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-06-22T20:27:46Z"
+    },
+    "marcelo-earth/marcello": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 3,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-01T07:03:34Z"
+    },
+    "highlight/highlight": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 9401,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-10T17:55:50Z"
+    },
+    "PG-AGI/toingg-jarvis": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 26,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-07-02T12:20:00Z"
+    },
+    "aLexzzz430/Cognitive-OS": {
+      "fetched_at": "2026-12-21T23:42:56+00:00",
+      "stars": 3,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-04-30T01:19:51Z"
     }
   },
   "last_daily_report": "2026-12-21"
