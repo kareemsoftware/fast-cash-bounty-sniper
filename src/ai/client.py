@@ -27,12 +27,17 @@ PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
         "model": "nvidia/nemotron-3.5-lightning:free",
         "api_key": "anonymous",
     },
+    "openrouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+    },
 }
 
 # Max output tokens each provider accepts (from OpenCode's model catalog).
 PROVIDER_MAX_OUTPUT: dict[str, int] = {
     "nvidia": 8192,
     "kilo": 65536,
+    "openrouter": 16384,
 }
 
 
@@ -169,6 +174,7 @@ def resolve_provider_config(
     env_names = {
         "nvidia": ["NVIDIA_API_KEY", "NIM_API_KEY", "NGC_API_KEY"],
         "kilo": ["KILO_API_KEY", "KILOCODE_API_KEY"],
+        "openrouter": ["OPENROUTER_API_KEY"],
     }.get(name, [])
     api_key = ""
     for env_name in env_names:

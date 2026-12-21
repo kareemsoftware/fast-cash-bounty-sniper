@@ -55,6 +55,19 @@ Notes:
 - Payout depends on the maintainer merging the PR and on the platform. No tool can guarantee income.
 - Check the repo and bounty rules before enabling; auto-comments can break some project rules.
 
+## Advanced Features
+
+1. **Wider sources:** 8 GitHub search queries (bounty, reward, 💎 Bounty, fresh, docs, bug, good first issue, title bounty).
+2. **Faster cloud loop:** main workflow every 15 minutes; payment monitor every 10 minutes.
+3. **Learning from outcomes:** merged/closed/failed PRs adjust future scores per repo and per skill tag.
+4. **Third AI fallback:** OpenRouter free model added after NVIDIA and Kilo.
+5. **Small patches:** AI may return `search`/`replace` edits for existing files and full content only for new files.
+6. **Repo tests before PR:** runs `pytest` when the repo has tests and Python files changed; PR is skipped if tests fail.
+7. **Separate payment monitor:** `--payments-only` command + `payments.yml` workflow + `data/payments_state.json` balance history.
+8. **Daily Telegram report:** once per day after 08:00 UTC with runs, claims, PRs, merges and payments.
+9. **Telegram commands:** `/status`, `/pause`, `/resume`, `/limit N`, `/help` in your chat (only your chat ID is accepted).
+10. **Repo trust filter:** skips archived/disabled repos, boosts popular repos, metadata cached 7 days.
+
 ## 24/7 in the Cloud (PC off)
 
 The GitHub Actions workflow runs every 30 minutes on GitHub servers, so it keeps working when your computer is off.

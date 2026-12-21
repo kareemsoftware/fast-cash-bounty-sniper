@@ -17,6 +17,7 @@ class ScoreBreakdown:
     maintainer_trust: int = 0
     competition_penalty: int = 0
     risk_penalty: int = 0
+    learning_adjustment: int = 0
 
     @property
     def total(self) -> int:
@@ -27,6 +28,7 @@ class ScoreBreakdown:
             + self.maintainer_trust
             + self.competition_penalty
             + self.risk_penalty
+            + self.learning_adjustment
         )
 
     def to_dict(self) -> dict[str, int]:

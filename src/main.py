@@ -17,9 +17,13 @@ from src.collectors.algora import collect_algora_bounties
 from src.collectors.github_search import search_github_issues
 from src.core.action_pack import build_action_pack
 from src.core.config import load_config
+from src.core.learning import apply_learning
 from src.core.models import Opportunity, utc_now_iso
+from src.core.repo_meta import apply_repo_meta
 from src.core.score import score_opportunity
 from src.health import run_health_checks
+from src.notify.commands import poll_commands
+from src.notify.report import maybe_send_daily_report
 from src.notify.telegram import notify_opportunities, notify_summary
 from src.payments.wallet import check_payments
 from src.storage.state import StateStore
@@ -85,11 +89,13 @@ def collect_all(config: dict[str, Any]) -> list[Opportunity]:
     return items
 
 
-def rank_and_prepare(items: list[Opportunity], config: dict[str, Any]) -> list[Opportunity]:
+def rank_and_prepare(items: list[Opportunity], config: dict[str, Any], state: Any = None) -> list[Opportunity]:
     prepared: list[Opportunity] = []
     for op in items:
         scored = score_opportunity(op, config)
         prepared.append(build_action_pack(scored))
+    if state is not None:
+        apply_learning(prepared, state, config)
     prepared.sort(key=lambda x: (x.score, x.updated_at or "", x.created_at or ""), reverse=True)
     return prepared
 
@@ -106,6 +112,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ai-provider", choices=["nvidia", "kilo"], default=None, help="Use one free AI provider only")
     parser.add_argument("--auto", action="store_true", help="Fully automatic mode: claim, implement with AI, open PR")
     parser.add_argument("--health", action="store_true", help="Check GitHub, Telegram, AI, RPC and exit")
+    parser.add_argument("--payments-only", action="store_true", help="Only check the payout wallet and exit")
     return parser.parse_args()
 
 
@@ -139,15 +146,34 @@ def main() -> int:
             print(f"[{mark}] {c['name']}: {c['detail']}")
         return 0 if failed == 0 else 1
 
+    if args.payments_only:
+        p_state = StateStore.load(config.get("app", {}).get("payments_state_path", "data/payments_state.json"))
+        p_res = check_payments(config, p_state)
+        for msg in p_res.get("new_payments", []):
+            print(msg)
+        for err in p_res.get("errors", []):
+            print(f"payment check error: {err}")
+        if not config.get("app", {}).get("dry_run", False) and p_res.get("enabled"):
+            p_state.save()
+        print(f"payments check done | checked={p_res.get('checked')} new={len(p_res.get('new_payments', []))}")
+        return 0
+
     log.info("Starting %s", config.get("app", {}).get("name", "Bounty Sniper"))
     log.info("Config: %s", config.get("_meta", {}).get("config_path"))
 
     state = StateStore.load(config.get("app", {}).get("state_path", "data/state.json"))
     started_at = utc_now_iso()
 
+    # Handle Telegram commands (/status, /pause, /resume, /limit N) before acting.
+    cmd_result = poll_commands(config, state)
+    if cmd_result.get("processed"):
+        log.info("Telegram commands processed: %s", cmd_result["processed"])
+
     raw_items = collect_all(config)
     merged = merge_opportunities(raw_items)
-    ranked = rank_and_prepare(merged, config)
+    ranked = rank_and_prepare(merged, config, state)
+    apply_repo_meta(ranked, config, state)
+    ranked.sort(key=lambda x: (x.score, x.updated_at or "", x.created_at or ""), reverse=True)
 
     # Mark seen + find new
     new_items: list[Opportunity] = []
@@ -195,12 +221,18 @@ def main() -> int:
     notifiable = [op for op in notifiable if op.status not in {"claimed", "submitted"}]
 
     # Check the payout wallet for new ETH/USDC deposits (alerts via Telegram on increase).
-    payments_result = check_payments(config, state)
+    payments_state = StateStore.load(config.get("app", {}).get("payments_state_path", "data/payments_state.json"))
+    payments_result = check_payments(config, payments_state)
     if payments_result.get("new_payments"):
         for msg in payments_result["new_payments"]:
             log.info(msg)
     if payments_result.get("errors") and payments_result.get("enabled"):
         log.debug("Payment check notes: %s", payments_result["errors"])
+
+    # Daily Telegram report (once per day after the configured hour).
+    daily_result = maybe_send_daily_report(config, state, payments_state)
+    if daily_result.get("sent"):
+        log.info("Daily report sent")
 
     # Console report
     print_report(ranked, new_items, notifiable, limit=args.limit or 15)
@@ -245,6 +277,8 @@ def main() -> int:
     state.prune_seen()
     if not dry_run:
         state.save()
+        if payments_result.get("enabled"):
+            payments_state.save()
         if not notifiable and config.get("telegram", {}).get("send_summary_when_no_new", False):
             notify_summary(config, summary)
     else:

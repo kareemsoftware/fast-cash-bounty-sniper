@@ -9,6 +9,10 @@ min_score_notify = 60
 min_score_summary = 55
 dry_run = false
 state_path = "data/state.json"
+payments_state_path = "data/payments_state.json"
+# One Telegram report per day after this UTC hour.
+send_daily_report = true
+daily_report_hour_utc = 8
 log_level = "INFO"
 
 # Crisis profile: optimize for "one deal in 7 days"
@@ -34,10 +38,13 @@ max_pages_per_query = 1
 # GitHub search qualifiers: https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests
 queries = [
   "is:issue is:open label:bounty no:assignee sort:updated-desc",
+  "is:issue is:open label:bounty no:assignee sort:created-desc",
   "is:issue is:open label:\"💎 Bounty\" no:assignee sort:updated-desc",
+  "is:issue is:open label:reward no:assignee sort:updated-desc",
   "is:issue is:open label:bounty label:\"good first issue\" no:assignee sort:updated-desc",
   "is:issue is:open label:bounty label:documentation no:assignee sort:updated-desc",
-  "is:issue is:open label:bounty label:bug no:assignee sort:updated-desc"
+  "is:issue is:open label:bounty label:bug no:assignee sort:updated-desc",
+  "is:issue is:open in:title bounty no:assignee sort:updated-desc"
 ]
 # Optional: restrict to orgs/repos (empty = global)
 include_repos = []
@@ -58,6 +65,8 @@ enabled = true
 # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be provided via environment variables.
 # Never hardcode secrets.
 send_summary_when_no_new = false
+# Telegram commands in your chat: /status, /pause, /resume, /limit N, /help
+commands_enabled = true
 
 [ai]
 # Free AI providers complete the action pack (summary, plan, claim draft, code-change guidance).
@@ -65,7 +74,7 @@ send_summary_when_no_new = false
 # NVIDIA key is read from: env NVIDIA_API_KEY -> ~/.local/share/opencode/auth.json -> opencode.jsonc options.apiKey.
 # Never hardcode secrets here.
 enabled = true
-providers_order = ["nvidia", "kilo"]
+providers_order = ["nvidia", "kilo", "openrouter"]
 max_enrich_per_run = 3
 max_tokens = 2048
 temperature = 0.2
@@ -78,6 +87,11 @@ model = "qwen/qwen4-35b-a3b"
 
 [ai.providers.kilo]
 base_url = "https://ai-gateway.kilo.ai/api/v1"
+model = "nvidia/nemotron-3.5-lightning:free"
+
+[ai.providers.openrouter]
+# Uses the OpenRouter key from OpenCode auth.json or OPENROUTER_API_KEY.
+base_url = "https://openrouter.ai/api/v1"
 model = "nvidia/nemotron-3.5-lightning:free"
 
 [payments]
@@ -101,3 +115,20 @@ max_claims_per_day = 3
 min_score_auto = 60
 allowed_repos = []
 avoid_skill_tags = ["devops"]
+# Run the repo's Python tests before pushing a PR (skipped if pytest missing/no tests).
+test_before_pr = true
+test_timeout_seconds = 240
+
+[learning]
+# Learn from past outcomes: reward repos/tags that merged, punish failed/closed ones.
+enabled = true
+repo_bonus_cap = 12
+repo_penalty_cap = 18
+
+[repo_meta]
+# Skip archived/disabled repos and give a small boost to popular repos (cached 7 days).
+enabled = true
+skip_archived = true
+cache_days = 7
+min_stars_bonus = 50
+max_lookups_per_run = 40

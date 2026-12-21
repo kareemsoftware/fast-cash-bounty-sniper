@@ -25,6 +25,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "min_score_summary": 55,
         "dry_run": False,
         "state_path": "data/state.json",
+        "payments_state_path": "data/payments_state.json",
+        "send_daily_report": True,
+        "daily_report_hour_utc": 8,
         "log_level": "INFO",
     },
     "profile": {
@@ -56,11 +59,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "telegram": {
         "enabled": True,
         "send_summary_when_no_new": False,
+        "commands_enabled": True,
     },
     "ai": {
         "enabled": True,
         # Order of free providers to try. Kilo works with no key ("anonymous").
-        "providers_order": ["nvidia", "kilo"],
+        "providers_order": ["nvidia", "kilo", "openrouter"],
         "max_enrich_per_run": 3,
         "max_tokens": 2048,
         "temperature": 0.2,
@@ -84,6 +88,20 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "min_score_auto": 60,
         "allowed_repos": [],
         "avoid_skill_tags": ["devops"],
+        "test_before_pr": True,
+        "test_timeout_seconds": 240,
+    },
+    "learning": {
+        "enabled": True,
+        "repo_bonus_cap": 12,
+        "repo_penalty_cap": 18,
+    },
+    "repo_meta": {
+        "enabled": True,
+        "skip_archived": True,
+        "cache_days": 7,
+        "min_stars_bonus": 50,
+        "max_lookups_per_run": 40,
     },
 }
 
@@ -173,4 +191,6 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         config["payments"]["wallet_address"] = os.environ["PAYOUT_WALLET"].strip()
     if os.getenv("PAYMENTS_ENABLED"):
         config["payments"]["enabled"] = os.getenv("PAYMENTS_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("DAILY_REPORT_ENABLED"):
+        config["app"]["send_daily_report"] = os.getenv("DAILY_REPORT_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     return config

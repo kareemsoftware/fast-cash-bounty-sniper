@@ -1,0 +1,51 @@
+name: Payment Monitor
+
+on:
+  schedule:
+    # Every 10 minutes: fast check for incoming ETH/USDC payments.
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bounty-sniper-payments
+  cancel-in-progress: false
+
+jobs:
+  payments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check wallet payments
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PAYOUT_WALLET: ${{ vars.PAYOUT_WALLET || '0x336B69ce5708b83c388F9d41F1D2fA8CEB409551' }}
+          LOG_LEVEL: INFO
+        run: python -m src.main --config config/config.example.toml --payments-only
+
+      - name: Commit payments state
+        if: always()
+        run: |
+          git add data/payments_state.json 2>/dev/null || true
+          if git diff --cached --quiet -- data/payments_state.json; then
+            echo "No payment state changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(payments): update payments state [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done

@@ -32,7 +32,8 @@ MAX_TOTAL_CONTEXT_CHARS = 30_000
 class EditPlan:
     pr_title: str
     pr_body: str
-    files: dict[str, str] = field(default_factory=dict)
+    files: dict[str, str] = field(default_factory=dict)  # path -> full new content
+    patches: dict[str, list[tuple[str, str]]] = field(default_factory=dict)  # path -> [(search, replace)]
     summary: str = ""
 
 
@@ -122,7 +123,9 @@ def build_edit_messages(op: Opportunity, issue_body: str, tree_paths: list[str],
         "with a minimal, correct change. Return ONLY valid JSON with keys: "
         '"pr_title" (string), "pr_body" (string, short, ends with "Fixes #<issue_number>"), '
         '"summary" (string, one sentence describing the fix), '
-        '"files" (array of objects {"path": string, "content": string} where content is the COMPLETE new file text). '
+        '"files" (array of edit objects). Each edit object has "path" plus ONE of: '
+        '{"search": string, "replace": string} to patch an existing file (preferred: small, exact match, small output), '
+        'or {"content": string} with the COMPLETE new file text (use for new files or big rewrites). '
         "Only change files needed for the issue. Keep existing code style. Do not invent unrelated changes. "
         "If the issue cannot be fixed safely from the provided context, return files as an empty array and explain in summary."
     )
@@ -224,25 +227,37 @@ def generate_edit_plan(
     if data is None:
         raise ValueError(f"AI did not return valid edit JSON: {last_error}")
     files: dict[str, str] = {}
+    patches: dict[str, list[tuple[str, str]]] = {}
     for entry in data.get("files") or []:
         if not isinstance(entry, dict):
             continue
         path = _safe_rel_path(str(entry.get("path") or ""))
+        if not path:
+            continue
+        search = entry.get("search")
+        replace = entry.get("replace")
+        if isinstance(search, str) and isinstance(replace, str) and search and search != replace:
+            if len(search) > 50_000 or len(replace) > 50_000:
+                continue
+            patches.setdefault(path, []).append((search, replace))
+            continue
         content = entry.get("content")
-        if not path or not isinstance(content, str):
-            continue
-        if len(content) > 200_000:
-            continue
-        files[path] = content
+        if isinstance(content, str) and len(content) <= 200_000:
+            files[path] = content
     return EditPlan(
         pr_title=str(data.get("pr_title") or f"Fix #{op.issue_number}: {op.title}")[:200],
         pr_body=str(data.get("pr_body") or f"Fixes #{op.issue_number}")[:5000],
         files=files,
+        patches=patches,
         summary=str(data.get("summary") or "")[:500],
     )
 
 
-def write_edits(repo_dir: Path, files: dict[str, str]) -> list[str]:
+def write_edits(
+    repo_dir: Path,
+    files: dict[str, str],
+    patches: dict[str, list[tuple[str, str]]] | None = None,
+) -> list[str]:
     root = repo_dir.resolve()
     written: list[str] = []
     for rel, content in files.items():
@@ -251,5 +266,20 @@ def write_edits(repo_dir: Path, files: dict[str, str]) -> list[str]:
             raise ValueError(f"Refusing to write outside repo: {rel}")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
-        written.append(rel)
+        if rel not in written:
+            written.append(rel)
+    for rel, edits in (patches or {}).items():
+        target = (root / rel).resolve()
+        if root not in target.parents and target != root:
+            raise ValueError(f"Refusing to write outside repo: {rel}")
+        if not target.exists():
+            raise ValueError(f"Patch target does not exist: {rel}")
+        text = target.read_text(encoding="utf-8")
+        for search, replace in edits:
+            if search not in text:
+                raise ValueError(f"Search text not found in {rel}")
+            text = text.replace(search, replace, 1)
+        target.write_text(text, encoding="utf-8")
+        if rel not in written:
+            written.append(rel)
     return written

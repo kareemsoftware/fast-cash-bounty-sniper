@@ -7,6 +7,7 @@ import logging
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,6 +16,7 @@ from typing import Any
 from src.ai.client import AiClient, AiError
 from src.auto import github_api as gh
 from src.auto.coder import generate_edit_plan, write_edits
+from src.core.learning import record_outcome
 from src.core.models import Opportunity, utc_now_iso
 from src.notify.telegram import send_telegram_text
 from src.payments.wallet import format_payout_line
@@ -84,6 +86,38 @@ def _validate_edits(repo_dir: Path, written: list[str]) -> None:
                 raise ValueError(f"Invalid JSON in {rel}: {e}")
 
 
+def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) -> None:
+    """Run the repo's Python tests before pushing, when configured and safe."""
+    auto_cfg = config.get("auto", {})
+    if not auto_cfg.get("test_before_pr", True):
+        return
+    if not any(p.lower().endswith(".py") for p in written):
+        return
+    has_tests = any((repo_dir / d).is_dir() for d in ("tests", "test")) or any(repo_dir.glob("test_*.py"))
+    if not has_tests:
+        return
+    try:
+        import pytest  # noqa: F401
+    except ImportError:
+        log.info("pytest not installed; skipping repo tests")
+        return
+    timeout = int(auto_cfg.get("test_timeout_seconds", 240))
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-x", "--disable-warnings"],
+            cwd=str(repo_dir),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError(f"repo tests timed out after {timeout}s")
+    if proc.returncode != 0:
+        out = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-500:]
+        raise ValueError(f"repo tests failed (pytest exit {proc.returncode}): {out}")
+    log.info("Repo tests passed for changed Python files")
+
+
 def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, Any]:
     """Track submitted PRs: mark merged/closed, alert, and request payout after merge."""
     result: dict[str, Any] = {"checked": 0, "merged": 0, "closed": 0, "errors": []}
@@ -110,6 +144,7 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
             entry["status"] = "merged"
             entry["merged_at"] = pr.get("merged_at") or utc_now_iso()
             result["merged"] += 1
+            record_outcome(state, repo, entry.get("skill_tags") or [], "merged")
             send_telegram_text(config, f"Bounty PR merged: {entry.get('pr_url')}")
             payout_line = format_payout_line(config)
             issue_number = entry.get("number")
@@ -129,6 +164,7 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
             entry["status"] = "closed"
             entry["closed_at"] = utc_now_iso()
             result["closed"] += 1
+            record_outcome(state, repo, entry.get("skill_tags") or [], "closed")
             send_telegram_text(config, f"Bounty PR closed without merge: {entry.get('pr_url')}")
     return result
 
@@ -208,10 +244,11 @@ def _execute_one(
             token=token,
         )
         _git(["checkout", "-b", branch], cwd=repo_dir)
-        written = write_edits(repo_dir, plan.files)
+        written = write_edits(repo_dir, plan.files, plan.patches)
         if not written:
             return {"id": op.id, "status": "failed", "claimed": True, "error": "no files written"}
         _validate_edits(repo_dir, written)
+        _run_repo_tests(repo_dir, written, config)
         _git(["add", "-A"], cwd=repo_dir)
         commit_msg = f"{plan.pr_title}\n\nFixes #{number}"
         _git(["commit", "-m", commit_msg], cwd=repo_dir)
@@ -246,6 +283,7 @@ def _execute_one(
                 "pr_url": pr_url,
                 "branch": branch,
                 "files": written,
+                "skill_tags": list(op.skill_tags),
                 "status": "submitted",
             },
         )
@@ -304,7 +342,11 @@ def run_automation(
         return result
 
     result["enabled"] = True
-    max_actions = int(auto_cfg.get("max_actions_per_run", 1))
+    if state.data.get("paused"):
+        result["paused"] = True
+        log.info("Auto mode paused by Telegram command; skipping actions")
+        return result
+    max_actions = int(state.data.get("auto_limit_override") or auto_cfg.get("max_actions_per_run", 1))
     max_per_day = int(auto_cfg.get("max_claims_per_day", 3))
     min_score = int(auto_cfg.get("min_score_auto", 80))
     allowed_repos = {str(r).lower() for r in (auto_cfg.get("allowed_repos") or [])}
@@ -347,6 +389,7 @@ def run_automation(
             state.mark_notified(op.to_dict())
         if outcome.get("status") == "failed":
             result["errors"].append(f"{op.id}: {outcome.get('error')}")
+            record_outcome(state, op.repo, op.skill_tags, "failed")
         try:
             state.save()
         except Exception as e:

@@ -163,21 +163,25 @@ def check_payments(config: dict[str, Any], state: Any) -> dict[str, Any]:
     prev_eth = float(prev.get("eth") or 0.0)
     prev_usdc = float(prev.get("usdc") or 0.0)
 
+    history = list(prev.get("history") or []) if isinstance(prev.get("history"), list) else []
     if eth is not None and eth > prev_eth + 1e-12:
         delta = eth - prev_eth
         msg = f"Payment received: +{delta:.6f} ETH to {address} (balance {eth:.6f} ETH)"
         result["new_payments"].append(msg)
+        history.append({"at": utc_now_iso(), "asset": "ETH", "amount": round(delta, 8), "address": address})
         _notify(config, "Bounty Sniper: " + msg)
     if usdc is not None and usdc > prev_usdc + 1e-9:
         delta = usdc - prev_usdc
         msg = f"Payment received: +{delta:.2f} USDC on {chain} to {address} (balance {usdc:.2f} USDC)"
         result["new_payments"].append(msg)
+        history.append({"at": utc_now_iso(), "asset": "USDC", "amount": round(delta, 2), "address": address})
         _notify(config, "Bounty Sniper: " + msg)
 
     stored[address] = {
         "eth": eth if eth is not None else prev_eth,
         "usdc": usdc if usdc is not None else prev_usdc,
         "chain": chain,
+        "history": history[-200:],
         "last_checked_at": utc_now_iso(),
     }
     result["checked"] = True
