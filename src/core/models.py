@@ -78,5 +78,6 @@ class Opportunity:
     def bounty_label(self) -> str:
         if self.bounty_amount_usd is None:
             return "bounty (amount unknown)"
-        amount = int(self.bounty_amount_usd) if self.bounty_amount_usd.is_integer() else self.bounty_amount_usd
+        value = float(self.bounty_amount_usd)
+        amount: int | float = int(value) if value.is_integer() else value
         return f"${amount} {self.currency}"
