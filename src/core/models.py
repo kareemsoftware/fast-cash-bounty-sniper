@@ -60,6 +60,10 @@ class Opportunity:
     recommended_action: str = "skip"  # claim_now | review | skip
     claim_draft: str = ""
     plan_draft: list[str] = field(default_factory=list)
+    ai_summary: str = ""
+    implementation_notes: str = ""
+    ai_provider: str = ""
+    ai_model: str = ""
     why_now: list[str] = field(default_factory=list)
     risks: list[str] = field(default_factory=list)
     status: str = "new"  # new|notified|claimed|submitted|won|lost|stale

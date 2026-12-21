@@ -18,6 +18,10 @@ def _format_opportunity(op: Opportunity, rank: int) -> str:
         lines.append("Labels: " + ", ".join(op.labels[:6]))
     lines.append(f"URL: {op.url}")
 
+    if op.ai_summary:
+        lines.append("")
+        lines.append(f"AI ({op.ai_provider or 'ai'}): {op.ai_summary}")
+
     if op.why_now:
         lines.append("")
         lines.append("Why now:")
@@ -34,6 +38,11 @@ def _format_opportunity(op: Opportunity, rank: int) -> str:
         lines.append("Fast plan:")
         for step in op.plan_draft[:4]:
             lines.append(f"- {step}")
+
+    if op.implementation_notes:
+        lines.append("")
+        lines.append("Implementation:")
+        lines.append(op.implementation_notes[:800])
 
     if op.claim_draft:
         lines.append("")
@@ -89,6 +98,21 @@ def notify_opportunities(config: dict[str, Any], opportunities: list[Opportunity
 
     result["skipped"] = max(0, len(opportunities) - len(selected))
     return result
+
+
+def send_telegram_text(config: dict[str, Any], text: str) -> bool:
+    """Send a plain Telegram alert. Returns True on success, never raises."""
+    tg = config.get("telegram", {})
+    token = str(tg.get("bot_token") or "").strip()
+    chat_id = str(tg.get("chat_id") or "").strip()
+    if not tg.get("enabled", True) or not token or not chat_id:
+        return False
+    try:
+        send_telegram_message(token=token, chat_id=chat_id, text=text[:4000])
+        return True
+    except Exception as e:
+        log.warning("Telegram send failed: %s", e)
+        return False
 
 
 def notify_summary(config: dict[str, Any], summary: dict[str, Any]) -> None:

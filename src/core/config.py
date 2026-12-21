@@ -57,6 +57,34 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "enabled": True,
         "send_summary_when_no_new": False,
     },
+    "ai": {
+        "enabled": True,
+        # Order of free providers to try. Kilo works with no key ("anonymous").
+        "providers_order": ["nvidia", "kilo"],
+        "max_enrich_per_run": 3,
+        "max_tokens": 2048,
+        "temperature": 0.2,
+        "timeout": 120,
+        "providers": {},
+    },
+    "payments": {
+        # Payout wallet shown in claim comments and PR bodies, and watched for deposits.
+        "enabled": True,
+        "wallet_address": "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551",
+        "chain": "ethereum",
+        "monitor": True,
+        "rpc_urls": [],
+        "payout_note": "ETH / USDC",
+    },
+    "auto": {
+        # Fully automatic mode: claim -> AI implements -> PR. Off by default.
+        "enabled": False,
+        "max_actions_per_run": 1,
+        "max_claims_per_day": 3,
+        "min_score_auto": 60,
+        "allowed_repos": [],
+        "avoid_skill_tags": ["devops"],
+    },
 }
 
 
@@ -108,9 +136,41 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
             pass
     if os.getenv("TELEGRAM_ENABLED"):
         config["telegram"]["enabled"] = os.getenv("TELEGRAM_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("AI_ENABLED"):
+        config["ai"]["enabled"] = os.getenv("AI_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("AI_MAX_ENRICH_PER_RUN"):
+        try:
+            config["ai"]["max_enrich_per_run"] = int(os.environ["AI_MAX_ENRICH_PER_RUN"])
+        except ValueError:
+            pass
+    if os.getenv("AI_PROVIDERS_ORDER"):
+        config["ai"]["providers_order"] = [
+            p.strip() for p in os.environ["AI_PROVIDERS_ORDER"].split(",") if p.strip()
+        ]
 
     # Secrets are read from env only (never from config file)
     config["telegram"]["bot_token"] = os.getenv("TELEGRAM_BOT_TOKEN", "")
     config["telegram"]["chat_id"] = os.getenv("TELEGRAM_CHAT_ID", "")
     config["github"]["token"] = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN") or ""
+    config["github"]["write_token"] = os.getenv("GITHUB_WRITE_TOKEN") or config["github"]["token"]
+    if os.getenv("AUTO_ENABLED"):
+        config["auto"]["enabled"] = os.getenv("AUTO_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    for env_name, key in (
+        ("AUTO_MAX_ACTIONS_PER_RUN", "max_actions_per_run"),
+        ("AUTO_MAX_CLAIMS_PER_DAY", "max_claims_per_day"),
+        ("AUTO_MIN_SCORE", "min_score_auto"),
+    ):
+        if os.getenv(env_name):
+            try:
+                config["auto"][key] = int(os.environ[env_name])
+            except ValueError:
+                pass
+    if os.getenv("AUTO_ALLOWED_REPOS"):
+        config["auto"]["allowed_repos"] = [
+            r.strip() for r in os.environ["AUTO_ALLOWED_REPOS"].split(",") if r.strip()
+        ]
+    if os.getenv("PAYOUT_WALLET"):
+        config["payments"]["wallet_address"] = os.environ["PAYOUT_WALLET"].strip()
+    if os.getenv("PAYMENTS_ENABLED"):
+        config["payments"]["enabled"] = os.getenv("PAYMENTS_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     return config

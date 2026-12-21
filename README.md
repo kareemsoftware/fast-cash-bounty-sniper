@@ -21,6 +21,77 @@ Built for a practical constraint: **no budget, limited time, and a need to land 
   - risks to check
   - 30–90 minute execution plan
   - ready-to-paste claim message draft
+  - AI-completed summary, plan, implementation notes and claim draft using a **free model** (NVIDIA NIM, fallback Kilo gateway)
+
+## Free AI Layer
+
+Each run sends the top new actionable issues to a free AI model to complete the action pack
+(what the issue asks, concrete file/function changes, step-by-step plan, claim draft).
+
+- Provider order: **NVIDIA NIM** (`qwen/qwen4-35b-a3b`) then **Kilo gateway** (`nvidia/nemotron-3.5-lightning:free`, no key needed).
+- NVIDIA key is read automatically from `NVIDIA_API_KEY` or `~/.local/share/opencode/auth.json` (same key OpenCode uses). No secret is written to this repo.
+- If a provider fails or no key exists, the rule-based action pack is kept.
+- Disable with `--no-ai`, pick one provider with `--ai-provider nvidia` or `--ai-provider kilo`.
+- GitHub Actions: add an optional `NVIDIA_API_KEY` secret; without it, Kilo still works.
+
+## Fully Automatic Mode (24/7)
+
+Enable with `--auto` or `AUTO_ENABLED=true`. The agent then, without human input:
+1. re-checks the issue is still open, unassigned, and has no open PR,
+2. posts a claim comment,
+3. clones the repo (or forks it if your token cannot push), asks the AI for the full file changes,
+4. commits, pushes a `bounty/issue-<n>-<time>` branch, opens a PR, and links it on the issue.
+
+Safety limits (`[auto]` in config or env):
+- `max_actions_per_run` (default 1), `max_claims_per_day` (default 3), `min_score_auto` (default 80)
+- `allowed_repos` (whitelist; use `AUTO_ALLOWED_REPOS`), `avoid_skill_tags` (default `["devops"]`)
+- `--dry-run` logs what it would do without touching GitHub
+
+24/7 runners:
+- **Local:** `./scripts/run_forever.sh` (loops every 30 min; set `INTERVAL_SECONDS`)
+- **GitHub Actions:** workflow runs every 30 min with `AUTO_ENABLED=true`; add repo secret `AUTO_GITHUB_TOKEN` (PAT with `repo` scope) so the bot can push to its fork and open PRs. Optional vars: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`.
+
+Notes:
+- Payout depends on the maintainer merging the PR and on the platform. No tool can guarantee income.
+- Check the repo and bounty rules before enabling; auto-comments can break some project rules.
+
+## 24/7 in the Cloud (PC off)
+
+The GitHub Actions workflow runs every 30 minutes on GitHub servers, so it keeps working when your computer is off.
+
+- Push this repo to GitHub (public repo = free unlimited Actions minutes).
+- Set repo secrets in **Settings → Secrets and variables → Actions**:
+  - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
+  - `AUTO_GITHUB_TOKEN` (PAT with `repo` scope, so the bot can fork and open PRs)
+  - `NVIDIA_API_KEY` (optional; Kilo works without a key)
+- Optional repo variables: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`, `PAYOUT_WALLET`.
+- Or run one command: `python3 scripts/deploy_github.py` (pushes, sets secrets, triggers a run).
+- The workflow runs unit tests first, runs the agent, commits `data/state.json` back, and sends a Telegram alert if a run fails.
+
+## Health Check
+
+```bash
+python3 -m src.main --config config/config.example.toml --health
+```
+
+Checks GitHub token, Telegram bot, AI provider ping, wallet address, Ethereum RPC, and auto-mode readiness.
+
+## PR Tracking
+
+Each run checks submitted PRs:
+- **merged:** marks it merged, sends a Telegram alert, and comments the payout address on the issue.
+- **closed without merge:** marks it closed and alerts you.
+- **open:** leaves it as submitted.
+
+Before any push, the AI edits are validated: there must be a real change, Python files must parse, and JSON files must be valid.
+
+## Payments (`[payments]`)
+
+- Wallet: `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551` (ETH / USDC on Ethereum).
+- The payout line is added automatically to the claim comment and to every PR body.
+- Every run checks the wallet balance (ETH and USDC) through public RPC endpoints and sends a Telegram alert when a new deposit arrives.
+- Config: `wallet_address`, `chain` (`ethereum` / `base` / `polygon`), `monitor`, `rpc_urls`; env overrides: `PAYOUT_WALLET`, `PAYMENTS_ENABLED`.
+- Receiving money depends on the payer (platform or maintainer) sending funds to the address. Setting the address does not force a payment.
 - Sends top alerts to Telegram
 - Persists state (`data/state.json`) to avoid duplicate notifications
 
@@ -144,7 +215,7 @@ Key settings in `config/config.example.toml`:
   - optional/best-effort; GitHub Search is the primary source
   - `orgs`: org slugs to monitor (enable only if you have confirmed slugs)
 - `[app]`
-  - `min_score_notify`: alert threshold
+  - `min_score_notify`: alert threshold (default 60; lower = more alerts, higher = stricter)
   - `max_notifications_per_run`: avoid spam
 
 ## Scoring Model (MVP)
@@ -197,6 +268,9 @@ python -m src.main --config config/config.toml
 
 # Verbose logs
 python -m src.main --config config/config.toml --dry-run --verbose
+
+# Override notify threshold (e.g. stricter)
+python -m src.main --config config/config.toml --min-score 70
 
 # Run smoke tests
 python -m unittest discover -s tests -v

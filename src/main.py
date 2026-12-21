@@ -11,13 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.ai.enrich import enrich_opportunities
+from src.auto.runner import monitor_pending_prs, run_automation
 from src.collectors.algora import collect_algora_bounties
 from src.collectors.github_search import search_github_issues
 from src.core.action_pack import build_action_pack
 from src.core.config import load_config
 from src.core.models import Opportunity, utc_now_iso
 from src.core.score import score_opportunity
+from src.health import run_health_checks
 from src.notify.telegram import notify_opportunities, notify_summary
+from src.payments.wallet import check_payments
 from src.storage.state import StateStore
 
 log = logging.getLogger("bounty_sniper")
@@ -65,7 +69,8 @@ def collect_all(config: dict[str, Any]) -> list[Opportunity]:
     items: list[Opportunity] = []
     try:
         algora_items = collect_algora_bounties(config)
-        log.info("Collected %s opportunities from Algora", len(algora_items))
+        if algora_items or config.get("algora", {}).get("enabled", False):
+            log.info("Collected %s opportunities from Algora", len(algora_items))
         items.extend(algora_items)
     except Exception as e:
         log.exception("Algora collector error: %s", e)
@@ -95,7 +100,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="Do not send Telegram notifications or write notified state")
     parser.add_argument("--once", action="store_true", help="Run one cycle (default behavior)")
     parser.add_argument("--limit", type=int, default=None, help="Max opportunities to print")
+    parser.add_argument("--min-score", type=int, default=None, help="Override min_score_notify threshold")
     parser.add_argument("--verbose", action="store_true", help="DEBUG logging")
+    parser.add_argument("--no-ai", action="store_true", help="Disable AI enrichment (rule-based action packs only)")
+    parser.add_argument("--ai-provider", choices=["nvidia", "kilo"], default=None, help="Use one free AI provider only")
+    parser.add_argument("--auto", action="store_true", help="Fully automatic mode: claim, implement with AI, open PR")
+    parser.add_argument("--health", action="store_true", help="Check GitHub, Telegram, AI, RPC and exit")
     return parser.parse_args()
 
 
@@ -106,8 +116,29 @@ def main() -> int:
         config["app"]["log_level"] = "DEBUG"
     if args.dry_run:
         config["app"]["dry_run"] = True
+    if args.min_score is not None:
+        config["app"]["min_score_notify"] = args.min_score
+    if args.no_ai:
+        config["ai"]["enabled"] = False
+    if args.ai_provider:
+        config["ai"]["providers_order"] = [args.ai_provider]
+    if args.auto:
+        config["auto"]["enabled"] = True
 
     setup_logging(config.get("app", {}).get("log_level", "INFO"))
+
+    if args.health:
+        checks = run_health_checks(config)
+        print("BOUNTY SNIPER HEALTH CHECK")
+        print("=" * 40)
+        failed = 0
+        for c in checks:
+            mark = "OK  " if c["ok"] else "FAIL"
+            if not c["ok"]:
+                failed += 1
+            print(f"[{mark}] {c['name']}: {c['detail']}")
+        return 0 if failed == 0 else 1
+
     log.info("Starting %s", config.get("app", {}).get("name", "Bounty Sniper"))
     log.info("Config: %s", config.get("_meta", {}).get("config_path"))
 
@@ -128,6 +159,48 @@ def main() -> int:
     min_notify = int(config.get("app", {}).get("min_score_notify", 75))
     notifiable = [op for op in new_items if op.score >= min_notify and op.recommended_action == "claim_now"]
     notifiable = [op for op in notifiable if not state.is_notified(op.id)]
+
+    # Let the free AI model (NVIDIA NIM, fallback Kilo) complete the action pack
+    # for the top new opportunities. Falls back silently to the rule-based pack.
+    ai_result = enrich_opportunities(new_items, config)
+    if ai_result.get("enabled"):
+        log.info(
+            "AI enrichment: attempted=%s enriched=%s",
+            ai_result.get("attempted"),
+            ai_result.get("enriched"),
+        )
+
+    # Fully automatic mode: claim + implement + open PR for top new opportunities.
+    auto_result = run_automation(new_items, config, state)
+    if auto_result.get("enabled"):
+        log.info(
+            "Auto mode: attempted=%s claimed=%s submitted=%s errors=%s",
+            auto_result.get("attempted"),
+            auto_result.get("claimed"),
+            auto_result.get("submitted"),
+            len(auto_result.get("errors", [])),
+        )
+
+    # Track submitted PRs: mark merged/closed, alert, request payout after merge.
+    pr_result = monitor_pending_prs(config, state)
+    if pr_result.get("checked"):
+        log.info(
+            "PR monitor: checked=%s merged=%s closed=%s",
+            pr_result.get("checked"),
+            pr_result.get("merged"),
+            pr_result.get("closed"),
+        )
+
+    # Items already claimed/submitted by auto mode need no Telegram alert.
+    notifiable = [op for op in notifiable if op.status not in {"claimed", "submitted"}]
+
+    # Check the payout wallet for new ETH/USDC deposits (alerts via Telegram on increase).
+    payments_result = check_payments(config, state)
+    if payments_result.get("new_payments"):
+        for msg in payments_result["new_payments"]:
+            log.info(msg)
+    if payments_result.get("errors") and payments_result.get("enabled"):
+        log.debug("Payment check notes: %s", payments_result["errors"])
 
     # Console report
     print_report(ranked, new_items, notifiable, limit=args.limit or 15)
@@ -155,6 +228,18 @@ def main() -> int:
         "top_score": ranked[0].score if ranked else 0,
         "dry_run": dry_run,
         "errors": notify_result.get("errors", []),
+        "ai_enabled": ai_result.get("enabled", False),
+        "ai_enriched": ai_result.get("enriched", 0),
+        "ai_errors": ai_result.get("errors", []),
+        "auto_enabled": auto_result.get("enabled", False),
+        "auto_claimed": auto_result.get("claimed", 0),
+        "auto_submitted": auto_result.get("submitted", 0),
+        "auto_errors": auto_result.get("errors", []),
+        "payments_checked": payments_result.get("checked", False),
+        "new_payments": payments_result.get("new_payments", []),
+        "prs_checked": pr_result.get("checked", 0),
+        "prs_merged": pr_result.get("merged", 0),
+        "prs_closed": pr_result.get("closed", 0),
     }
     state.record_run(summary)
     state.prune_seen()
@@ -190,13 +275,18 @@ def print_report(ranked: list[Opportunity], new_items: list[Opportunity], notifi
         print("No opportunities found. Check config queries/orgs or network access.")
         return
 
+    notifiable_ids = {o.id for o in notifiable}
     for idx, op in enumerate(show, start=1):
-        badge = "*" if op in notifiable else " "
+        badge = "*" if op.id in notifiable_ids else " "
         print(f"{badge} {idx:>2}. [{op.score:>3}] {op.bounty_label} | {op.title}")
         print(f"      {op.repo} | {op.source} | {op.recommended_action}")
         print(f"      {op.url}")
+        if op.ai_summary:
+            print(f"      ai: {op.ai_summary}")
         if op.why_now:
             print(f"      why: {op.why_now[0]}")
+        if op.implementation_notes:
+            print(f"      impl: {op.implementation_notes}")
         if op.risks:
             print(f"      risk: {op.risks[0]}")
     print("")

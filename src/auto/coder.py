@@ -1,0 +1,255 @@
+from __future__ import annotations
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from src.ai.client import AiClient, AiError
+from src.auto.github_api import get_file_text, get_tree
+from src.core.models import Opportunity
+
+log = logging.getLogger(__name__)
+
+CODE_EXTENSIONS = {
+    ".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".go", ".rs", ".rb", ".php", ".c", ".h",
+    ".cpp", ".cs", ".sh", ".bash", ".toml", ".yaml", ".yml", ".json", ".md", ".rst", ".txt",
+    ".html", ".css", ".sql", ".kt", ".swift", ".vue", ".svelte",
+}
+SKIP_PARTS = {
+    "node_modules", ".git", "dist", "build", "vendor", ".venv", "venv", "__pycache__",
+    "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Cargo.lock",
+}
+MAX_TREE_FILES = 400
+MAX_CONTEXT_FILES = 3
+MAX_FILE_BYTES = 24_000
+MAX_TOTAL_CONTEXT_CHARS = 30_000
+
+
+@dataclass
+class EditPlan:
+    pr_title: str
+    pr_body: str
+    files: dict[str, str] = field(default_factory=dict)
+    summary: str = ""
+
+
+def _load_opencode_config_model() -> str:
+    return ""
+
+
+def _is_candidate(path: str, size: int | None) -> bool:
+    low = path.lower()
+    if any(part in low.split("/") for part in SKIP_PARTS):
+        return False
+    if any(low.endswith(x) for x in ("package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "cargo.lock")):
+        return False
+    if Path(path).suffix.lower() not in CODE_EXTENSIONS:
+        return False
+    if size is not None and size > MAX_FILE_BYTES:
+        return False
+    return True
+
+
+def _keywords(text: str) -> set[str]:
+    words = re.findall(r"[A-Za-z0-9_\-\.]{3,}", text.lower())
+    stop = {"the", "and", "for", "with", "this", "that", "from", "into", "please", "issue", "bounty", "should"}
+    return {w for w in words if w not in stop}
+
+
+def select_context_files(
+    token: str,
+    repo: str,
+    ref: str,
+    op: Opportunity,
+    api_base: str = "https://api.github.com",
+) -> tuple[list[str], dict[str, str]]:
+    """Return (candidate_paths_sample, {path: text}) for AI context."""
+    try:
+        tree = get_tree(token, repo, ref, api_base)
+    except Exception:
+        tree = []
+    candidates: list[tuple[str, int]] = []
+    for item in tree:
+        path = str(item.get("path") or "")
+        if path and _is_candidate(path, item.get("size")):
+            candidates.append((path, int(item.get("size") or 0)))
+
+    kw = _keywords(f"{op.title} {op.body_excerpt} {op.labels}")
+    scored: list[tuple[int, str]] = []
+    for path, _size in candidates:
+        low = path.lower()
+        score = 0
+        if low in {"readme.md", "readme.rst", "readme.txt"} or low.endswith("/readme.md"):
+            score += 3
+        for word in kw:
+            if word in low:
+                score += 4
+        scored.append((score, path))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+
+    context: dict[str, str] = {}
+    total_chars = 0
+    picked: list[str] = []
+    for score, path in scored[:MAX_CONTEXT_FILES]:
+        # Only read files with keyword/README signal unless nothing matched.
+        if score == 0 and picked:
+            continue
+        try:
+            text = get_file_text(token, repo, path, ref, api_base)
+        except Exception as e:
+            log.info("Skipping %s: %s", path, e)
+            continue
+        if not text.strip():
+            continue
+        if len(text) > MAX_FILE_BYTES:
+            continue
+        if total_chars + len(text) > MAX_TOTAL_CONTEXT_CHARS:
+            continue
+        context[path] = text
+        picked.append(path)
+        total_chars += len(text)
+
+    sample_paths = [path for _score, path in scored[:MAX_TREE_FILES]]
+    return sample_paths, context
+
+
+def build_edit_messages(op: Opportunity, issue_body: str, tree_paths: list[str], context: dict[str, str]) -> list[dict[str, str]]:
+    system = (
+        "You are an expert open-source contributor. You implement small GitHub bounty issues completely "
+        "with a minimal, correct change. Return ONLY valid JSON with keys: "
+        '"pr_title" (string), "pr_body" (string, short, ends with "Fixes #<issue_number>"), '
+        '"summary" (string, one sentence describing the fix), '
+        '"files" (array of objects {"path": string, "content": string} where content is the COMPLETE new file text). '
+        "Only change files needed for the issue. Keep existing code style. Do not invent unrelated changes. "
+        "If the issue cannot be fixed safely from the provided context, return files as an empty array and explain in summary."
+    )
+    user = {
+        "issue": {
+            "repo": op.repo,
+            "number": op.issue_number,
+            "title": op.title,
+            "body": issue_body[:8000],
+            "labels": op.labels,
+        },
+        "repository_files": tree_paths[:300],
+        "file_contents": context,
+        "instructions": "Provide the complete updated content for every file you change.",
+    }
+    return [
+        {"role": "system", "content": system},
+        {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
+    ]
+
+
+def _extract_json(text: str) -> dict[str, Any]:
+    raw = text.strip()
+    data: Any = None
+    # Try the whole reply first: file contents inside the JSON can contain
+    # triple backticks (markdown code fences), so stripping fences too early
+    # would cut the JSON apart.
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        data = None
+    if data is None and raw.startswith("```"):
+        fence = re.match(r"```(?:json)?\s*(.*?)\s*```\s*$", raw, flags=re.DOTALL | re.IGNORECASE)
+        if fence:
+            try:
+                data = json.loads(fence.group(1).strip())
+            except json.JSONDecodeError:
+                data = None
+    if data is None:
+        start, end = raw.find("{"), raw.rfind("}")
+        if start == -1 or end <= start:
+            raise ValueError("no JSON object in AI response")
+        data = json.loads(raw[start : end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("AI response JSON is not an object")
+    return data
+
+
+def _safe_rel_path(path: str) -> str | None:
+    p = path.strip().replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
+    if not p or p.startswith("/") or ".." in Path(p).parts or "\x00" in p:
+        return None
+    return p
+
+
+def generate_edit_plan(
+    client: AiClient,
+    token: str,
+    repo: str,
+    ref: str,
+    op: Opportunity,
+    *,
+    api_base: str = "https://api.github.com",
+) -> EditPlan:
+    issue = None
+    try:
+        from src.auto.github_api import get_issue
+
+        issue = get_issue(token, repo, int(op.issue_number or 0), api_base)
+    except Exception:
+        issue = None
+    issue_body = str((issue or {}).get("body") or op.body_excerpt or "")
+    tree_paths, context = select_context_files(token, repo, ref, op, api_base)
+    messages = build_edit_messages(op, issue_body, tree_paths, context)
+    # Full file contents need more output room than a short summary.
+    # Reasoning models spend tokens on reasoning before the JSON answer.
+    token_budget = max(client.max_tokens, 16384)
+    data: dict[str, Any] | None = None
+    last_error: Exception | None = None
+    attempts = max(3, len(client.targets) + 1)
+    for attempt in range(attempts):
+        try:
+            # Rotate providers on each attempt and allow slow free endpoints time.
+            attempt_client = client.copy_with(timeout=max(client.timeout, 240), rotate=attempt)
+            reply = attempt_client.chat(messages, max_tokens=token_budget)
+            data = _extract_json(reply.text)
+            break
+        except (AiError, ValueError, json.JSONDecodeError) as e:
+            last_error = e
+            log.warning("AI code reply attempt %s failed for %s: %s", attempt + 1, op.id, e)
+            if attempt == 0:
+                # Models sometimes wrap the JSON in prose; ask again with a tighter prompt.
+                messages = [
+                    *messages,
+                    {"role": "user", "content": "Return ONLY one valid JSON object. No prose, no markdown."},
+                ]
+    if data is None:
+        raise ValueError(f"AI did not return valid edit JSON: {last_error}")
+    files: dict[str, str] = {}
+    for entry in data.get("files") or []:
+        if not isinstance(entry, dict):
+            continue
+        path = _safe_rel_path(str(entry.get("path") or ""))
+        content = entry.get("content")
+        if not path or not isinstance(content, str):
+            continue
+        if len(content) > 200_000:
+            continue
+        files[path] = content
+    return EditPlan(
+        pr_title=str(data.get("pr_title") or f"Fix #{op.issue_number}: {op.title}")[:200],
+        pr_body=str(data.get("pr_body") or f"Fixes #{op.issue_number}")[:5000],
+        files=files,
+        summary=str(data.get("summary") or "")[:500],
+    )
+
+
+def write_edits(repo_dir: Path, files: dict[str, str]) -> list[str]:
+    root = repo_dir.resolve()
+    written: list[str] = []
+    for rel, content in files.items():
+        target = (root / rel).resolve()
+        if root not in target.parents and target != root:
+            raise ValueError(f"Refusing to write outside repo: {rel}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        written.append(rel)
+    return written

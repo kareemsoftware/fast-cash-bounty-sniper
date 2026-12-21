@@ -5,7 +5,7 @@
 name = "Fast-Cash Bounty Sniper"
 timezone = "UTC"
 max_notifications_per_run = 3
-min_score_notify = 75
+min_score_notify = 60
 min_score_summary = 55
 dry_run = false
 state_path = "data/state.json"
@@ -58,3 +58,46 @@ enabled = true
 # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be provided via environment variables.
 # Never hardcode secrets.
 send_summary_when_no_new = false
+
+[ai]
+# Free AI providers complete the action pack (summary, plan, claim draft, code-change guidance).
+# Provider order: NVIDIA NIM first, then Kilo gateway (no key needed, uses "anonymous").
+# NVIDIA key is read from: env NVIDIA_API_KEY -> ~/.local/share/opencode/auth.json -> opencode.jsonc options.apiKey.
+# Never hardcode secrets here.
+enabled = true
+providers_order = ["nvidia", "kilo"]
+max_enrich_per_run = 3
+max_tokens = 2048
+temperature = 0.2
+timeout = 120
+
+[ai.providers.nvidia]
+# FREE opencode config default: qwen/qwen4-35b-a3b (NVIDIA NIM)
+base_url = "https://integrate.api.nvidia.com/v1"
+model = "qwen/qwen4-35b-a3b"
+
+[ai.providers.kilo]
+base_url = "https://ai-gateway.kilo.ai/api/v1"
+model = "nvidia/nemotron-3.5-lightning:free"
+
+[payments]
+# Payout wallet is added to claim comments and PR bodies, and watched for ETH/USDC deposits.
+enabled = true
+wallet_address = "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551"
+chain = "ethereum"
+monitor = true
+# Empty = built-in public RPC list (no API key needed).
+rpc_urls = []
+payout_note = "ETH / USDC"
+
+[auto]
+# Fully automatic mode: claim issue -> AI writes the fix -> push branch -> open PR.
+# Enable with `--auto`, env AUTO_ENABLED=true, or set enabled = true here.
+# Needs a GitHub token with write access: env GITHUB_WRITE_TOKEN (PAT) or GITHUB_TOKEN.
+# Limit it to repos you trust with allowed_repos = ["owner/repo"].
+enabled = false
+max_actions_per_run = 1
+max_claims_per_day = 3
+min_score_auto = 60
+allowed_repos = []
+avoid_skill_tags = ["devops"]

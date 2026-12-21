@@ -24,7 +24,8 @@ RISK_KEYWORDS = {
 }
 SMALL_SCOPE_KEYWORDS = {
     "typo", "small", "minor", "quick", "simple", "docs", "readme", "add test",
-    "fix typo", "update docs",
+    "fix typo", "update docs", "documentation", "spelling", "grammar", "i18n",
+    "translation", "rename", "whitespace", "formatting", "lint", "cleanup",
 }
 
 
@@ -152,6 +153,9 @@ def score_opportunity(op: Opportunity, config: dict[str, Any]) -> Opportunity:
     else:
         breakdown.cash_speed = 10
         op.risks.append(f"Large bounty (${amount:g}) may attract heavy competition or complex scope.")
+    # Docs/typo tasks are fast to ship -> extra cash speed confidence
+    if _contains_any(text, DOC_KEYWORDS) and amount is not None and amount >= min_bounty:
+        breakdown.cash_speed = min(30, breakdown.cash_speed + 3)
 
     # Solvability
     if _contains_any(text, SMALL_SCOPE_KEYWORDS):
@@ -166,6 +170,10 @@ def score_opportunity(op: Opportunity, config: dict[str, Any]) -> Opportunity:
     if "good first issue" in labels_lower or "good first issue" in text:
         breakdown.solvability += 5
         op.why_now.append("Marked as beginner/good-first-issue.")
+    # Quick-win bonus: very low competition thread
+    if op.comments_count <= 2:
+        breakdown.solvability += 4
+        op.why_now.append("Low comment volume (low competition, fast claim).")
     breakdown.solvability = min(25, breakdown.solvability)
 
     # Skill fit
@@ -211,7 +219,10 @@ def score_opportunity(op: Opportunity, config: dict[str, Any]) -> Opportunity:
     if op.linked_pr_count > 0:
         breakdown.competition_penalty -= 25
         op.risks.append("Linked PR already exists.")
-    if op.comments_count >= 10:
+    if op.comments_count >= 15:
+        breakdown.competition_penalty -= 15
+        op.risks.append("Very high comment volume (heavy competition).")
+    elif op.comments_count >= 10:
         breakdown.competition_penalty -= 10
         op.risks.append("High comment volume (possible competition/noise).")
     elif op.comments_count >= 5:

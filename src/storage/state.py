@@ -16,6 +16,7 @@ DEFAULT_STATE: dict[str, Any] = {
     "seen": {},  # id -> {first_seen_at, last_seen_at, status, score, url}
     "notified": {},  # id -> {notified_at, score}
     "runs": [],  # recent run summaries (bounded)
+    "auto_actions": [],  # autonomous claims/PRs log
 }
 
 
