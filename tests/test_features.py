@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from src.ai.client import AiClient, ProviderTarget, resolve_provider_config
 from src.auto.coder import EditPlan, write_edits
-from src.auto.runner import _run_repo_tests, run_automation
+from src.auto.runner import _check_diff_scope, _run_repo_tests, run_automation
 from src.core.config import load_config
 from src.core.learning import apply_learning, record_outcome
 from src.core.models import Opportunity
@@ -469,6 +469,282 @@ class RepoTestsRunnerTests(unittest.TestCase):
             cfg = load_config("config/config.example.toml")
             with patch("src.auto.runner._pytest_outcomes", return_value=None):
                 _run_repo_tests(root, ["a.py"], cfg)  # must not raise
+
+
+def _git_repo(tmp: str) -> Path:
+    """Minimal real git repo with one committed file (for diff-scope tests)."""
+    import subprocess
+
+    root = Path(tmp)
+    for args in (
+        ["git", "init", "-q"],
+        ["git", "config", "user.email", "t@t.t"],
+        ["git", "config", "user.name", "t"],
+    ):
+        subprocess.run(args, cwd=str(root), capture_output=True, check=True)
+    (root / "base.py").write_text("x = 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=str(root), capture_output=True, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=str(root), capture_output=True, check=True)
+    return root
+
+
+class DiffScopeGateTests(unittest.TestCase):
+    """Quality gate: minimal diffs only; sprawling changes are rejected pre-claim."""
+
+    def test_small_change_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _git_repo(tmp)
+            (root / "base.py").write_text("x = 2\ny = 3\n", encoding="utf-8")  # 2 lines changed
+            cfg = load_config("config/config.example.toml")
+            _check_diff_scope(root, ["base.py"], cfg)  # must not raise
+
+    def test_new_file_counts_toward_line_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _git_repo(tmp)
+            (root / "new.py").write_text("".join(f"line_{i} = {i}\n" for i in range(30)), encoding="utf-8")
+            cfg = load_config("config/config.example.toml")
+            cfg["auto"]["max_diff_lines"] = 20
+            with self.assertRaises(ValueError) as ctx:
+                _check_diff_scope(root, ["new.py"], cfg)
+            self.assertIn("too large", str(ctx.exception))
+
+    def test_too_many_files_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _git_repo(tmp)
+            files = []
+            for i in range(4):
+                name = f"f{i}.py"
+                (root / name).write_text("y = 1\n", encoding="utf-8")
+                files.append(name)
+            cfg = load_config("config/config.example.toml")
+            cfg["auto"]["max_diff_files"] = 3
+            with self.assertRaises(ValueError) as ctx:
+                _check_diff_scope(root, files, cfg)
+            self.assertIn("too broad", str(ctx.exception))
+
+    def test_modified_lines_counted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _git_repo(tmp)
+            (root / "base.py").write_text("".join(f"x{i} = {i}\n" for i in range(50)), encoding="utf-8")
+            cfg = load_config("config/config.example.toml")
+            cfg["auto"]["max_diff_lines"] = 10
+            with self.assertRaises(ValueError):
+                _check_diff_scope(root, ["base.py"], cfg)
+
+
+class CiFixLoopTests(unittest.TestCase):
+    """CI fix loop: failure extraction, still-running guard, caps and gating."""
+
+    def test_collect_failures_mixed(self):
+        from src.auto.ci_fix import _collect_failures
+
+        check_runs = [
+            {"id": 1, "name": "tests", "status": "completed", "conclusion": "failure",
+             "output": {"title": "Test failed", "summary": "2 tests failed", "text": "traceback..."}},
+            {"id": 2, "name": "lint", "status": "completed", "conclusion": "success", "output": {}},
+            {"id": 3, "name": "build", "status": "in_progress", "conclusion": "", "output": {}},
+        ]
+        statuses = [{"context": "codecov/patch", "state": "failure", "description": "patch failed"}]
+        anns = {1: [{"path": "src/a.py", "start_line": 10, "message": "assert failed"}]}
+        failures = _collect_failures(check_runs, statuses, anns)
+        self.assertEqual(len(failures), 2)  # the failed check-run + the legacy status
+        names = {f["name"] for f in failures}
+        self.assertEqual(names, {"tests", "codecov/patch"})
+        tests_f = next(f for f in failures if f["name"] == "tests")
+        self.assertEqual(tests_f["annotations"][0]["path"], "src/a.py")
+
+    def test_checks_still_running(self):
+        from src.auto.ci_fix import _checks_still_running
+
+        self.assertTrue(_checks_still_running([{"status": "in_progress"}], []))
+        self.assertTrue(_checks_still_running([], [{"state": "pending"}]))
+        self.assertFalse(_checks_still_running([{"status": "completed", "conclusion": "failure"}], []))
+
+    def _cfg(self, **auto_over):
+        cfg = load_config("config/config.example.toml")
+        cfg["github"]["write_token"] = "tok"
+        cfg["github"]["token"] = "tok"
+        cfg["auto"].update(auto_over)
+        return cfg
+
+    def _state_with_pr(self, **entry_over):
+        state = StateStore(path=Path("/tmp/unused-cifix.json"))
+        entry = {
+            "id": "github:example/repo#1",
+            "repo": "example/repo",
+            "number": 1,
+            "status": "submitted",
+            "pr_url": "https://github.com/example/repo/pull/1",
+            "branch": "bounty/issue-1-x",
+        }
+        entry.update(entry_over)
+        state.data["auto_actions"] = [entry]
+        return state
+
+    def test_disabled_returns_early(self):
+        from src.auto.ci_fix import run_ci_fix_loop
+
+        cfg = self._cfg(ci_fix_enabled=False)
+        res = run_ci_fix_loop(cfg, self._state_with_pr())
+        self.assertEqual(res["checked"], 0)
+
+    def test_no_token_returns_early(self):
+        from src.auto.ci_fix import run_ci_fix_loop
+
+        cfg = self._cfg()
+        cfg["github"]["write_token"] = ""
+        cfg["github"]["token"] = ""
+        res = run_ci_fix_loop(cfg, self._state_with_pr())
+        self.assertEqual(res["checked"], 0)
+
+    def test_paused_skips(self):
+        from src.auto.ci_fix import run_ci_fix_loop
+
+        state = self._state_with_pr()
+        state.data["paused"] = True
+        res = run_ci_fix_loop(self._cfg(), state)
+        self.assertEqual(res["checked"], 0)
+
+    def test_cap_respected(self):
+        from src.auto.ci_fix import run_ci_fix_loop
+
+        cfg = self._cfg(max_ci_fixes_per_pr=2)
+        state = self._state_with_pr(ci_fixes=2)
+        with patch("src.auto.ci_fix._fix_one") as fix_one:
+            res = run_ci_fix_loop(cfg, state)
+        fix_one.assert_not_called()
+        self.assertEqual(res["skipped"], 1)
+
+    def test_submitted_pr_is_inspected(self):
+        from src.auto.ci_fix import run_ci_fix_loop
+
+        cfg = self._cfg()
+        state = self._state_with_pr()
+        client = object()
+        with patch("src.auto.ci_fix._fix_one", return_value="green") as fix_one, \
+             patch("src.auto.ci_fix.AiClient") as ai_cls:
+            ai_cls.from_config.return_value = type("C", (), {"available": True})()
+            res = run_ci_fix_loop(cfg, state)
+        fix_one.assert_called_once()
+        self.assertEqual(res["checked"], 1)
+        self.assertEqual(res["green"], 1)
+
+    def test_non_submitted_entries_ignored(self):
+        from src.auto.ci_fix import run_ci_fix_loop
+
+        cfg = self._cfg()
+        state = self._state_with_pr(status="merged")
+        with patch("src.auto.ci_fix._fix_one") as fix_one:
+            res = run_ci_fix_loop(cfg, state)
+        fix_one.assert_not_called()
+        self.assertEqual(res["checked"], 0)
+
+    def test_fix_one_full_flow_pushes_and_records(self):
+        """End-to-end _fix_one: failing check -> AI plan -> apply -> validate ->
+        push fix commit -> entry updated. Git is real (local repo), network mocked."""
+        import shutil as _shutil
+        import subprocess as _sp
+
+        from src.auto.ci_fix import _fix_one
+        from src.auto.coder import EditPlan
+
+        with tempfile.TemporaryDirectory() as tmp:
+            remote = Path(tmp) / "remote"
+            remote.mkdir()
+            _git_repo(str(remote))
+            (remote / "app.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+            _sp.run(["git", "add", "-A"], cwd=str(remote), capture_output=True)
+            _sp.run(["git", "commit", "-qm", "add app"], cwd=str(remote), capture_output=True)
+
+            cfg = self._cfg()
+            state = self._state_with_pr()
+            entry = state.data["auto_actions"][0]
+            pr = {
+                "state": "open",
+                "merged": False,
+                "head": {
+                    "sha": "abc123",
+                    "ref": "bounty/issue-1-x",
+                    "repo": {"full_name": "me/repo", "owner": {"login": "me"}},
+                },
+                "base": {"ref": "main"},
+            }
+            failing_cr = {
+                "id": 7,
+                "name": "tests",
+                "status": "completed",
+                "conclusion": "failure",
+                "output": {"title": "1 failed", "summary": "", "text": ""},
+            }
+            pushed: list = []
+
+            def fake_git(args, cwd, token=""):
+                if args[0] == "clone":
+                    # _fix_one pre-creates the dest dir via mkdtemp; merge into it.
+                    _shutil.copytree(remote, Path(args[-1]), dirs_exist_ok=True)
+                    return ""
+                if args[0] == "push":
+                    pushed.append(args)
+                return ""
+
+            plan = EditPlan(
+                pr_title="Fix CI",
+                pr_body="",
+                summary="fix the failing test",
+                patches={"app.py": [("return 1", "return 2")]},
+            )
+            with patch("src.auto.ci_fix.gh.get_pull", return_value=pr), \
+                 patch("src.auto.ci_fix.gh.get_commit_check_runs", return_value=[failing_cr]), \
+                 patch("src.auto.ci_fix.gh.get_commit_statuses", return_value=[]), \
+                 patch("src.auto.ci_fix.gh.get_check_annotations", return_value=[]), \
+                 patch("src.auto.ci_fix._git", side_effect=fake_git), \
+                 patch("src.auto.ci_fix.generate_ci_fix_plan", return_value=plan), \
+                 patch("src.auto.ci_fix.send_telegram_text"):
+                status = _fix_one(entry, cfg, object(), "tok", "https://api.github.com", False)
+
+            self.assertEqual(status, "fixed")
+            self.assertEqual(len(pushed), 1)
+            self.assertEqual(entry["ci_fixes"], 1)
+            self.assertEqual(entry["ci_fix_sha"], "abc123")
+            self.assertIn("tests", entry["ci_fix_failures"])
+
+    def test_fix_one_waits_while_checks_running(self):
+        from src.auto.ci_fix import _fix_one
+
+        cfg = self._cfg()
+        state = self._state_with_pr()
+        entry = state.data["auto_actions"][0]
+        pr = {
+            "state": "open",
+            "merged": False,
+            "head": {"sha": "s1", "ref": "b", "repo": {"full_name": "me/repo", "owner": {"login": "me"}}},
+        }
+        running_cr = {"id": 1, "name": "tests", "status": "in_progress", "conclusion": "", "output": {}}
+        with patch("src.auto.ci_fix.gh.get_pull", return_value=pr), \
+             patch("src.auto.ci_fix.gh.get_commit_check_runs", return_value=[running_cr]), \
+             patch("src.auto.ci_fix.gh.get_commit_statuses", return_value=[]):
+            status = _fix_one(entry, cfg, object(), "tok", "https://api.github.com", False)
+        self.assertEqual(status, "waiting")
+        self.assertNotIn("ci_fixes", entry)
+
+    def test_fix_one_green_does_nothing(self):
+        from src.auto.ci_fix import _fix_one
+
+        cfg = self._cfg()
+        state = self._state_with_pr()
+        entry = state.data["auto_actions"][0]
+        pr = {
+            "state": "open",
+            "merged": False,
+            "head": {"sha": "s1", "ref": "b", "repo": {"full_name": "me/repo", "owner": {"login": "me"}}},
+        }
+        green_cr = {"id": 1, "name": "tests", "status": "completed", "conclusion": "success", "output": {}}
+        with patch("src.auto.ci_fix.gh.get_pull", return_value=pr), \
+             patch("src.auto.ci_fix.gh.get_commit_check_runs", return_value=[green_cr]), \
+             patch("src.auto.ci_fix.gh.get_commit_statuses", return_value=[]):
+            status = _fix_one(entry, cfg, object(), "tok", "https://api.github.com", False)
+        self.assertEqual(status, "green")
+        self.assertNotIn("ci_fixes", entry)
 
 
 if __name__ == "__main__":

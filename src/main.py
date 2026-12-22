@@ -242,6 +242,26 @@ def main() -> int:
             pr_result.get("closed"),
         )
 
+    # CI fix loop: watch the checks on our open PRs; when CI fails, ask the AI
+    # for a minimal fix and push it to the same branch (capped per PR).
+    ci_result: dict[str, Any] = {}
+    try:
+        from src.auto.ci_fix import run_ci_fix_loop
+
+        ci_result = run_ci_fix_loop(config, state)
+        if ci_result.get("checked"):
+            log.info(
+                "CI fix loop: checked=%s fixed=%s waiting=%s green=%s errors=%s",
+                ci_result.get("checked"),
+                ci_result.get("fixed"),
+                ci_result.get("waiting"),
+                ci_result.get("green"),
+                len(ci_result.get("errors", [])),
+            )
+    except Exception as e:
+        ci_result = {"errors": [str(e)]}
+        log.warning("CI fix loop error: %s", e)
+
     # Items already claimed/submitted by auto mode need no Telegram alert.
     notifiable = [op for op in notifiable if op.status not in {"claimed", "submitted"}]
 
@@ -300,6 +320,8 @@ def main() -> int:
         "prs_checked": pr_result.get("checked", 0),
         "prs_merged": pr_result.get("merged", 0),
         "prs_closed": pr_result.get("closed", 0),
+        "ci_fixed": ci_result.get("fixed", 0),
+        "ci_fix_errors": ci_result.get("errors", []),
     }
     state.record_run(summary)
     state.prune_seen()

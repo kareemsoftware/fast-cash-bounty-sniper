@@ -173,5 +173,47 @@ def create_issue_comment_raw(
     return comment_on_issue(token, repo, number, body, api_base)
 
 
+def get_commit_check_runs(
+    token: str, repo: str, sha: str, api_base: str = "https://api.github.com"
+) -> list[dict[str, Any]]:
+    """Check runs (GitHub Actions, apps) attached to a commit in `repo`."""
+    resp = http_get_json(
+        f"{api_base}/repos/{repo}/commits/{sha}/check-runs",
+        params={"per_page": 50},
+        headers=_headers(token),
+        timeout=25,
+    )
+    data = resp.data or {}
+    runs = data.get("check_runs")
+    return runs if isinstance(runs, list) else []
+
+
+def get_commit_statuses(
+    token: str, repo: str, sha: str, api_base: str = "https://api.github.com"
+) -> list[dict[str, Any]]:
+    """Legacy commit statuses (the combined /commits/{sha}/status endpoint)."""
+    resp = http_get_json(
+        f"{api_base}/repos/{repo}/commits/{sha}/status",
+        headers=_headers(token),
+        timeout=25,
+    )
+    data = resp.data or {}
+    statuses = data.get("statuses")
+    return statuses if isinstance(statuses, list) else []
+
+
+def get_check_annotations(
+    token: str, repo: str, check_run_id: int, api_base: str = "https://api.github.com"
+) -> list[dict[str, Any]]:
+    """Annotations of a check run: the concrete failure messages (file, line, text)."""
+    resp = http_get_json(
+        f"{api_base}/repos/{repo}/check-runs/{check_run_id}/annotations",
+        headers=_headers(token),
+        timeout=25,
+    )
+    data = resp.data
+    return data if isinstance(data, list) else []
+
+
 def dumps(data: Any) -> str:
     return json.dumps(data)

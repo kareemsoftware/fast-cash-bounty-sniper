@@ -177,6 +177,17 @@ review_before_pr = true
 review_min_score = 70
 # Alert on Telegram when a maintainer writes a new comment on our open PR/issue.
 watch_pr_comments = true
+# Quality gate: bounty PRs must stay minimal. A change touching more than these
+# limits is rejected BEFORE the claim comment (deterministic, no AI). Maintainers
+# of bounty repos reject sprawling PRs; a big diff usually means the AI wandered
+# off the issue. Set high (or 0 to disable the line cap) if you target large repos.
+max_diff_files = 12
+max_diff_lines = 800
+# CI fix loop: after a PR is open, watch its GitHub checks; when CI fails, ask
+# the AI for a minimal fix and push it to the same branch (validated locally with
+# the baseline-diff test gate first). Capped per PR so a hopeless CI never loops.
+ci_fix_enabled = true
+max_ci_fixes_per_pr = 2
 
 [learning]
 # Learn from past outcomes: reward repos/tags that merged, punish failed/closed ones.

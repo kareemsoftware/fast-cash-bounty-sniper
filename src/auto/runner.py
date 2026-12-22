@@ -130,6 +130,56 @@ def _validate_edits(repo_dir: Path, written: list[str]) -> None:
                 raise ValueError(f"Go syntax error in {rel}: {proc.stderr.strip()[:200]}")
 
 
+def _check_diff_scope(repo_dir: Path, written: list[str], config: dict[str, Any]) -> None:
+    """Quality gate: bounty PRs must stay minimal. Reject changes that touch too
+    many files or too many lines -- maintainers of bounty repos reject sprawling
+    PRs, and a big diff usually means the AI wandered off the issue. Deterministic
+    (no AI), cheap, and runs before any public claim."""
+    auto_cfg = config.get("auto", {}) if isinstance(config.get("auto", {}), dict) else {}
+    try:
+        max_files = int(auto_cfg.get("max_diff_files", 12))
+    except (TypeError, ValueError):
+        max_files = 12
+    try:
+        max_lines = int(auto_cfg.get("max_diff_lines", 800))
+    except (TypeError, ValueError):
+        max_lines = 800
+    if len(written) > max_files:
+        raise ValueError(
+            f"change touches {len(written)} files (max {max_files}) -- too broad for a bounty PR; "
+            "regenerate with a narrower scope"
+        )
+    total_lines = 0
+    # Modified tracked files: added + deleted lines from git numstat.
+    try:
+        numstat = _git(["diff", "--numstat"], cwd=repo_dir)
+        for line in numstat.strip().splitlines():
+            parts = line.split("\t")
+            if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+                total_lines += int(parts[0]) + int(parts[1])
+    except Exception:
+        pass
+    # New (untracked) files: the whole file counts as added lines.
+    try:
+        status = _git(["status", "--porcelain"], cwd=repo_dir)
+        untracked = {line[3:].strip() for line in status.splitlines() if line.startswith("??")}
+    except Exception:
+        untracked = set()
+    for rel in written:
+        if rel in untracked:
+            target = repo_dir / rel
+            if target.is_file():
+                try:
+                    total_lines += len(target.read_text(encoding="utf-8", errors="replace").splitlines())
+                except Exception:
+                    pass
+    if total_lines > max_lines:
+        raise ValueError(
+            f"change modifies ~{total_lines} lines (max {max_lines}) -- too large for a bounty PR; "
+            "regenerate with a smaller, more focused change"
+        )
+
+
 def _pytest_outcomes(repo_dir: Path, timeout: int) -> set[str] | None:
     """Run the full pytest suite once and return the set of failing/erroring test
     node IDs (parsed from a JUnit XML report). Returns None when pytest cannot
@@ -495,6 +545,7 @@ def _prepare_and_push(
         if not written:
             return {"id": op.id, "status": "failed", "claimed": False, "error": "no files written"}
         _validate_edits(repo_dir, written)
+        _check_diff_scope(repo_dir, written, config)
         _run_repo_tests(repo_dir, written, config)
     except Exception as e:
         shutil.rmtree(repo_dir, ignore_errors=True)

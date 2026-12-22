@@ -228,12 +228,17 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         ("AUTO_MAX_CLAIMS_PER_DAY", "max_claims_per_day"),
         ("AUTO_MIN_SCORE", "min_score_auto"),
         ("AUTO_OPPORTUNITY_TIME_BUDGET", "opportunity_time_budget"),
+        ("AUTO_MAX_DIFF_FILES", "max_diff_files"),
+        ("AUTO_MAX_DIFF_LINES", "max_diff_lines"),
+        ("AUTO_MAX_CI_FIXES_PER_PR", "max_ci_fixes_per_pr"),
     ):
         if os.getenv(env_name):
             try:
                 config["auto"][key] = int(os.environ[env_name])
             except ValueError:
                 pass
+    if os.getenv("AUTO_CI_FIX_ENABLED"):
+        config["auto"]["ci_fix_enabled"] = os.getenv("AUTO_CI_FIX_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("AUTO_ALLOWED_REPOS"):
         config["auto"]["allowed_repos"] = [
             r.strip() for r in os.environ["AUTO_ALLOWED_REPOS"].split(",") if r.strip()
