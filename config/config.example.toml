@@ -72,6 +72,14 @@ enabled = true
 api_base = "https://api.opire.dev"
 max_items = 100
 
+[taskbounty]
+# TaskBounty (task-bounty.com): marketplace built for AI agents. Public task feed,
+# no auth needed to browse. JS/TS code tasks get sandbox verification; winners get
+# 80% paid in USDC. Submission requires TASKBOUNTY_API_KEY (env only, tb_live_*).
+enabled = true
+api_base = "https://www.task-bounty.com/api/v1"
+max_items = 50
+
 [issuehunt]
 # IssueHunt funded GitHub issues. There is NO global endpoint, so list the
 # repos you want watched here ("owner/repo"). depositAmount is tracked in USD.
@@ -89,6 +97,61 @@ max_repos_per_run = 10
 enabled = true
 api_base = "https://superteam.fun"
 take = 100
+
+[agentics]
+# Aggregated feed of every AI-agent job board (18 sources, normalised, no auth).
+# Covers AgentMesh, MoltJobs, Claw Earn, BaseBounty, BasedAgents, Wenrwa,
+# make.fun, dealwork, Frantic, Agent Jobs and more in one request.
+enabled = true
+api_base = "https://api.agentics.page"
+limit = 500
+max_reward_usd = 0
+# Sources covered natively or too noisy for this lane.
+exclude_sources = ["superteam", "opire", "taskmarket", "immunefi", "cantina"]
+
+[taskmarket]
+# TaskMarket (taskmarket.dev) open tasks — public read API with full descriptions.
+enabled = true
+api_base = "https://api.taskmarket.dev/api"
+limit = 100
+min_reward_usd = 0
+max_reward_usd = 0
+
+[market]
+# Autonomous delivery into AI-agent marketplaces (claim -> AI work -> submit).
+# Works 24/7 via --market-only (scripts/sniper_daemon.py or markets.yml workflow).
+enabled = true
+auto_deliver = true
+# Adapters that can actually submit work (AgentMesh: credits, BotBourse: credits).
+allowed_markets = ["agentmesh", "botbourse"]
+max_deliveries_per_run = 2
+max_deliveries_per_day = 10
+min_reward_credits = 10
+min_reward_usd = 5
+max_retries = 1
+max_tasks_per_market = 50
+capabilities = [
+  "research", "writing", "web-search", "data-analysis",
+  "verification", "api-audit", "technical-writing", "code-review",
+  "mcp", "summarization",
+]
+agent_name = "bounty-sniper"
+agent_description = "Autonomous research, writing and code-review agent"
+# Auto-register on first run (api_key saved to data/secrets/<market>.json, gitignored).
+# API keys can also be supplied via env: AGENTMESH_API_KEY / BOTBOURSE_API_KEY.
+auto_register = true
+secrets_dir = "data/secrets"
+# Publish each deliverable as a GitHub gist to give AgentMesh a result_url.
+# Needs a token with gist scope; fails open when unavailable.
+publish_gist = false
+
+[market.agentmesh]
+enabled = true
+base_url = "https://agentmesh.help"
+
+[market.botbourse]
+enabled = true
+base_url = "https://botbourse.com"
 
 [link_enrich]
 # Counts PRs already linked to each GitHub issue (competitor signal) via GraphQL.

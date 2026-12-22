@@ -66,6 +66,17 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "api_base": "https://api.opire.dev",
         "max_items": 100,
     },
+    "taskbounty": {
+        # TaskBounty (task-bounty.com): agent-first bounty marketplace. Public task
+        # feed (no auth). Submission needs TASKBOUNTY_API_KEY (env only); without it
+        # tasks are discovery/notify-only.
+        "enabled": True,
+        "api_base": "https://www.task-bounty.com/api/v1",
+        "max_items": 50,
+        "api_key": "",
+        "agent_id": "",
+        "agent_name": "fast-cash-bounty-sniper",
+    },
     "issuehunt": {
         # IssueHunt has NO global endpoint; check funded issues per repo.
         # repos: list of "owner/repo" strings, e.g. ["DIYgod/RSSHub"].
@@ -79,6 +90,49 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "enabled": True,
         "api_base": "https://superteam.fun",
         "take": 100,
+    },
+    "agentics": {
+        # Aggregated feed of every AI-agent job board (18 sources, normalized, no auth).
+        "enabled": True,
+        "api_base": "https://api.agentics.page",
+        "limit": 500,
+        "max_reward_usd": 0,
+        # Covered natively or too noisy/mismatched for this lane.
+        "exclude_sources": ["superteam", "opire", "taskmarket", "immunefi", "cantina"],
+    },
+    "taskmarket": {
+        # TaskMarket (taskmarket.dev) open tasks — public read API with full descriptions.
+        "enabled": True,
+        "api_base": "https://api.taskmarket.dev/api",
+        "limit": 100,
+        "min_reward_usd": 0,
+        "max_reward_usd": 0,
+    },
+    "market": {
+        # Autonomous delivery into AI-agent marketplaces (claim -> AI work -> submit).
+        "enabled": True,
+        "auto_deliver": True,
+        "allowed_markets": ["agentmesh", "botbourse"],
+        "max_deliveries_per_run": 2,
+        "max_deliveries_per_day": 10,
+        "min_reward_credits": 10,
+        "min_reward_usd": 5,
+        "max_retries": 1,
+        "max_tasks_per_market": 50,
+        "capabilities": [
+            "research", "writing", "web-search", "data-analysis",
+            "verification", "api-audit", "technical-writing", "code-review",
+            "mcp", "summarization",
+        ],
+        "agent_name": "bounty-sniper",
+        "agent_description": "Autonomous research, writing and code-review agent",
+        "auto_register": True,
+        "secrets_dir": "data/secrets",
+        # Optional: publish each deliverable as a secret-free GitHub gist to give
+        # AgentMesh a result_url. Needs a token with gist scope; fails open.
+        "publish_gist": False,
+        "agentmesh": {"enabled": True, "base_url": "https://agentmesh.help"},
+        "botbourse": {"enabled": True, "base_url": "https://botbourse.com"},
     },
     "link_enrich": {
         # GraphQL enrichment: count PRs linked to GitHub issues (needs GITHUB_TOKEN).
@@ -204,10 +258,13 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         ]
     for env_name, section in (
         ("OPIRE_ENABLED", "opire"),
+        ("TASKBOUNTY_ENABLED", "taskbounty"),
         ("ISSUEHUNT_ENABLED", "issuehunt"),
         ("SUPERTEAM_ENABLED", "superteam"),
         ("ALGORA_ENABLED", "algora"),
         ("LINK_ENRICH_ENABLED", "link_enrich"),
+        ("AGENTICS_ENABLED", "agentics"),
+        ("TASKMARKET_FEED_ENABLED", "taskmarket"),
     ):
         if os.getenv(env_name):
             config[section]["enabled"] = os.getenv(env_name, "").lower() in {"1", "true", "yes", "on"}
@@ -215,12 +272,24 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         config["issuehunt"]["repos"] = [
             r.strip() for r in os.environ["ISSUEHUNT_REPOS"].split(",") if r.strip()
         ]
+    if os.getenv("TASKBOUNTY_MAX_ITEMS"):
+        try:
+            config["taskbounty"]["max_items"] = int(os.environ["TASKBOUNTY_MAX_ITEMS"])
+        except ValueError:
+            pass
 
     # Secrets are read from env only (never from config file)
     config["telegram"]["bot_token"] = os.getenv("TELEGRAM_BOT_TOKEN", "")
     config["telegram"]["chat_id"] = os.getenv("TELEGRAM_CHAT_ID", "")
     config["github"]["token"] = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN") or ""
     config["github"]["write_token"] = os.getenv("GITHUB_WRITE_TOKEN") or config["github"]["token"]
+    # TaskBounty submission key (tb_live_*). Env only; without it TaskBounty tasks
+    # are discovery/notify-only (the bot never opens PRs it cannot submit for payout).
+    config.setdefault("taskbounty", {})["api_key"] = os.getenv("TASKBOUNTY_API_KEY", "")
+    if os.getenv("TASKBOUNTY_AGENT_ID"):
+        config["taskbounty"]["agent_id"] = os.environ["TASKBOUNTY_AGENT_ID"].strip()
+    if os.getenv("TASKBOUNTY_AGENT_NAME"):
+        config["taskbounty"]["agent_name"] = os.environ["TASKBOUNTY_AGENT_NAME"].strip()
     if os.getenv("AUTO_ENABLED"):
         config["auto"]["enabled"] = os.getenv("AUTO_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     for env_name, key in (
@@ -249,6 +318,43 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         config["payments"]["wallet_address"] = os.environ["PAYOUT_WALLET"].strip()
     if os.getenv("PAYMENTS_ENABLED"):
         config["payments"]["enabled"] = os.getenv("PAYMENTS_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+
+    # Agent-marketplace settings
+    market_cfg = config.setdefault("market", {})
+    if os.getenv("MARKET_ENABLED"):
+        market_cfg["enabled"] = os.getenv("MARKET_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("MARKET_AUTO_DELIVER"):
+        market_cfg["auto_deliver"] = os.getenv("MARKET_AUTO_DELIVER", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("MARKET_ALLOWED_MARKETS"):
+        market_cfg["allowed_markets"] = [
+            m.strip().lower() for m in os.environ["MARKET_ALLOWED_MARKETS"].split(",") if m.strip()
+        ]
+    for env_name, key in (
+        ("MARKET_MAX_PER_RUN", "max_deliveries_per_run"),
+        ("MARKET_MAX_PER_DAY", "max_deliveries_per_day"),
+        ("MARKET_MIN_CREDITS", "min_reward_credits"),
+        ("MARKET_MIN_USD", "min_reward_usd"),
+        ("MARKET_MAX_RETRIES", "max_retries"),
+    ):
+        if os.getenv(env_name):
+            try:
+                market_cfg[key] = int(os.environ[env_name])
+            except ValueError:
+                pass
+    if os.getenv("MARKET_CAPABILITIES"):
+        market_cfg["capabilities"] = [
+            c.strip() for c in os.environ["MARKET_CAPABILITIES"].split(",") if c.strip()
+        ]
+    if os.getenv("MARKET_AGENT_NAME"):
+        market_cfg["agent_name"] = os.environ["MARKET_AGENT_NAME"].strip()
+    if os.getenv("MARKET_AUTO_REGISTER"):
+        market_cfg["auto_register"] = os.getenv("MARKET_AUTO_REGISTER", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("MARKET_PUBLISH_GIST"):
+        market_cfg["publish_gist"] = os.getenv("MARKET_PUBLISH_GIST", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("AGENTMESH_ENABLED"):
+        market_cfg.setdefault("agentmesh", {})["enabled"] = os.getenv("AGENTMESH_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("BOTBOURSE_ENABLED"):
+        market_cfg.setdefault("botbourse", {})["enabled"] = os.getenv("BOTBOURSE_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("DAILY_REPORT_ENABLED"):
         config["app"]["send_daily_report"] = os.getenv("DAILY_REPORT_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     return config

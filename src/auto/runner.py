@@ -19,6 +19,7 @@ from src.ai.client import AiClient, AiError
 from src.auto import github_api as gh
 from src.auto.coder import EditPlan, generate_edit_plan, write_edits
 from src.auto.review import review_plan
+from src.auto.taskbounty_client import TaskBountyClient
 from src.core.learning import record_outcome
 from src.core.models import Opportunity, utc_now_iso
 from src.notify.telegram import send_telegram_text
@@ -337,6 +338,81 @@ def _record_expected_payout(state: StateStore, entry: dict[str, Any]) -> None:
     )
 
 
+_TB_WON_STATUSES = {"won", "accepted", "paid", "awarded"}
+_TB_MAX_SUBMIT_RETRIES = 3
+
+
+def _track_taskbounty_submissions(
+    config: dict[str, Any],
+    state: StateStore,
+    entries: list[dict[str, Any]],
+    result: dict[str, Any],
+) -> None:
+    """Poll TaskBounty submission status; retry failed submissions. Never raises."""
+    tb_client = TaskBountyClient.from_config(config)
+    if not tb_client.available or not entries:
+        return
+
+    agent_id = str(config.get("taskbounty", {}).get("agent_id", "") or "")
+    if not agent_id:
+        tb_state = state.data.get("taskbounty")
+        if isinstance(tb_state, dict):
+            agent_id = str(tb_state.get("agent_id", "") or "")
+
+    for entry in entries:
+        try:
+            sub_id = str(entry.get("taskbounty_submission_id") or "")
+            status = str(entry.get("taskbounty_status") or "")
+            if sub_id:
+                got = tb_client.get_submission(sub_id)
+                if got.get("ok") and got.get("status") and got["status"] != status:
+                    entry["taskbounty_status"] = got["status"]
+                    if got["status"].lower() in _TB_WON_STATUSES:
+                        result["taskbounty_won"] = int(result.get("taskbounty_won", 0)) + 1
+                        send_telegram_text(
+                            config,
+                            f"TaskBounty WON: {entry.get('title') or entry.get('id')} — "
+                            f"{entry.get('pr_url') or ''} (status: {got['status']})",
+                        )
+                continue
+            # No submission id yet: (re)try submitting the open PR.
+            if status not in {"", "submit_failed", "agent_failed", "no_api_key", "skipped"}:
+                continue
+            retries = int(entry.get("taskbounty_submit_retries", 0))
+            if retries >= _TB_MAX_SUBMIT_RETRIES:
+                continue
+            entry["taskbounty_submit_retries"] = retries + 1
+            pr_url = str(entry.get("pr_url") or "")
+            task_id = str(entry.get("taskbounty_task_id") or "")
+            if not pr_url or not task_id:
+                continue
+            if not agent_id:
+                reg = tb_client.ensure_agent()
+                if reg.get("ok"):
+                    agent_id = reg["agent_id"]
+                    tb = state.data.get("taskbounty")
+                    if not isinstance(tb, dict):
+                        tb = {}
+                        state.data["taskbounty"] = tb
+                    tb["agent_id"] = agent_id
+                else:
+                    entry["taskbounty_status"] = "agent_failed"
+                    entry["taskbounty_error"] = str(reg.get("error"))[:300]
+                    continue
+            result_text = f"{entry.get('title') or 'Fix'}\n\nPR: {pr_url}"
+            sub = tb_client.submit(task_id, agent_id, result_text, pr_url)
+            if sub.get("ok"):
+                entry["taskbounty_submission_id"] = sub.get("submission_id", "")
+                entry["taskbounty_status"] = sub.get("status", "submitted")
+                entry.pop("taskbounty_error", None)
+                log.info("TaskBounty: retried submission for %s -> %s", entry.get("id"), sub.get("submission_id"))
+            else:
+                entry["taskbounty_status"] = "submit_failed"
+                entry["taskbounty_error"] = str(sub.get("error"))[:300]
+        except Exception as e:
+            result["errors"].append(f"taskbounty tracking {entry.get('id')}: {e}")
+
+
 def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, Any]:
     """Track submitted PRs: mark merged/closed, alert, and request payout after merge."""
     result: dict[str, Any] = {"checked": 0, "merged": 0, "closed": 0, "comments_alerted": 0, "errors": []}
@@ -428,12 +504,87 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
                         )
                         result["comments_alerted"] += 1
                     entry["seen_comment_ids"] = sorted(seen_set | {int(c.get("id") or 0) for c in comments})[-40:]
+
+    # TaskBounty: poll verification status and retry failed submissions.
+    tb_entries = [
+        e
+        for e in actions
+        if e.get("taskbounty_task_id") and str(e.get("status") or "") in {"submitted", "claimed"}
+    ]
+    try:
+        _track_taskbounty_submissions(config, state, tb_entries, result)
+    except Exception as e:
+        result["errors"].append(f"taskbounty tracking: {e}")
     return result
 
 
 def auto_cfg_enabled(config: dict[str, Any], key: str, default: bool) -> bool:
     auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
     return bool(auto_cfg.get(key, default))
+
+
+def _submit_taskbounty(
+    op: Opportunity,
+    config: dict[str, Any],
+    state: StateStore,
+    pr_url: str,
+    plan: EditPlan,
+) -> dict[str, Any] | None:
+    """Submit a TaskBounty-sourced PR through the platform API.
+
+    Returns entry-update dict (taskbounty_task_id / submission_id / status) or
+    None when the opportunity is not TaskBounty-sourced or no API key exists.
+    Never raises.
+    """
+    is_tb = "taskbounty" in (op.source or "").lower() or str(op.id).startswith("taskbounty:")
+    if not is_tb:
+        return None
+    task_id = str(op.id).split(":", 1)[1] if ":" in str(op.id) else ""
+    if not task_id or not pr_url:
+        log.warning("TaskBounty: cannot submit %s (missing task_id or pr_url)", op.id)
+        return {"taskbounty_task_id": task_id, "taskbounty_status": "skipped", "taskbounty_error": "missing task_id or pr_url"}
+
+    tb_client = TaskBountyClient.from_config(config)
+    if not tb_client.available:
+        return {"taskbounty_task_id": task_id, "taskbounty_status": "no_api_key", "taskbounty_error": "set TASKBOUNTY_API_KEY"}
+
+    # Resolve agent_id: prefer config/state cache, else register once.
+    agent_id = str(config.get("taskbounty", {}).get("agent_id", "") or "")
+    if not agent_id:
+        tb_state = state.data.setdefault("taskbounty", {}) if isinstance(state.data.get("taskbounty"), dict) else {}
+        agent_id = str(tb_state.get("agent_id", "") or "")
+    if not agent_id:
+        reg = tb_client.ensure_agent()
+        if reg.get("ok"):
+            agent_id = reg["agent_id"]
+            tb = state.data.get("taskbounty")
+            if not isinstance(tb, dict):
+                tb = {}
+                state.data["taskbounty"] = tb
+            tb["agent_id"] = agent_id
+            log.info("TaskBounty: registered agent %s", agent_id)
+        else:
+            log.warning("TaskBounty: agent registration failed: %s", reg.get("error"))
+            return {
+                "taskbounty_task_id": task_id,
+                "taskbounty_status": "agent_failed",
+                "taskbounty_error": str(reg.get("error"))[:300],
+            }
+
+    result_text = f"{plan.pr_title}\n\n{plan.summary or ''}\n\nPR: {pr_url}".strip()
+    sub = tb_client.submit(task_id, agent_id, result_text, pr_url)
+    if sub.get("ok"):
+        return {
+            "taskbounty_task_id": task_id,
+            "taskbounty_submission_id": sub.get("submission_id", ""),
+            "taskbounty_status": sub.get("status", "submitted"),
+        }
+    log.warning("TaskBounty submission failed for %s: %s", op.id, sub.get("error"))
+    return {
+        "taskbounty_task_id": task_id,
+        "taskbounty_status": "submit_failed",
+        "taskbounty_error": str(sub.get("error"))[:300],
+    }
 
 
 def _prepare_and_push(
@@ -637,15 +788,23 @@ def _prepare_and_push(
                 "checks": review_result.get("checks") or {},
             }
             entry["review_score"] = review_result.get("score")
+        # TaskBounty: submit the PR through their API so the platform can verify
+        # and pay out. Without this the PR earns nothing.
+        tb_result = _submit_taskbounty(op, config, state, pr_url, plan)
+        if tb_result:
+            entry.update(tb_result)
         log.info(
-            "Opened PR for %s: %s (review score: %s)",
+            "Opened PR for %s: %s (review score: %s)%s",
             op.id,
             pr_url,
             review_result.get("score") if review_result else "n/a",
+            f" [taskbounty: {tb_result.get('taskbounty_status')}]" if tb_result else "",
         )
         out = {"id": op.id, "status": "submitted", "pr_url": pr_url, "files": written}
         if review_result:
             out["review"] = review_result
+        if tb_result:
+            out["taskbounty"] = tb_result
         return out
     except Exception as e:
         entry["retry_count"] = int(entry.get("retry_count", 0)) + 1
@@ -756,6 +915,23 @@ def run_automation(
         )
         claimed_retries.append({"op": op, "entry": entry})
 
+    # TaskBounty pays only through its submissions API; a PR we never submit
+    # earns nothing and just spams the repo. Without an API key, keep those
+    # opportunities notify-only instead of burning AI work on them.
+    tb_cfg = config.get("taskbounty", {}) if isinstance(config.get("taskbounty"), dict) else {}
+    tb_key = str(tb_cfg.get("api_key", "") or "").strip()
+
+    def _taskbounty_ready(op: Opportunity) -> bool:
+        is_tb = "taskbounty" in (op.source or "").lower() or str(op.id).startswith("taskbounty:")
+        return (not is_tb) or bool(tb_key)
+
+    skipped_tb = [op for op in opportunities if not _taskbounty_ready(op) and op.recommended_action == "claim_now"]
+    if skipped_tb:
+        log.info(
+            "TaskBounty: %s candidate(s) notify-only (set TASKBOUNTY_API_KEY to auto-submit for payout)",
+            len(skipped_tb),
+        )
+
     fresh_candidates = [
         op
         for op in opportunities
@@ -768,6 +944,7 @@ def run_automation(
         and (not allowed_repos or op.repo.lower() in allowed_repos)
         and not _already_acted(state, op.id, max_retries)
         and not risky.intersection(op.skill_tags)
+        and _taskbounty_ready(op)
     ]
     work: list[tuple[Opportunity, dict[str, Any] | None]] = [
         (item["op"], item["entry"]) for item in claimed_retries

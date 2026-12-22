@@ -53,9 +53,16 @@ class Opportunity:
     repo_pushed_at: str | None = None
     has_assignee: bool = False
     linked_pr_count: int = 0
+    # Known competing submissions/claims: None = unknown, 0 = zero competitors
+    # (first-mover bonus), >0 = that many known competitors. Sources that can
+    # prove zero competition set 0 (TaskBounty submission_count, Opire claimers).
+    competing_prs: int | None = None
     # True when the platform forbids fully-automated participation (e.g. Superteam HUMAN_ONLY).
     # The auto runner must never claim/PR these; they are notify-only.
     human_required: bool = False
+    # Agent-marketplace metadata (set by the agentics/taskmarket collectors).
+    market_slug: str = ""
+    market_task_id: str = ""
     comments_count: int = 0
     author: str | None = None
     body_excerpt: str = ""

@@ -13,11 +13,14 @@ if str(ROOT) not in sys.path:
 
 from src.ai.enrich import enrich_opportunities
 from src.auto.runner import monitor_pending_prs, run_automation
+from src.collectors.agentics import collect_agentics_jobs
 from src.collectors.algora import collect_algora_bounties
 from src.collectors.github_search import search_github_issues
 from src.collectors.issuehunt import collect_issuehunt_bounties
 from src.collectors.opire import collect_opire_bounties
 from src.collectors.superteam import collect_superteam_listings
+from src.collectors.taskbounty import collect_taskbounty_bounties
+from src.collectors.taskmarket import collect_taskmarket_tasks
 from src.core.action_pack import build_action_pack
 from src.core.config import load_config
 from src.core.learning import apply_learning
@@ -26,6 +29,8 @@ from src.core.models import Opportunity, utc_now_iso
 from src.core.repo_meta import apply_repo_meta
 from src.core.score import score_opportunity
 from src.health import run_health_checks
+from src.market.executor import MarketExecutor
+from src.market.settlement import poll_market_settlements
 from src.notify.commands import poll_commands
 from src.notify.report import (
     build_daily_report,
@@ -70,6 +75,13 @@ def merge_opportunities(items: list[Opportunity]) -> list[Opportunity]:
         existing.comments_count = max(existing.comments_count, op.comments_count)
         existing.has_assignee = existing.has_assignee or op.has_assignee
         existing.linked_pr_count = max(existing.linked_pr_count, op.linked_pr_count)
+        # Known competition: keep the most conservative (highest) count; None means unknown.
+        if op.competing_prs is not None:
+            existing.competing_prs = (
+                op.competing_prs
+                if existing.competing_prs is None
+                else max(existing.competing_prs, op.competing_prs)
+            )
         existing.updated_at = max(filter(None, [existing.updated_at, op.updated_at]), default=existing.updated_at)
         existing.created_at = existing.created_at or op.created_at
         # Keep source as combined for traceability.
@@ -78,14 +90,22 @@ def merge_opportunities(items: list[Opportunity]) -> list[Opportunity]:
     return list(merged.values())
 
 
-def collect_all(config: dict[str, Any]) -> list[Opportunity]:
+MARKET_COLLECTORS = (
+    ("Agentics", collect_agentics_jobs),
+    ("TaskMarket", collect_taskmarket_tasks),
+)
+
+
+def collect_all(config: dict[str, Any], *, market_only: bool = False) -> list[Opportunity]:
     items: list[Opportunity] = []
-    collectors = (
+    collectors = MARKET_COLLECTORS if market_only else (
         ("GitHub search", search_github_issues),
+        ("TaskBounty", collect_taskbounty_bounties),
         ("Opire", collect_opire_bounties),
         ("IssueHunt", collect_issuehunt_bounties),
         ("Superteam", collect_superteam_listings),
         ("Algora", collect_algora_bounties),
+        *MARKET_COLLECTORS,
     )
     for name, collector in collectors:
         try:
@@ -122,6 +142,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--health", action="store_true", help="Check GitHub, Telegram, AI, RPC and exit")
     parser.add_argument("--payments-only", action="store_true", help="Only check the payout wallet and exit")
     parser.add_argument("--report", action="store_true", help="Print daily + monthly earnings report and exit")
+    parser.add_argument(
+        "--market-only",
+        action="store_true",
+        help="Agent-marketplace lane only: collect agent jobs, deliver work, poll settlements",
+    )
     return parser.parse_args()
 
 
@@ -186,18 +211,20 @@ def main() -> int:
     if cmd_result.get("processed"):
         log.info("Telegram commands processed: %s", cmd_result["processed"])
 
-    raw_items = collect_all(config)
+    raw_items = collect_all(config, market_only=args.market_only)
     merged = merge_opportunities(raw_items)
 
     # Competitor signal: count linked PRs on GitHub issues before scoring
     # (token-gated, bounded; silently skipped without GITHUB_TOKEN).
-    try:
-        enrich_linked_prs(merged, config)
-    except Exception as e:
-        log.exception("Link enrichment error: %s", e)
+    if not args.market_only:
+        try:
+            enrich_linked_prs(merged, config)
+        except Exception as e:
+            log.exception("Link enrichment error: %s", e)
 
     ranked = rank_and_prepare(merged, config, state)
-    apply_repo_meta(ranked, config, state)
+    if not args.market_only:
+        apply_repo_meta(ranked, config, state)
     ranked.sort(key=lambda x: (x.score, x.updated_at or "", x.created_at or ""), reverse=True)
 
     # Mark seen + find new
@@ -222,7 +249,10 @@ def main() -> int:
         )
 
     # Fully automatic mode: claim + implement + open PR for top new opportunities.
-    auto_result = run_automation(new_items, config, state)
+    if args.market_only:
+        auto_result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "submitted": 0, "errors": []}
+    else:
+        auto_result = run_automation(new_items, config, state)
     if auto_result.get("enabled"):
         log.info(
             "Auto mode: attempted=%s claimed=%s submitted=%s errors=%s",
@@ -232,8 +262,37 @@ def main() -> int:
             len(auto_result.get("errors", [])),
         )
 
+    # Agent-marketplace lane: claim -> AI deliverable -> submit, then poll settlements.
+    market_result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "submitted": 0, "errors": []}
+    settlement_result: dict[str, Any] = {"checked": 0, "accepted": 0, "paid": 0, "rejected": 0, "errors": []}
+    try:
+        market_result = MarketExecutor(config, state).run()
+        if market_result.get("enabled"):
+            log.info(
+                "Market lane: scanned=%s attempted=%s submitted=%s errors=%s",
+                market_result.get("scanned"),
+                market_result.get("attempted"),
+                market_result.get("submitted"),
+                len(market_result.get("errors", [])),
+            )
+        settlement_result = poll_market_settlements(config, state)
+        if settlement_result.get("checked"):
+            log.info(
+                "Market settlement: checked=%s accepted=%s paid=%s rejected=%s",
+                settlement_result.get("checked"),
+                settlement_result.get("accepted"),
+                settlement_result.get("paid"),
+                settlement_result.get("rejected"),
+            )
+    except Exception as e:
+        market_result["errors"] = [*market_result.get("errors", []), str(e)]
+        log.exception("Market lane error: %s", e)
+
     # Track submitted PRs: mark merged/closed, alert, request payout after merge.
-    pr_result = monitor_pending_prs(config, state)
+    if args.market_only:
+        pr_result: dict[str, Any] = {"checked": 0, "merged": 0, "closed": 0, "errors": []}
+    else:
+        pr_result = monitor_pending_prs(config, state)
     if pr_result.get("checked"):
         log.info(
             "PR monitor: checked=%s merged=%s closed=%s",
@@ -245,42 +304,49 @@ def main() -> int:
     # CI fix loop: watch the checks on our open PRs; when CI fails, ask the AI
     # for a minimal fix and push it to the same branch (capped per PR).
     ci_result: dict[str, Any] = {}
-    try:
-        from src.auto.ci_fix import run_ci_fix_loop
+    if not args.market_only:
+        try:
+            from src.auto.ci_fix import run_ci_fix_loop
 
-        ci_result = run_ci_fix_loop(config, state)
-        if ci_result.get("checked"):
-            log.info(
-                "CI fix loop: checked=%s fixed=%s waiting=%s green=%s errors=%s",
-                ci_result.get("checked"),
-                ci_result.get("fixed"),
-                ci_result.get("waiting"),
-                ci_result.get("green"),
-                len(ci_result.get("errors", [])),
-            )
-    except Exception as e:
-        ci_result = {"errors": [str(e)]}
-        log.warning("CI fix loop error: %s", e)
+            ci_result = run_ci_fix_loop(config, state)
+            if ci_result.get("checked"):
+                log.info(
+                    "CI fix loop: checked=%s fixed=%s waiting=%s green=%s errors=%s",
+                    ci_result.get("checked"),
+                    ci_result.get("fixed"),
+                    ci_result.get("waiting"),
+                    ci_result.get("green"),
+                    len(ci_result.get("errors", [])),
+                )
+        except Exception as e:
+            ci_result = {"errors": [str(e)]}
+            log.warning("CI fix loop error: %s", e)
 
     # Items already claimed/submitted by auto mode need no Telegram alert.
     notifiable = [op for op in notifiable if op.status not in {"claimed", "submitted"}]
 
     # Check the payout wallet for new ETH/USDC deposits (alerts via Telegram on increase).
     payments_state = StateStore.load(config.get("app", {}).get("payments_state_path", "data/payments_state.json"))
-    payments_result = check_payments(config, payments_state)
-    if payments_result.get("new_payments"):
-        for msg in payments_result["new_payments"]:
-            log.info(msg)
-    if payments_result.get("errors") and payments_result.get("enabled"):
-        log.debug("Payment check notes: %s", payments_result["errors"])
+    if args.market_only:
+        payments_result = {"enabled": False, "checked": False, "new_payments": [], "errors": []}
+    else:
+        payments_result = check_payments(config, payments_state)
+        if payments_result.get("new_payments"):
+            for msg in payments_result["new_payments"]:
+                log.info(msg)
+        if payments_result.get("errors") and payments_result.get("enabled"):
+            log.debug("Payment check notes: %s", payments_result["errors"])
 
     # Daily Telegram report (once per day after the configured hour).
-    daily_result = maybe_send_daily_report(config, state, payments_state)
-    if daily_result.get("sent"):
-        log.info("Daily report sent")
-    monthly_result = maybe_send_monthly_report(config, state, payments_state)
-    if monthly_result.get("sent"):
-        log.info("Monthly report sent")
+    daily_result = {"sent": False}
+    monthly_result = {"sent": False}
+    if not args.market_only:
+        daily_result = maybe_send_daily_report(config, state, payments_state)
+        if daily_result.get("sent"):
+            log.info("Daily report sent")
+        monthly_result = maybe_send_monthly_report(config, state, payments_state)
+        if monthly_result.get("sent"):
+            log.info("Monthly report sent")
 
     # Console report
     print_report(ranked, new_items, notifiable, limit=args.limit or 15)
@@ -315,6 +381,12 @@ def main() -> int:
         "auto_claimed": auto_result.get("claimed", 0),
         "auto_submitted": auto_result.get("submitted", 0),
         "auto_errors": auto_result.get("errors", []),
+        "market_enabled": market_result.get("enabled", False),
+        "market_scanned": market_result.get("scanned", 0),
+        "market_submitted": market_result.get("submitted", 0),
+        "market_errors": market_result.get("errors", []),
+        "market_paid": settlement_result.get("paid", 0),
+        "market_accepted": settlement_result.get("accepted", 0),
         "payments_checked": payments_result.get("checked", False),
         "new_payments": payments_result.get("new_payments", []),
         "prs_checked": pr_result.get("checked", 0),
@@ -327,7 +399,7 @@ def main() -> int:
     state.prune_seen()
     if not dry_run:
         state.save()
-        if payments_result.get("enabled"):
+        if payments_result.get("enabled") and not args.market_only:
             payments_state.save()
         if not notifiable and config.get("telegram", {}).get("send_summary_when_no_new", False):
             notify_summary(config, summary)

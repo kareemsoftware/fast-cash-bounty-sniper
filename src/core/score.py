@@ -245,6 +245,19 @@ def score_opportunity(op: Opportunity, config: dict[str, Any]) -> Opportunity:
     elif op.comments_count >= 5:
         breakdown.competition_penalty -= 5
 
+    # Known-competition signal (TaskBounty submission_count, Opire claimers).
+    # 0 = provably zero competitors -> first-mover bonus; >0 scales the penalty.
+    if op.competing_prs is not None:
+        if op.competing_prs == 0:
+            breakdown.competition_penalty += 12
+            op.why_now.append("Zero competing submissions — first-mover advantage.")
+        elif op.competing_prs >= 5:
+            breakdown.competition_penalty -= 15
+            op.risks.append(f"{op.competing_prs} competing submissions already (crowded).")
+        elif op.competing_prs >= 1:
+            breakdown.competition_penalty -= 6
+            op.risks.append(f"{op.competing_prs} competing submission(s) already.")
+
     # Risk penalty
     if _contains_any(text, RISK_KEYWORDS):
         breakdown.risk_penalty -= 15

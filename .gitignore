@@ -19,3 +19,7 @@ config/config.toml
 # Logs/temp
 *.log
 /tmp/
+
+# Local secrets (agent-market API keys written by auto-registration)
+data/secrets/
+data/*.corrupt.json

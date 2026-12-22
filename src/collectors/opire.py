@@ -117,6 +117,9 @@ def collect_opire_bounties(config: dict[str, Any]) -> list[Opportunity]:
         triers = item.get("tryingUsers") or []
         languages = [str(x) for x in (item.get("programmingLanguages") or []) if x]
 
+        # Zero-competition signal: nobody claimed and nobody is trying it.
+        competing = 0 if (not claimers and not triers) else None
+
         results.append(
             Opportunity(
                 id=oid,
@@ -131,6 +134,7 @@ def collect_opire_bounties(config: dict[str, Any]) -> list[Opportunity]:
                 created_at=_epoch_ms_to_iso(item.get("createdAt")),
                 updated_at=None,
                 has_assignee=bool(claimers) or bool(triers),
+                competing_prs=competing,
                 author=None,
                 body_excerpt="",
             )
