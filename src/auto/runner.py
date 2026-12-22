@@ -199,11 +199,16 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
                     me = str((gh.get_authenticated_user(token, api_base) or {}).get("login") or "")
                 except Exception:
                     pass
-                try:
-                    comments = gh.list_issue_comments(token, repo, issue_number, api_base, per_page=20)
-                except Exception as e:
-                    result["errors"].append(f"comments {repo}#{issue_number}: {e}")
-                    comments = []
+                comments: list[dict[str, Any]] = []
+                # Watch both the issue thread and the PR thread (maintainers reply on either).
+                for target_number in dict.fromkeys([issue_number, pr_number]):
+                    try:
+                        got = gh.list_issue_comments(token, repo, int(target_number), api_base, per_page=20)
+                    except Exception as e:
+                        result["errors"].append(f"comments {repo}#{target_number}: {e}")
+                        continue
+                    known = {int(c.get("id") or 0) for c in comments}
+                    comments.extend(c for c in got if int(c.get("id") or 0) not in known)
                 seen = entry.get("seen_comment_ids")
                 own = {int(c.get("id") or 0) for c in comments if str((c.get("user") or {}).get("login") or "") == me}
                 if seen is None:
