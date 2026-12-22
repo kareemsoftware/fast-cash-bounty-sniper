@@ -65,6 +65,8 @@ jobs:
           AUTO_MIN_SCORE: ${{ vars.AUTO_MIN_SCORE || '60' }}
           # Optional comma-separated whitelist of repos you trust, e.g. "owner/repo".
           AUTO_ALLOWED_REPOS: ${{ vars.AUTO_ALLOWED_REPOS || '' }}
+          # Compete on listings platforms mark as human-only (Superteam HUMAN_ONLY).
+          AUTO_COMPETE_HUMAN_ONLY: ${{ vars.AUTO_COMPETE_HUMAN_ONLY || 'true' }}
           PAYOUT_WALLET: ${{ vars.PAYOUT_WALLET || '0x336B69ce5708b83c388F9d41F1D2fA8CEB409551' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           LOG_LEVEL: INFO

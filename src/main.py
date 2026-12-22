@@ -15,9 +15,13 @@ from src.ai.enrich import enrich_opportunities
 from src.auto.runner import monitor_pending_prs, run_automation
 from src.collectors.algora import collect_algora_bounties
 from src.collectors.github_search import search_github_issues
+from src.collectors.issuehunt import collect_issuehunt_bounties
+from src.collectors.opire import collect_opire_bounties
+from src.collectors.superteam import collect_superteam_listings
 from src.core.action_pack import build_action_pack
 from src.core.config import load_config
 from src.core.learning import apply_learning
+from src.core.link_enrich import enrich_linked_prs
 from src.core.models import Opportunity, utc_now_iso
 from src.core.repo_meta import apply_repo_meta
 from src.core.score import score_opportunity
@@ -76,21 +80,20 @@ def merge_opportunities(items: list[Opportunity]) -> list[Opportunity]:
 
 def collect_all(config: dict[str, Any]) -> list[Opportunity]:
     items: list[Opportunity] = []
-    try:
-        algora_items = collect_algora_bounties(config)
-        if algora_items or config.get("algora", {}).get("enabled", False):
-            log.info("Collected %s opportunities from Algora", len(algora_items))
-        items.extend(algora_items)
-    except Exception as e:
-        log.exception("Algora collector error: %s", e)
-
-    try:
-        gh_items = search_github_issues(config)
-        log.info("Collected %s opportunities from GitHub search", len(gh_items))
-        items.extend(gh_items)
-    except Exception as e:
-        log.exception("GitHub collector error: %s", e)
-
+    collectors = (
+        ("GitHub search", search_github_issues),
+        ("Opire", collect_opire_bounties),
+        ("IssueHunt", collect_issuehunt_bounties),
+        ("Superteam", collect_superteam_listings),
+        ("Algora", collect_algora_bounties),
+    )
+    for name, collector in collectors:
+        try:
+            got = collector(config)
+            log.info("Collected %s opportunities from %s", len(got), name)
+            items.extend(got)
+        except Exception as e:
+            log.exception("%s collector error: %s", name, e)
     return items
 
 
@@ -185,6 +188,14 @@ def main() -> int:
 
     raw_items = collect_all(config)
     merged = merge_opportunities(raw_items)
+
+    # Competitor signal: count linked PRs on GitHub issues before scoring
+    # (token-gated, bounded; silently skipped without GITHUB_TOKEN).
+    try:
+        enrich_linked_prs(merged, config)
+    except Exception as e:
+        log.exception("Link enrichment error: %s", e)
+
     ranked = rank_and_prepare(merged, config, state)
     apply_repo_meta(ranked, config, state)
     ranked.sort(key=lambda x: (x.score, x.updated_at or "", x.created_at or ""), reverse=True)

@@ -8,7 +8,10 @@ Built for a practical constraint: **no budget, limited time, and a need to land 
 
 - Collects open bounty opportunities from:
   - **GitHub Issues Search** (primary, documented API) — `label:bounty`, `good first issue`, docs/bug variants
-  - **Algora** org bounties (optional, best-effort adapter)
+  - **Opire** — global rewards feed (`api.opire.dev`): GitHub issues with real USD bounties, no auth
+  - **Superteam Earn** — global listings API: USDC/USDG bounties & projects, no auth
+  - **IssueHunt** — funded GitHub issues, per-repo (no global endpoint; configure `[issuehunt] repos`)
+  - **Algora** — disabled by default (platform pivoted; list API returns 404)
 - Normalizes and deduplicates opportunities
 - Scores each opportunity using a crisis-focused model:
   - cash size (sweet spot)
@@ -49,17 +52,20 @@ Safety limits (`[auto]` in config or env):
 
 24/7 runners:
 - **Local:** `./scripts/run_forever.sh` (loops every 30 min; set `INTERVAL_SECONDS`)
-- **GitHub Actions:** workflow runs every 30 min with `AUTO_ENABLED=true`; add repo secret `AUTO_GITHUB_TOKEN` (PAT with `repo` scope) so the bot can push to its fork and open PRs. Optional vars: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`.
+- **GitHub Actions:** workflow runs every 15 min with `AUTO_ENABLED=true`; add repo secret `AUTO_GITHUB_TOKEN` (PAT with `repo` scope) so the bot can push to its fork and open PRs. Optional vars: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`, `AUTO_COMPETE_HUMAN_ONLY`.
 
 Notes:
 - Payout depends on the maintainer merging the PR and on the platform. No tool can guarantee income.
 - Check the repo and bounty rules before enabling; auto-comments can break some project rules.
 
-## AI Review Gate
+## AI Review Gate & Quality Score
 
-Before a PR is opened, a second AI pass reviews the proposed change against the issue:
-- rejected edits are regenerated once with the reviewer's feedback (`auto.review_before_pr = true`),
-- if the reviewer is unavailable, the edit is not blocked.
+Before a PR is opened, a second AI pass grades the change against the issue:
+- Checklist: solves_issue, correct, edge_cases, tests, minimal_scope, professional.
+- Output: score 0-100, verdict (complete/partial/incorrect), summary, required fixes.
+- Below `auto.review_min_score` (default 70) or not approved: regenerate once with feedback; still below -> no PR and no public claim.
+- Score, verdict, checklist and issues are saved in `data/state.json` per action and shown in reports.
+- If the reviewer is unavailable, the edit is not blocked.
 
 ## Reports & CLI
 
@@ -286,14 +292,15 @@ It de-prioritizes:
 ## Safety & Ethics
 
 - No credential harvesting, no spam, no fake claims
-- No automatic claiming/commenting on your behalf (human confirmation required)
+- Auto mode is opt-in and **off by default** (`[auto] enabled = false`); when enabled, the agent claims and comments publicly on your behalf — only enable it for repos/platforms whose rules allow it
+- By default the bot also competes on listings platforms mark as human-only (`compete_human_only = true`, operator decision Dec 2026). This can violate platform rules (e.g. Superteam `HUMAN_ONLY`) and risk account suspension; set `compete_human_only = false` to keep those listings notify-only
 - Uses only public data endpoints and your own tokens
 - Respect platform Terms of Service and repository contribution rules
 
 ## Limitations (MVP)
 
 - GitHub search/cron timing can be delayed or rate-limited
-- "Linked PR" detection is not fully enriched in MVP (conservative heuristics)
+- "Linked PR" detection uses GitHub GraphQL (`closedByPullRequestsReferences`) when `GITHUB_TOKEN` is set; without a token it stays conservative (0)
 - Not all bounties are paid instantly; payout timing depends on maintainer/platform
 - This tool improves odds and speed; it does not guarantee income
 

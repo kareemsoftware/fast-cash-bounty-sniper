@@ -289,6 +289,60 @@ class ReviewGateTests(unittest.TestCase):
         self.assertIn("wrong line changed", feedback_seen["calls"][1])
 
 
+class ReviewVerdictTests(unittest.TestCase):
+    def test_full_verdict_is_normalized(self):
+        from src.auto.review import _normalize_verdict
+        v = _normalize_verdict({
+            "approve": True, "score": 92, "verdict": "complete",
+            "checks": {"solves_issue": True, "correct": True, "edge_cases": True, "tests": True, "minimal_scope": True, "professional": True},
+            "summary": "Fixes the issue cleanly", "issues": [],
+        })
+        self.assertTrue(v["approve"])
+        self.assertEqual(v["score"], 92)
+        self.assertEqual(v["verdict"], "complete")
+        self.assertTrue(v["checks"]["tests"])
+
+    def test_score_derived_from_checks_when_missing(self):
+        from src.auto.review import _normalize_verdict
+        v = _normalize_verdict({"approve": False, "checks": {"solves_issue": True, "correct": True, "edge_cases": False, "tests": False, "minimal_scope": True, "professional": True}})
+        self.assertEqual(v["score"], 30 + 30 + 10 + 5)
+        self.assertFalse(v["approve"])
+
+    def test_score_is_clamped(self):
+        from src.auto.review import _normalize_verdict
+        self.assertEqual(_normalize_verdict({"approve": True, "score": 250})["score"], 100)
+        self.assertEqual(_normalize_verdict({"approve": True, "score": -5})["score"], 0)
+
+    def test_low_quality_blocked_even_if_approved(self):
+        cfg = load_config("config/config.example.toml")
+        cfg["auto"]["enabled"] = True
+        cfg["github"]["write_token"] = "ghp_test"
+        state = StateStore(path=Path("/tmp/unused-lowq.json"))
+        plan = EditPlan(pr_title="t", pr_body="Fixes #1", files={"README.md": "ok\n"}, summary="s")
+        client = AiClient([ProviderTarget("nvidia", "https://a/v1", "qwen", "k")])
+        low = {"approve": True, "score": 45, "verdict": "partial", "summary": "half done", "issues": ["missing test"], "checks": {}, "unavailable": False}
+        with (
+            patch.object(StateStore, "save", lambda self: None),
+            patch("src.auto.runner.gh.get_issue", return_value={"state": "open", "assignees": [], "body": "fix"}),
+            patch("src.auto.runner.gh.find_open_pr_for_issue", return_value=None),
+            patch("src.auto.runner.gh.ensure_writable_target", return_value={"push_repo": "bot/repo", "base_repo": "example/repo", "owner": "bot", "is_fork": True}),
+            patch("src.auto.runner.gh.get_repo", return_value={"default_branch": "main"}),
+            patch("src.auto.runner.generate_edit_plan", return_value=plan),
+            patch("src.auto.runner.review_plan", return_value=low),
+            patch("src.auto.runner.write_edits") as write,
+            patch("src.auto.runner.gh.comment_on_issue") as comment,
+            patch("src.auto.runner.gh.create_pr") as create_pr,
+        ):
+            result = run_automation([_op()], cfg, state, client=client)
+        self.assertEqual(result["submitted"], 0)
+        self.assertEqual(result["claimed"], 0)
+        self.assertFalse(write.called)
+        self.assertFalse(comment.called)
+        self.assertFalse(create_pr.called)
+        self.assertEqual(result["actions"][0]["review"]["score"], 45)
+        self.assertIn("review rejected", result["actions"][0]["error"])
+
+
 class MonthlyReportTests(unittest.TestCase):
     def test_monthly_report_counts_income(self):
         from src.notify.report import build_monthly_report

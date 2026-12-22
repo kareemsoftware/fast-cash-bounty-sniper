@@ -53,10 +53,37 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "exclude_repos": [],
     },
     "algora": {
-        "enabled": True,
+        # Algora pivoted away from issue bounties (list endpoint 404 as of Dec 2026).
+        # Kept for reference; disabled by default.
+        "enabled": False,
         "api_base": "https://console.algora.io/api",
         "orgs": [],
         "limit_per_org": 20,
+    },
+    "opire": {
+        # Global rewards feed: GitHub issues with real USD bounties (no auth).
+        "enabled": True,
+        "api_base": "https://api.opire.dev",
+        "max_items": 100,
+    },
+    "issuehunt": {
+        # IssueHunt has NO global endpoint; check funded issues per repo.
+        # repos: list of "owner/repo" strings, e.g. ["DIYgod/RSSHub"].
+        "enabled": True,
+        "api_base": "https://oss.issuehunt.io",
+        "repos": [],
+        "max_repos_per_run": 10,
+    },
+    "superteam": {
+        # Superteam Earn global listings (USDC bounties/projects; no auth).
+        "enabled": True,
+        "api_base": "https://superteam.fun",
+        "take": 100,
+    },
+    "link_enrich": {
+        # GraphQL enrichment: count PRs linked to GitHub issues (needs GITHUB_TOKEN).
+        "enabled": True,
+        "max_lookups_per_run": 10,
     },
     "telegram": {
         "enabled": True,
@@ -88,12 +115,17 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_actions_per_run": 1,
         "max_claims_per_day": 3,
         "min_score_auto": 60,
+        # Compete automatically on listings platforms mark as human-only
+        # (e.g. Superteam HUMAN_ONLY). Default True per operator decision;
+        # set False to keep those notify-only (safer w.r.t. platform rules).
+        "compete_human_only": True,
         "allowed_repos": [],
         "avoid_skill_tags": ["devops"],
         "test_before_pr": True,
         "test_timeout_seconds": 240,
         "max_retries": 2,
         "review_before_pr": True,
+        "review_min_score": 70,
         "watch_pr_comments": True,
     },
     "learning": {
@@ -170,6 +202,19 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         config["ai"]["providers_order"] = [
             p.strip() for p in os.environ["AI_PROVIDERS_ORDER"].split(",") if p.strip()
         ]
+    for env_name, section in (
+        ("OPIRE_ENABLED", "opire"),
+        ("ISSUEHUNT_ENABLED", "issuehunt"),
+        ("SUPERTEAM_ENABLED", "superteam"),
+        ("ALGORA_ENABLED", "algora"),
+        ("LINK_ENRICH_ENABLED", "link_enrich"),
+    ):
+        if os.getenv(env_name):
+            config[section]["enabled"] = os.getenv(env_name, "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("ISSUEHUNT_REPOS"):
+        config["issuehunt"]["repos"] = [
+            r.strip() for r in os.environ["ISSUEHUNT_REPOS"].split(",") if r.strip()
+        ]
 
     # Secrets are read from env only (never from config file)
     config["telegram"]["bot_token"] = os.getenv("TELEGRAM_BOT_TOKEN", "")
@@ -192,6 +237,8 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         config["auto"]["allowed_repos"] = [
             r.strip() for r in os.environ["AUTO_ALLOWED_REPOS"].split(",") if r.strip()
         ]
+    if os.getenv("AUTO_COMPETE_HUMAN_ONLY"):
+        config["auto"]["compete_human_only"] = os.getenv("AUTO_COMPETE_HUMAN_ONLY", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("PAYOUT_WALLET"):
         config["payments"]["wallet_address"] = os.environ["PAYOUT_WALLET"].strip()
     if os.getenv("PAYMENTS_ENABLED"):

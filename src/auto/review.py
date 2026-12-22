@@ -12,12 +12,29 @@ from src.core.models import Opportunity
 log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = (
-    "You are a strict open-source code reviewer. Check whether the proposed change fully and safely solves "
-    "the GitHub issue without breaking existing behavior. Return ONLY valid JSON: "
-    '{"approve": true|false, "issues": [short strings explaining required fixes]}. '
-    "Approve when the change is minimal, correct and complete. Reject when it misses the issue, contains a bug, "
-    "or changes unrelated code."
+    "You are a strict senior open-source code reviewer. Judge whether the proposed change solves the GitHub issue "
+    "correctly, completely and professionally. Return ONLY valid JSON with this exact shape:\n"
+    "{\n"
+    '  "approve": true|false,\n'
+    '  "score": 0-100,\n'
+    '  "verdict": "complete" | "partial" | "incorrect",\n'
+    '  "checks": {\n'
+    '    "solves_issue": true|false,\n'
+    '    "correct": true|false,\n'
+    '    "edge_cases": true|false,\n'
+    '    "tests": true|false,\n'
+    '    "minimal_scope": true|false,\n'
+    '    "professional": true|false\n'
+    "  },\n"
+    '  "summary": "one short sentence",\n'
+    '  "issues": ["short required fixes"]\n'
+    "}\n"
+    "Scoring: 90-100 complete, clean, tested; 70-89 correct and acceptable; 40-69 partial or risky; 0-39 wrong or "
+    "incomplete. Set approve=true only when score >= 70 and the change is safe to merge. Reject when it misses part "
+    "of the issue, has a bug, breaks existing behavior, or changes unrelated code."
 )
+
+CHECK_KEYS = ("solves_issue", "correct", "edge_cases", "tests", "minimal_scope", "professional")
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -50,6 +67,49 @@ def _plan_summary(plan: EditPlan) -> str:
     return "\n\n".join(parts)[:12000]
 
 
+def _normalize_verdict(data: dict[str, Any]) -> dict[str, Any]:
+    """Turn a raw AI review JSON into a strict, typed verdict with a 0-100 score."""
+    checks_raw = data.get("checks") if isinstance(data.get("checks"), dict) else {}
+    checks = {key: bool(checks_raw.get(key, False)) for key in CHECK_KEYS}
+    has_checks = any(key in checks_raw for key in CHECK_KEYS)
+
+    score_raw = data.get("score")
+    score: int | None = None
+    if isinstance(score_raw, (int, float)) and not isinstance(score_raw, bool):
+        score = max(0, min(100, int(round(float(score_raw)))))
+    elif isinstance(score_raw, str) and score_raw.strip().replace("%", "").strip().isdigit():
+        score = max(0, min(100, int(score_raw.strip().replace("%", "").strip())))
+    if score is None:
+        if has_checks:
+            # Derive a score from the checklist weights when the model omits the number.
+            weights = {"solves_issue": 30, "correct": 30, "edge_cases": 15, "tests": 10, "minimal_scope": 10, "professional": 5}
+            score = sum(w for k, w in weights.items() if checks.get(k))
+        else:
+            # Back-compat: old-style verdicts only carry approve/issues.
+            score = 60 if bool(data.get("approve", True)) else 30
+
+    issues_raw = data.get("issues")
+    issues: list[str] = []
+    if isinstance(issues_raw, list):
+        issues = [" ".join(str(i).split())[:300] for i in issues_raw if str(i).strip()][:5]
+    summary = " ".join(str(data.get("summary") or "").split())[:300]
+
+    approve_raw = data.get("approve")
+    approve = bool(approve_raw) if approve_raw is not None else score >= 70
+    verdict = str(data.get("verdict") or "").strip().lower()
+    if verdict not in {"complete", "partial", "incorrect"}:
+        verdict = "complete" if approve and score >= 85 else ("partial" if score >= 50 else "incorrect")
+    return {
+        "approve": approve,
+        "score": score,
+        "verdict": verdict,
+        "checks": checks,
+        "summary": summary,
+        "issues": issues,
+        "unavailable": False,
+    }
+
+
 def review_plan(
     client: AiClient,
     op: Opportunity,
@@ -58,7 +118,7 @@ def review_plan(
     *,
     timeout: int = 120,
 ) -> dict[str, Any]:
-    """Self-review the AI edit before opening a PR. Failures default to approve (never block forever)."""
+    """Review the AI edit before opening a PR. If the reviewer is unavailable, do not block the edit."""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {
@@ -73,12 +133,15 @@ def review_plan(
         c = client.copy_with(timeout=timeout)
         reply = c.chat(messages, max_tokens=2048)
         data = _extract_json(reply.text)
+        return _normalize_verdict(data)
     except (AiError, ValueError, json.JSONDecodeError, Exception) as e:
         log.warning("AI review unavailable for %s: %s", op.id, e)
-        return {"approve": True, "issues": [], "unavailable": True}
-    approve = bool(data.get("approve", True))
-    issues_raw = data.get("issues")
-    issues: list[str] = []
-    if isinstance(issues_raw, list):
-        issues = [" ".join(str(i).split())[:300] for i in issues_raw if str(i).strip()][:5]
-    return {"approve": approve, "issues": issues}
+        return {
+            "approve": True,
+            "score": None,
+            "verdict": "unknown",
+            "checks": {},
+            "summary": "reviewer unavailable",
+            "issues": [],
+            "unavailable": True,
+        }

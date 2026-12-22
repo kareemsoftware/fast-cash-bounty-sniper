@@ -63,6 +63,8 @@ def apply_repo_meta(items: list[Opportunity], config: dict[str, Any], state: Any
         if op.repo in seen:
             continue
         seen.add(op.repo)
+        if "/" not in op.repo:
+            continue  # non-GitHub source (e.g. Superteam sponsor names): skip lookup
         meta = cache.get(op.repo)
         if meta and _age_days(meta.get("fetched_at")) <= cache_days:
             continue

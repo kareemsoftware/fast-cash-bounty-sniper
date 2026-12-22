@@ -47,6 +47,12 @@ def build_action_pack(op: Opportunity) -> Opportunity:
 
     if not op.why_now:
         op.why_now.append("Matches the configured bounty-hunting criteria.")
+    if op.human_required:
+        op.risks.insert(
+            0,
+            "Platform marks this listing as human-only (HUMAN_ONLY); automated "
+            "participation may violate platform rules (account suspension risk).",
+        )
     if not op.risks:
         op.risks.append("Confirm payout/ownership expectations before deep work.")
 

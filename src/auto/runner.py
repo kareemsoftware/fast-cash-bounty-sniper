@@ -157,6 +157,40 @@ def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) 
     log.info("Repo tests passed for changed Python files")
 
 
+def _record_expected_payout(state: StateStore, entry: dict[str, Any]) -> None:
+    """Record a merged PR's expected payout so reports can follow the money.
+
+    Stored under state['expected_payouts'] (unknown state keys are preserved
+    by StateStore.load, so no migration is needed). 'paid_confirmed' can be
+    flipped later when a matching wallet deposit is detected.
+    """
+    payouts = state.data.setdefault("expected_payouts", [])
+    op_id = str(entry.get("id") or "")
+    if not op_id or any(str(p.get("id")) == op_id for p in payouts):
+        return
+    payouts.append(
+        {
+            "id": op_id,
+            "repo": entry.get("repo"),
+            "number": entry.get("number"),
+            "title": entry.get("title"),
+            "pr_url": entry.get("pr_url") or entry.get("url"),
+            "amount_usd": entry.get("bounty_amount_usd"),
+            "currency": entry.get("currency") or "USD",
+            "source": entry.get("source") or "",
+            "merged_at": entry.get("merged_at") or utc_now_iso(),
+            "recorded_at": utc_now_iso(),
+            "paid_confirmed": False,
+        }
+    )
+    log.info(
+        "Expected payout recorded: %s (%s %s)",
+        op_id,
+        entry.get("bounty_amount_usd"),
+        entry.get("currency") or "USD",
+    )
+
+
 def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, Any]:
     """Track submitted PRs: mark merged/closed, alert, and request payout after merge."""
     result: dict[str, Any] = {"checked": 0, "merged": 0, "closed": 0, "comments_alerted": 0, "errors": []}
@@ -184,6 +218,7 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
             entry["merged_at"] = pr.get("merged_at") or utc_now_iso()
             result["merged"] += 1
             record_outcome(state, repo, entry.get("skill_tags") or [], "merged")
+            _record_expected_payout(state, entry)
             send_telegram_text(config, f"Bounty PR merged: {entry.get('pr_url')}")
             payout_line = format_payout_line(config)
             issue_number = entry.get("number")
@@ -287,6 +322,12 @@ def _prepare_and_push(
     last_err = ""
     feedback = ""
     review_enabled = bool(auto_cfg_enabled(config, "review_before_pr", True))
+    auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
+    try:
+        min_score = int(auto_cfg.get("review_min_score", 70))
+    except (TypeError, ValueError):
+        min_score = 70
+    review_result: dict[str, Any] = {}
     for attempt in range(2):
         try:
             candidate = generate_edit_plan(client, token, repo, base_branch, op, api_base=api_base, feedback=feedback)
@@ -303,15 +344,34 @@ def _prepare_and_push(
             except Exception:
                 pass
             verdict = review_plan(client, op, candidate, issue_body)
-            if not verdict.get("approve", True) and attempt == 0:
-                feedback = "; ".join(verdict.get("issues") or [])[:600] or "change does not fully solve the issue"
-                last_err = f"review rejected: {feedback}"
-                log.info("AI review rejected first attempt for %s: %s", op.id, feedback[:200])
-                continue
+            review_result = dict(verdict or {})
+            score = verdict.get("score")
+            score_ok = True if score is None else int(score) >= min_score
+            approved = bool(verdict.get("approve", True)) and score_ok
+            if not approved:
+                reason = "; ".join(verdict.get("issues") or [])[:600]
+                if not reason:
+                    reason = str(verdict.get("summary") or "quality below threshold")
+                score_txt = f"{score}/100" if score is not None else "unscored"
+                last_err = f"review rejected ({score_txt}): {reason}"
+                log.info("AI review rejected %s attempt %d (%s): %s", op.id, attempt + 1, score_txt, reason[:200])
+                if attempt == 0:
+                    feedback = reason
+                    continue
+                return {
+                    "id": op.id,
+                    "status": "failed",
+                    "claimed": entry is not None,
+                    "error": f"AI code generation failed: {last_err}",
+                    "review": review_result,
+                }
         plan = candidate
         break
     if plan is None:
-        return {"id": op.id, "status": "failed", "claimed": False, "error": f"AI code generation failed: {last_err}"}
+        result = {"id": op.id, "status": "failed", "claimed": False, "error": f"AI code generation failed: {last_err}"}
+        if review_result:
+            result["review"] = review_result
+        return result
 
     # 3) Clone, apply, validate and test the edits locally first.
     repo_dir = Path(tempfile.mkdtemp(prefix="bounty-sniper-"))
@@ -360,6 +420,10 @@ def _prepare_and_push(
                 "status": "claimed",
                 "skill_tags": list(op.skill_tags),
                 "retry_count": 0,
+                # Expected-payout tracking: remember what this PR should pay.
+                "bounty_amount_usd": op.bounty_amount_usd,
+                "currency": op.currency,
+                "source": op.source,
             }
             _record_action(state, entry)
             op.status = "claimed"
@@ -405,8 +469,25 @@ def _prepare_and_push(
                 gh.comment_on_issue(token, repo, number, f"Opened a PR for this: {pr_url}", api_base)
             except Exception as e:
                 log.warning("PR link comment failed for %s: %s", op.id, e)
-        log.info("Opened PR for %s: %s", op.id, pr_url)
-        return {"id": op.id, "status": "submitted", "pr_url": pr_url, "files": written}
+        if review_result:
+            entry["review"] = {
+                "score": review_result.get("score"),
+                "verdict": review_result.get("verdict"),
+                "summary": review_result.get("summary"),
+                "issues": review_result.get("issues") or [],
+                "checks": review_result.get("checks") or {},
+            }
+            entry["review_score"] = review_result.get("score")
+        log.info(
+            "Opened PR for %s: %s (review score: %s)",
+            op.id,
+            pr_url,
+            review_result.get("score") if review_result else "n/a",
+        )
+        out = {"id": op.id, "status": "submitted", "pr_url": pr_url, "files": written}
+        if review_result:
+            out["review"] = review_result
+        return out
     except Exception as e:
         entry["retry_count"] = int(entry.get("retry_count", 0)) + 1
         entry["error"] = str(e)
@@ -488,6 +569,7 @@ def run_automation(
     max_actions = int(state.data.get("auto_limit_override") or auto_cfg.get("max_actions_per_run", 1))
     max_per_day = int(auto_cfg.get("max_claims_per_day", 3))
     min_score = int(auto_cfg.get("min_score_auto", 60))
+    compete_human_only = bool(auto_cfg.get("compete_human_only", True))
     max_retries = int(auto_cfg.get("max_retries", 2))
     allowed_repos = {str(r).lower() for r in (auto_cfg.get("allowed_repos") or [])}
     risky = set(auto_cfg.get("avoid_skill_tags", ["devops"]))
@@ -519,6 +601,9 @@ def run_automation(
         op
         for op in opportunities
         if op.recommended_action == "claim_now"
+        # Operator setting: compete on listings platforms mark human-only
+        # (Superteam HUMAN_ONLY) or keep them notify-only. Default: compete.
+        and (compete_human_only or not op.human_required)
         and op.score >= min_score
         and op.issue_number
         and (not allowed_repos or op.repo.lower() in allowed_repos)

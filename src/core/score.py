@@ -108,11 +108,21 @@ def detect_skill_tags(op: Opportunity) -> list[str]:
     return sorted(set(tags))
 
 
-def _days_since(iso_ts: str | None) -> float | None:
+def _days_since(iso_ts: str | int | float | None) -> float | None:
     if not iso_ts:
         return None
+    # Some sources (e.g. Opire) send epoch timestamps instead of ISO strings.
+    if isinstance(iso_ts, (int, float)):
+        ts = float(iso_ts)
+        if ts > 1e11:  # epoch milliseconds
+            ts /= 1000.0
+        try:
+            dt = datetime.fromtimestamp(ts, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+        return (datetime.now(timezone.utc) - dt).total_seconds() / 86400
     try:
-        dt = datetime.fromisoformat(iso_ts.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(str(iso_ts).replace("Z", "+00:00"))
     except ValueError:
         return None
     if dt.tzinfo is None:

@@ -6,6 +6,13 @@ from typing import Any
 from src.notify.telegram import send_telegram_text
 
 
+def _avg_review_score(entries: list[dict[str, Any]]) -> str:
+    scores = [float(e.get("review_score")) for e in entries if isinstance(e.get("review_score"), (int, float))]
+    if not scores:
+        return "n/a"
+    return f"{sum(scores) / len(scores):.0f}/100 ({len(scores)} reviewed)"
+
+
 def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any = None) -> str:
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     runs = [r for r in (state.data.get("runs") or []) if str(r.get("finished_at", "")).startswith(today)]
@@ -27,7 +34,16 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
         f"Alerts sent: {notified} | AI-enriched: {enriched}",
         f"Claims today: {claimed} | PRs opened today: {submitted}",
         f"All-time: PRs opened {total_submitted} | merged {total_merged}",
+        f"Review quality (avg score): {_avg_review_score(state.data.get('auto_actions') or [])}",
     ]
+    payouts = state.data.get("expected_payouts") or []
+    if payouts:
+        pending = [p for p in payouts if not p.get("paid_confirmed")]
+        pending_total = sum(float(p.get("amount_usd") or 0) for p in pending)
+        lines.append(
+            f"Expected payouts (merged PRs): {len(pending)} pending ≈ ${pending_total:.0f}"
+            f" | {len(payouts)} recorded total"
+        )
     if payments_state is not None:
         wallet = str((config.get("payments") or {}).get("wallet_address") or "")
         data = (payments_state.data.get("payments") or {}).get(wallet) or {}
@@ -63,6 +79,7 @@ def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any
         f"Bounty Sniper monthly report ({month})",
         f"Runs: {len(runs)} | fetched: {fetched} | new: {new_count} | PRs opened: {month_submitted} | merged: {month_merged}",
         f"All-time: PRs opened {total_submitted} | merged {total_merged}",
+        f"Review quality (avg score): {_avg_review_score(state.data.get('auto_actions') or [])}",
     ]
     if payments_state is not None:
         wallet = str((config.get("payments") or {}).get("wallet_address") or "")
