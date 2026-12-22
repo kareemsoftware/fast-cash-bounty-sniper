@@ -4,6 +4,7 @@ import ast
 import base64
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -56,13 +57,27 @@ def _already_acted(state: StateStore, op_id: str, max_retries: int = 2) -> bool:
     return False
 
 
+# Commit identity must match a real GitHub account, otherwise CLA bots reject the PR.
+_GIT_IDENTITY: tuple[str, str] = (
+    os.environ.get("GIT_AUTHOR_NAME") or "bounty-sniper-bot",
+    os.environ.get("GIT_AUTHOR_EMAIL") or "bounty-sniper-bot@users.noreply.github.com",
+)
+
+
+def set_git_identity(login: str, email: str = "") -> None:
+    global _GIT_IDENTITY
+    name = (login or "").strip() or _GIT_IDENTITY[0]
+    mail = (email or "").strip() or (f"{name}@users.noreply.github.com" if login else _GIT_IDENTITY[1])
+    _GIT_IDENTITY = (name, mail)
+
+
 def _git(args: list[str], cwd: Path, token: str = "") -> str:
     cmd = ["git"]
     if token:
         # GitHub Git over HTTPS expects Basic auth: x-access-token:<token>.
         basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
         cmd += ["-c", f"http.extraHeader=Authorization: Basic {basic}"]
-    cmd += ["-c", "user.name=bounty-sniper-bot", "-c", "user.email=bounty-sniper-bot@users.noreply.github.com"]
+    cmd += ["-c", f"user.name={_GIT_IDENTITY[0]}", "-c", f"user.email={_GIT_IDENTITY[1]}"]
     cmd += args
     proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=300)
     if proc.returncode != 0:
@@ -263,6 +278,8 @@ def _prepare_and_push(
         return {"id": op.id, "status": "failed", "claimed": False, "error": f"repo setup failed: {e}"}
     base_branch = str(repo_info.get("default_branch") or "main")
     branch = f"bounty/issue-{number}-{_current_sha()}"
+    github_cfg = config.get("github", {}) if isinstance(config.get("github"), dict) else {}
+    set_git_identity(str(target.get("owner") or ""), str(github_cfg.get("commit_email") or ""))
 
     # 2) Generate the code change BEFORE posting any public comment.
     #    A second AI pass reviews the edit; rejected edits are regenerated once with feedback.

@@ -82,6 +82,8 @@ enabled = true
 providers_order = ["nvidia", "kilo", "openrouter"]
 max_enrich_per_run = 3
 max_tokens = 2048
+# Email linked to your GitHub account; CLA bots reject commits from unknown authors.
+commit_email = "kareem.software@outlook.com"
 temperature = 0.2
 timeout = 120
 
