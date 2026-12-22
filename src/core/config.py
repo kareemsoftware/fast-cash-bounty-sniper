@@ -94,6 +94,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "test_timeout_seconds": 240,
         "max_retries": 2,
         "review_before_pr": True,
+        "watch_pr_comments": True,
     },
     "learning": {
         "enabled": True,

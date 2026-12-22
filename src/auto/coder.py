@@ -216,6 +216,20 @@ def generate_edit_plan(
     except Exception:
         issue = None
     issue_body = str((issue or {}).get("body") or op.body_excerpt or "")
+    # Include recent issue comments: maintainers often add acceptance criteria there (or by email).
+    if op.issue_number:
+        try:
+            from src.auto.github_api import list_issue_comments
+            comments = list_issue_comments(token, repo, int(op.issue_number), api_base, per_page=10)
+            recent = [
+                str(c.get("body") or "").strip()[:800]
+                for c in reversed(comments)
+                if isinstance(c, dict) and str(c.get("body") or "").strip()
+            ][-5:]
+            if recent:
+                issue_body = issue_body + "\n\nRecent comments:\n" + "\n---\n".join(recent)
+        except Exception:
+            pass
     tree_paths, context = select_context_files(token, repo, ref, op, api_base, issue_body)
     messages = build_edit_messages(op, issue_body, tree_paths, context)
     if feedback:

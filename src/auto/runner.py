@@ -144,7 +144,7 @@ def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) 
 
 def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, Any]:
     """Track submitted PRs: mark merged/closed, alert, and request payout after merge."""
-    result: dict[str, Any] = {"checked": 0, "merged": 0, "closed": 0, "errors": []}
+    result: dict[str, Any] = {"checked": 0, "merged": 0, "closed": 0, "comments_alerted": 0, "errors": []}
     github_cfg = config.get("github", {})
     token = str(github_cfg.get("write_token") or github_cfg.get("token") or "").strip()
     if not token:
@@ -190,6 +190,43 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
             result["closed"] += 1
             record_outcome(state, repo, entry.get("skill_tags") or [], "closed")
             send_telegram_text(config, f"Bounty PR closed without merge: {entry.get('pr_url')}")
+        else:
+            # PR still open: alert when the maintainer writes new comments (clarifications, review notes).
+            issue_number = int(entry.get("number") or 0)
+            if issue_number and auto_cfg_enabled(config, "watch_pr_comments", True):
+                me = ""
+                try:
+                    me = str((gh.get_authenticated_user(token, api_base) or {}).get("login") or "")
+                except Exception:
+                    pass
+                try:
+                    comments = gh.list_issue_comments(token, repo, issue_number, api_base, per_page=20)
+                except Exception as e:
+                    result["errors"].append(f"comments {repo}#{issue_number}: {e}")
+                    comments = []
+                seen = entry.get("seen_comment_ids")
+                own = {int(c.get("id") or 0) for c in comments if str((c.get("user") or {}).get("login") or "") == me}
+                if seen is None:
+                    # First check: remember current comments without alerting old ones.
+                    entry["seen_comment_ids"] = sorted({int(c.get("id") or 0) for c in comments} | own)
+                else:
+                    seen_set = {int(x) for x in seen}
+                    fresh = [
+                        c for c in comments
+                        if int(c.get("id") or 0) not in seen_set
+                        and str((c.get("user") or {}).get("login") or "") != me
+                    ]
+                    fresh.sort(key=lambda c: int(c.get("id") or 0))
+                    for c in fresh:
+                        author = str((c.get("user") or {}).get("login") or "?")
+                        body_text = " ".join(str(c.get("body") or "").split())[:500]
+                        link = str(c.get("html_url") or entry.get("url") or entry.get("pr_url") or "")
+                        send_telegram_text(
+                            config,
+                            f"New comment on {repo}#{issue_number} by {author}:\n{body_text}\n{link}",
+                        )
+                        result["comments_alerted"] += 1
+                    entry["seen_comment_ids"] = sorted(seen_set | {int(c.get("id") or 0) for c in comments})[-40:]
     return result
 
 

@@ -77,10 +77,32 @@ class MonitorTests(unittest.TestCase):
         self.assertTrue(notify.called)
 
     def test_open_pr_untouched(self):
-        with patch("src.auto.runner.gh.get_pull", return_value={"state": "open", "merged": False}):
+        with (
+            patch("src.auto.runner.gh.get_pull", return_value={"state": "open", "merged": False}),
+            patch("src.auto.runner.gh.get_authenticated_user", return_value={"login": "bot"}),
+            patch("src.auto.runner.gh.list_issue_comments", return_value=[]),
+        ):
             res = monitor_pending_prs(self.config, self.state)
         self.assertEqual(res["checked"], 1)
         self.assertEqual(self.state.data["auto_actions"][0]["status"], "submitted")
+
+    def test_new_comment_on_open_pr_sends_alert(self):
+        self.state.data["auto_actions"][0]["seen_comment_ids"] = [10]
+        comments = [
+            {"id": 11, "body": "Please use the v2 API endpoint", "html_url": "https://github.com/example/repo/pull/1#c11",
+             "user": {"login": "maintainer"}},
+            {"id": 12, "body": "bot reply", "html_url": "x", "user": {"login": "bot"}},
+        ]
+        with (
+            patch("src.auto.runner.gh.get_pull", return_value={"state": "open", "merged": False}),
+            patch("src.auto.runner.gh.get_authenticated_user", return_value={"login": "bot"}),
+            patch("src.auto.runner.gh.list_issue_comments", return_value=comments),
+            patch("src.auto.runner.send_telegram_text") as notify,
+        ):
+            res = monitor_pending_prs(self.config, self.state)
+        self.assertEqual(res["comments_alerted"], 1)
+        self.assertIn("Please use the v2 API endpoint", notify.call_args[0][1])
+        self.assertIn("maintainer", notify.call_args[0][1])
 
 
 class HealthTests(unittest.TestCase):

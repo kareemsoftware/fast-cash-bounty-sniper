@@ -43,6 +43,20 @@ def comment_on_issue(
     return resp.data or {}
 
 
+def list_issue_comments(
+    token: str, repo: str, number: int, api_base: str = "https://api.github.com", per_page: int = 30
+) -> list[dict[str, Any]]:
+    """Latest comments on an issue/PR, newest first."""
+    resp = http_get_json(
+        f"{api_base}/repos/{repo}/issues/{number}/comments",
+        params={"per_page": per_page, "sort": "created", "direction": "desc"},
+        headers=_headers(token),
+        timeout=25,
+    )
+    data = resp.data
+    return data if isinstance(data, list) else []
+
+
 def find_open_pr_for_issue(
     token: str, repo: str, number: int, api_base: str = "https://api.github.com"
 ) -> str | None:

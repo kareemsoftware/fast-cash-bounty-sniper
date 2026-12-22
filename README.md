@@ -67,6 +67,13 @@ Before a PR is opened, a second AI pass reviews the proposed change against the 
 - `python3 -m src.main --config config/config.example.toml --report` prints daily + monthly earnings.
 - 10 GitHub search queries now (including low-competition `comments-asc` and `label:paid`).
 
+## Watching Maintainer Replies
+
+Maintainers often send clarifications by email, but the bot can only read GitHub. So:
+- Recent issue comments are added to the AI context before generating/editing code.
+- New comments from maintainers on our open PRs/issues trigger a Telegram alert with the text and link (`auto.watch_pr_comments = true`).
+- If someone emails you important details, copy them into the GitHub issue comments or forward the email to a Gmail connected to your assistant.
+
 ## Reliability Rules
 
 - **Claim after validation:** the agent generates edits, applies them, validates syntax (Python/JSON/Go via gofmt where available) and runs repo tests *before* posting the claim comment. A failed AI answer never leaves a public claim without a PR.
