@@ -81,6 +81,16 @@ def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any
         f"All-time: PRs opened {total_submitted} | merged {total_merged}",
         f"Review quality (avg score): {_avg_review_score(state.data.get('auto_actions') or [])}",
     ]
+    month_payouts = [
+        p for p in (state.data.get("expected_payouts") or []) if str(p.get("merged_at") or "").startswith(month)
+    ]
+    if month_payouts:
+        pending_usd = sum(float(p.get("amount_usd") or 0) for p in month_payouts if not p.get("paid_confirmed"))
+        confirmed_usd = sum(float(p.get("amount_usd") or 0) for p in month_payouts if p.get("paid_confirmed"))
+        lines.append(
+            f"Merged-PR payouts: ${pending_usd:.0f} pending payment, "
+            f"${confirmed_usd:.0f} confirmed ({len(month_payouts)} PRs this month)"
+        )
     if payments_state is not None:
         wallet = str((config.get("payments") or {}).get("wallet_address") or "")
         data = (payments_state.data.get("payments") or {}).get(wallet) or {}

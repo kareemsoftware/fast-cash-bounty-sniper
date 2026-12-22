@@ -269,6 +269,23 @@ class HumanOnlyGuardTests(unittest.TestCase):
         self.assertEqual(result["attempted"], 0)
 
 
+class MonthlyPayoutReportTests(unittest.TestCase):
+    def test_monthly_report_includes_payout_line(self):
+        from src.notify.report import build_monthly_report
+
+        state = StateStore(path=Path("/tmp/unused-state.json"))
+        now_iso = datetime.now(timezone.utc).isoformat()
+        state.data["expected_payouts"] = [
+            {"id": "github:acme/app#5", "amount_usd": 100.0, "paid_confirmed": False, "merged_at": now_iso},
+            {"id": "github:acme/app#6", "amount_usd": 50.0, "paid_confirmed": True, "merged_at": now_iso},
+        ]
+        cfg = load_config("config/config.example.toml")
+        text = build_monthly_report(cfg, state)
+        self.assertIn("$100 pending payment", text)
+        self.assertIn("$50 confirmed", text)
+        self.assertIn("(2 PRs this month)", text)
+
+
 class ExpectedPayoutTests(unittest.TestCase):
     def test_merge_records_expected_payout(self):
         cfg = load_config("config/config.example.toml")
