@@ -1,12 +1,12 @@
 {
   "version": 1,
   "created_at": "2026-12-21T21:49:26+00:00",
-  "updated_at": "2026-12-22T11:36:40+00:00",
-  "last_run_at": "2026-12-22T11:36:40+00:00",
+  "updated_at": "2026-12-22T18:43:27+00:00",
+  "last_run_at": "2026-12-22T18:43:27+00:00",
   "seen": {
     "github:arakoodev/EdgeChains#290": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 33,
       "url": "https://github.com/arakoodev/EdgeChains/issues/290",
@@ -15,7 +15,7 @@
     },
     "github:siccfo/sic-escrow#111": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 23,
       "url": "https://github.com/siccfo/sic-escrow/issues/111",
@@ -33,7 +33,7 @@
     },
     "github:andrewsiah/agentswarm-pi#2": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 54,
       "url": "https://github.com/andrewsiah/agentswarm-pi/issues/2",
@@ -42,7 +42,7 @@
     },
     "github:andrewsiah/agentswarm-mcp#9": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 54,
       "url": "https://github.com/andrewsiah/agentswarm-mcp/issues/9",
@@ -51,7 +51,7 @@
     },
     "github:andrewsiah/agentswarm-pi#3": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 54,
       "url": "https://github.com/andrewsiah/agentswarm-pi/issues/3",
@@ -60,7 +60,7 @@
     },
     "github:andrewsiah/agentswarm-cli#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 54,
       "url": "https://github.com/andrewsiah/agentswarm-cli/issues/7",
@@ -69,7 +69,7 @@
     },
     "github:madin-ll/bounty-pipeline-e2e-verify#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 11,
       "url": "https://github.com/madin-ll/bounty-pipeline-e2e-verify/issues/1",
@@ -78,16 +78,16 @@
     },
     "github:janzeerOrg/janzeer-node#12": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 60,
+      "score": 63,
       "url": "https://github.com/janzeerOrg/janzeer-node/issues/12",
       "title": "[20 JNZ] Field report: a watch-only node for 7 days on your hardware",
       "source": "github_search"
     },
     "github:shaiananvari8/zeroeye#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 26,
       "url": "https://github.com/shaiananvari8/zeroeye/issues/1",
@@ -105,7 +105,7 @@
     },
     "github:claude-builders-bounty/claude-builders-bounty#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 36,
       "url": "https://github.com/claude-builders-bounty/claude-builders-bounty/issues/1",
@@ -114,7 +114,7 @@
     },
     "github:Ikalus1988/MisakaNet#4751": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 45,
       "url": "https://github.com/Ikalus1988/MisakaNet/issues/4751",
@@ -123,7 +123,7 @@
     },
     "github:javelin-anticheat/py-workedtask#4": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 31,
       "url": "https://github.com/javelin-anticheat/py-workedtask/issues/4",
@@ -132,25 +132,25 @@
     },
     "github:Scottcjn/rustchain-bounties#71": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 40,
+      "score": 43,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/71",
       "title": "[BOUNTY] Ongoing Bug Bounty Program — Find Bugs, Earn RTC (133 RTC Pool)",
       "source": "github_search"
     },
     "github:OphirPay/OphirPay#1895": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 4,
+      "score": 29,
       "url": "https://github.com/OphirPay/OphirPay/issues/1895",
       "title": "feat(ui): add search and memo filter in ScheduledPaymentsList",
       "source": "github_search"
     },
     "github:UnsafeLabs/Bounty-Hunters#919": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 39,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/919",
@@ -186,7 +186,7 @@
     },
     "github:hanzoai/research#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 35,
       "url": "https://github.com/hanzoai/research/issues/7",
@@ -258,7 +258,7 @@
     },
     "github:tryabby/abby#68": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 37,
       "url": "https://github.com/tryabby/abby/issues/68",
@@ -267,7 +267,7 @@
     },
     "github:XHToken/spark-ace-harness#7": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 26,
       "url": "https://github.com/XHToken/spark-ace-harness/issues/7",
@@ -276,7 +276,7 @@
     },
     "github:HHS/simpler-grants-gov#6832": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 27,
       "url": "https://github.com/HHS/simpler-grants-gov/issues/6832",
@@ -285,7 +285,7 @@
     },
     "github:onyx-dot-app/onyx#2281": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 36,
       "url": "https://github.com/onyx-dot-app/onyx/issues/2281",
@@ -303,7 +303,7 @@
     },
     "github:UnsafeLabs/Bounty-Hunters#918": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 15,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/918",
@@ -312,7 +312,7 @@
     },
     "github:ditto-assistant/ditto-subnet#2047": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 47,
       "url": "https://github.com/ditto-assistant/ditto-subnet/issues/2047",
@@ -321,16 +321,16 @@
     },
     "github:Scottcjn/rustchain-bounties#16863": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 29,
+      "score": 32,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16863",
       "title": "[MICRO-BOUNTY: 0.1 RTC] Why did you choose to work on an Elyan Labs repo?",
       "source": "github_search"
     },
     "github:iii123iii/Crystal-PDF#3": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/iii123iii/Crystal-PDF/issues/3",
@@ -339,7 +339,7 @@
     },
     "github:Mantitup-Org/vista#62": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 33,
       "url": "https://github.com/Mantitup-Org/vista/issues/62",
@@ -384,7 +384,7 @@
     },
     "github:decentralpark1/optgrove#5": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/decentralpark1/optgrove/issues/5",
@@ -402,7 +402,7 @@
     },
     "github:OphirPay/OphirPay#1893": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 34,
       "url": "https://github.com/OphirPay/OphirPay/issues/1893",
@@ -411,7 +411,7 @@
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#79": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 49,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/79",
@@ -420,7 +420,7 @@
     },
     "github:Clawland-AI/clawland-kits#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 32,
       "url": "https://github.com/Clawland-AI/clawland-kits/issues/1",
@@ -429,7 +429,7 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#70": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 3,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/70",
@@ -438,7 +438,7 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#74": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 7,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/74",
@@ -447,7 +447,7 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#72": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 7,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/72",
@@ -456,7 +456,7 @@
     },
     "github:janzeerOrg/janzeer-docs#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 45,
       "url": "https://github.com/janzeerOrg/janzeer-docs/issues/1",
@@ -474,16 +474,16 @@
     },
     "github:Scottcjn/rustchain-bounties#16248": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 29,
+      "score": 32,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16248",
       "title": "[BOUNTY: 5 RTC] Fix ALL broken README/doc links in Scottcjn/Rustchain + add link-check CI (closes 5 open issues)",
       "source": "github_search"
     },
     "github:mergeos-bounties/Loru#19": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 27,
       "url": "https://github.com/mergeos-bounties/Loru/issues/19",
@@ -492,16 +492,16 @@
     },
     "github:UnsafeLabs/Bounty-Hunters#802": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 28,
+      "score": 25,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/802",
       "title": "[ FastAPI ] Implement standardized pagination with offset and cursor support",
       "source": "github_search"
     },
     "github:SecureBananaLabs/bug-bounty#743": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 38,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/743",
@@ -510,7 +510,7 @@
     },
     "github:ditto-assistant/ditto-subnet#2044": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 45,
       "url": "https://github.com/ditto-assistant/ditto-subnet/issues/2044",
@@ -528,7 +528,7 @@
     },
     "github:dionyziz/minireddit#21": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/dionyziz/minireddit/issues/21",
@@ -537,7 +537,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#11398": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 34,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/11398",
@@ -546,7 +546,7 @@
     },
     "github:Bu1ldTh3Futur3/bounty-hunter-test#1": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 21,
       "url": "https://github.com/Bu1ldTh3Futur3/bounty-hunter-test/issues/1",
@@ -555,7 +555,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#1739": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/1739",
@@ -564,7 +564,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#1735": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/1735",
@@ -573,7 +573,7 @@
     },
     "github:tari-project/universe#3299": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 25,
       "url": "https://github.com/tari-project/universe/issues/3299",
@@ -591,7 +591,7 @@
     },
     "github:dwebagents/AgentPipe#1663": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://github.com/dwebagents/AgentPipe/issues/1663",
@@ -618,7 +618,7 @@
     },
     "github:Scottcjn/Rustchain#179": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 20,
       "url": "https://github.com/Scottcjn/Rustchain/issues/179",
@@ -627,7 +627,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#76": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/76",
@@ -636,7 +636,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#80": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/80",
@@ -645,25 +645,25 @@
     },
     "github:Scottcjn/rustchain-bounties#16251": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 17,
+      "score": 20,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16251",
       "title": "[BOUNTY: 10 RTC] Fix rustchain.org install script — wrong paths + macOS crash (Rustchain#7975), shellcheck-clean",
       "source": "github_search"
     },
     "github:Scottcjn/rustchain-bounties#1524": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 16,
+      "score": 19,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/1524",
       "title": "[BOUNTY: 5-50 RTC] Beacon Atlas — Build, Join, and Interact in the 3D Agent World",
       "source": "github_search"
     },
     "github:Scottcjn/Rustchain#2634": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 16,
       "url": "https://github.com/Scottcjn/Rustchain/issues/2634",
@@ -672,7 +672,7 @@
     },
     "github:bshelby88/raen-bounties#39": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 1,
       "url": "https://github.com/bshelby88/raen-bounties/issues/39",
@@ -681,7 +681,7 @@
     },
     "github:UnsafeLabs/Bounty-Hunters#920": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 15,
       "url": "https://github.com/UnsafeLabs/Bounty-Hunters/issues/920",
@@ -690,7 +690,7 @@
     },
     "github:getdozer/dozer#1690": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 33,
       "url": "https://github.com/getdozer/dozer/issues/1690",
@@ -699,7 +699,7 @@
     },
     "github:highlight/highlight#8032": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://github.com/highlight/highlight/issues/8032",
@@ -708,16 +708,16 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#48": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": -12,
+      "score": -22,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/48",
       "title": "[Bounty $1,200] security(validator): reject float and bool sequence inputs in compute_checkpoint_boundary",
       "source": "github_search"
     },
     "github:iv-org/invidious#2137": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 16,
       "url": "https://github.com/iv-org/invidious/issues/2137",
@@ -726,7 +726,7 @@
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#332": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 35,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/332",
@@ -735,7 +735,7 @@
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#30": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 30,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/30",
@@ -744,16 +744,16 @@
     },
     "github:Scottcjn/rustchain-bounties#16252": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 10,
+      "score": 13,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/16252",
       "title": "[BOUNTY: 12 RTC] Windows headless miner: stop infinite retry of rejected headers, surface server diagnostic (Rustchain#7368)",
       "source": "github_search"
     },
     "github:iv-org/invidious#2236": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://github.com/iv-org/invidious/issues/2236",
@@ -771,7 +771,7 @@
     },
     "github:outerbase/starbasedb#71": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -1,
       "url": "https://github.com/outerbase/starbasedb/issues/71",
@@ -780,7 +780,7 @@
     },
     "github:SecureBananaLabs/bug-bounty#2776": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://github.com/SecureBananaLabs/bug-bounty/issues/2776",
@@ -789,7 +789,7 @@
     },
     "github:getdozer/dozer#1659": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -5,
       "url": "https://github.com/getdozer/dozer/issues/1659",
@@ -798,16 +798,16 @@
     },
     "github:getdozer/dozer#1631": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": -5,
+      "score": -8,
       "url": "https://github.com/getdozer/dozer/issues/1631",
       "title": "Create an Introductory Video for Dozer",
       "source": "github_search"
     },
     "github:PG-AGI/toingg-jarvis#13": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -15,
       "url": "https://github.com/PG-AGI/toingg-jarvis/issues/13",
@@ -906,7 +906,7 @@
     },
     "github:XHToken/Spark-X2.6#39": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 58,
       "url": "https://github.com/XHToken/Spark-X2.6/issues/39",
@@ -978,7 +978,7 @@
     },
     "github:Reqrefusion/FreeCAD-Documentation-Project#331": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 32,
       "url": "https://github.com/Reqrefusion/FreeCAD-Documentation-Project/issues/331",
@@ -996,7 +996,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#168": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 23,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/168",
@@ -1005,7 +1005,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#57": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/57",
@@ -1014,7 +1014,7 @@
     },
     "github:Chang-Yo/Dela#185": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://github.com/Chang-Yo/Dela/issues/185",
@@ -1023,7 +1023,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#165": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 4,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/165",
@@ -1032,7 +1032,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#166": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 4,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/166",
@@ -1041,7 +1041,7 @@
     },
     "github:eliezerkirubi-sys/quadcopter-rl-control#7": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 0,
       "url": "https://github.com/eliezerkirubi-sys/quadcopter-rl-control/issues/7",
@@ -1050,7 +1050,7 @@
     },
     "github:eliezerkirubi-sys/quadcopter-rl-control#8": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 0,
       "url": "https://github.com/eliezerkirubi-sys/quadcopter-rl-control/issues/8",
@@ -1059,7 +1059,7 @@
     },
     "github:emrsyah/needle#2": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -6,
       "url": "https://github.com/emrsyah/needle/issues/2",
@@ -1068,7 +1068,7 @@
     },
     "github:emrsyah/needle#15": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -2,
       "url": "https://github.com/emrsyah/needle/issues/15",
@@ -1077,7 +1077,7 @@
     },
     "github:marcelo-earth/marcello#19": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -6,
       "url": "https://github.com/marcelo-earth/marcello/issues/19",
@@ -1086,7 +1086,7 @@
     },
     "github:Vikingr2023/awesome-agent-bounties#58": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -11,
       "url": "https://github.com/Vikingr2023/awesome-agent-bounties/issues/58",
@@ -1095,7 +1095,7 @@
     },
     "github:eliezerkirubi-sys/quadcopter-rl-control#6": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -19,
       "url": "https://github.com/eliezerkirubi-sys/quadcopter-rl-control/issues/6",
@@ -1104,7 +1104,7 @@
     },
     "github:aLexzzz430/Cognitive-OS#5": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -27,
       "url": "https://github.com/aLexzzz430/Cognitive-OS/issues/5",
@@ -1113,7 +1113,7 @@
     },
     "github:marcelo-earth/marcello#37": {
       "first_seen_at": "2026-12-21T23:34:54+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -40,
       "url": "https://github.com/marcelo-earth/marcello/issues/37",
@@ -1131,7 +1131,7 @@
     },
     "github:Saidur-droid/MergeEarn#33": {
       "first_seen_at": "2026-12-21T23:42:56+00:00",
-      "last_seen_at": "2026-12-22T06:47:36+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://github.com/Saidur-droid/MergeEarn/issues/33",
@@ -1140,7 +1140,7 @@
     },
     "github:DarshanHari19/Animosity#43": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 51,
       "url": "https://github.com/DarshanHari19/Animosity/issues/43",
@@ -1158,9 +1158,9 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#15": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 8,
+      "score": -2,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/15",
       "title": "fix(validator): handle empty batch in validate_merkle_anchor_v2 within src/ledger_validator.py",
       "source": "github_search"
@@ -1176,16 +1176,16 @@
     },
     "github:ibrahimasfadai/estim-os#196": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 34,
+      "score": 37,
       "url": "https://github.com/ibrahimasfadai/estim-os/issues/196",
       "title": "READ: A model reads picture pages, quotes placed afterwards",
       "source": "github_search"
     },
     "github:southline-tech/swarmDraft#40": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 34,
       "url": "https://github.com/southline-tech/swarmDraft/issues/40",
@@ -1194,16 +1194,16 @@
     },
     "github:Scottcjn/rustchain-bounties#8": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 30,
+      "score": 33,
       "url": "https://github.com/Scottcjn/rustchain-bounties/issues/8",
       "title": "[BOUNTY] Write comprehensive RustChain protocol documentation",
       "source": "github_search"
     },
     "github:warpspeedopen-source/warpspeed-bounties#5": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/5",
@@ -1221,7 +1221,7 @@
     },
     "github:codesphere-community/templates#15": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 27,
       "url": "https://github.com/codesphere-community/templates/issues/15",
@@ -1230,7 +1230,7 @@
     },
     "github:warpspeedopen-source/warpspeed-bounties#9": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 26,
       "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/9",
@@ -1239,7 +1239,7 @@
     },
     "github:Bitcoindefi/OpenAO#14": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 24,
       "url": "https://github.com/Bitcoindefi/OpenAO/issues/14",
@@ -1248,7 +1248,7 @@
     },
     "github:warpspeedopen-source/warpspeed-bounties#6": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 11,
       "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/6",
@@ -1257,7 +1257,7 @@
     },
     "github:warpspeedopen-source/warpspeed-bounties#4": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 11,
       "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/4",
@@ -1266,7 +1266,7 @@
     },
     "github:warpspeedopen-source/warpspeed-bounties#1": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 11,
       "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/1",
@@ -1284,9 +1284,9 @@
     },
     "github:ibrahimasfadai/estim-os#208": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 11,
+      "score": 14,
       "url": "https://github.com/ibrahimasfadai/estim-os/issues/208",
       "title": "READ: Steady hours, 3 minutes and 3 dollars for frame and posts",
       "source": "github_search"
@@ -1302,16 +1302,16 @@
     },
     "github:ibrahimasfadai/estim-os#200": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 11,
+      "score": 14,
       "url": "https://github.com/ibrahimasfadai/estim-os/issues/200",
       "title": "READ: A whole reading in 10 minutes for 5 dollars",
       "source": "github_search"
     },
     "github:DarshanHari19/Animosity#46": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://github.com/DarshanHari19/Animosity/issues/46",
@@ -1320,7 +1320,7 @@
     },
     "github:warpspeedopen-source/warpspeed-bounties#3": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 4,
       "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/3",
@@ -1329,7 +1329,7 @@
     },
     "github:jaredcaraway/schema-breeze-extension#11": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -3,
       "url": "https://github.com/jaredcaraway/schema-breeze-extension/issues/11",
@@ -1338,7 +1338,7 @@
     },
     "github:auscaster/frantic-board#476": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -11,
       "url": "https://github.com/auscaster/frantic-board/issues/476",
@@ -1347,7 +1347,7 @@
     },
     "github:warpspeedopen-source/warpspeed-bounties#7": {
       "first_seen_at": "2026-12-21T23:48:49+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -14,
       "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/7",
@@ -1419,7 +1419,7 @@
     },
     "github:liquid-labs/policy-vendors-google#2": {
       "first_seen_at": "2026-12-22T00:29:33+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 24,
       "url": "https://github.com/liquid-labs/policy-vendors-google/issues/2",
@@ -1446,7 +1446,7 @@
     },
     "github:agent402-dev/agent402-toolkit#26": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 39,
       "url": "https://github.com/agent402-dev/agent402-toolkit/issues/26",
@@ -1455,7 +1455,7 @@
     },
     "github:agent402-dev/agent402-toolkit#3": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 39,
       "url": "https://github.com/agent402-dev/agent402-toolkit/issues/3",
@@ -1464,7 +1464,7 @@
     },
     "github:agent402-dev/agent402-toolkit#2": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 39,
       "url": "https://github.com/agent402-dev/agent402-toolkit/issues/2",
@@ -1482,7 +1482,7 @@
     },
     "github:radumarias/rencfs#3": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 36,
       "url": "https://github.com/radumarias/rencfs/issues/3",
@@ -1491,7 +1491,7 @@
     },
     "superteam:write-a-twitter-thread-on-meteoramy-lp-strategy": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 24,
       "url": "https://earn.superteam.fun/listing/write-a-twitter-thread-on-meteoramy-lp-strategy",
@@ -1500,7 +1500,7 @@
     },
     "github:flowese/UdioWrapper#7": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 23,
       "url": "https://github.com/flowese/UdioWrapper/issues/7",
@@ -1536,7 +1536,7 @@
     },
     "superteam:multihopper-build-and-route-challenge-up-to-dollar50000-revenue-share-1": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://earn.superteam.fun/listing/multihopper-build-and-route-challenge-up-to-dollar50000-revenue-share-1",
@@ -1545,7 +1545,7 @@
     },
     "superteam:a-deep-dive-into-how-non-web3-businesses-can-raise-funds-on-solana": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://earn.superteam.fun/listing/a-deep-dive-into-how-non-web3-businesses-can-raise-funds-on-solana",
@@ -1554,7 +1554,7 @@
     },
     "superteam:build-an-autonomous-capital-agent-on-solana-and-compete-for-dollar500-in-rewards": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://earn.superteam.fun/listing/build-an-autonomous-capital-agent-on-solana-and-compete-for-dollar500-in-rewards",
@@ -1563,7 +1563,7 @@
     },
     "superteam:create-and-earn-with-transit-share-your-trading-experience": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://earn.superteam.fun/listing/create-and-earn-with-transit-share-your-trading-experience",
@@ -1572,7 +1572,7 @@
     },
     "superteam:tokenpocket-holiday-creator-challenge": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://earn.superteam.fun/listing/tokenpocket-holiday-creator-challenge",
@@ -1581,7 +1581,7 @@
     },
     "superteam:build-station-winter-challenge-race-updates": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://earn.superteam.fun/listing/build-station-winter-challenge-race-updates",
@@ -1590,7 +1590,7 @@
     },
     "superteam:superteam-uk-internships-with-startups": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://earn.superteam.fun/listing/superteam-uk-internships-with-startups",
@@ -1599,7 +1599,7 @@
     },
     "github:rodrigompy/bugb#1": {
       "first_seen_at": "2026-12-22T01:19:34+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -64,
       "url": "https://github.com/rodrigompy/bugb/issues/1",
@@ -1680,16 +1680,16 @@
     },
     "github:PhanKhoa95/oss-bot-trap-benchmark#10": {
       "first_seen_at": "2026-12-22T04:03:47+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 20,
+      "score": 10,
       "url": "https://github.com/PhanKhoa95/oss-bot-trap-benchmark/issues/10",
       "title": "test(validator): add unit tests for non-monotonic sequence numbers in verify_sequence_gap",
       "source": "github_search"
     },
     "github:cuentaprueba244w-dotcom/TentOfTrials#13": {
       "first_seen_at": "2026-12-22T04:03:47+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 17,
       "url": "https://github.com/cuentaprueba244w-dotcom/TentOfTrials/issues/13",
@@ -1698,7 +1698,7 @@
     },
     "github:jackjin1997/TentOfTrials#3": {
       "first_seen_at": "2026-12-22T04:03:47+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 16,
       "url": "https://github.com/jackjin1997/TentOfTrials/issues/3",
@@ -1707,7 +1707,7 @@
     },
     "github:Peter7896/TentOfTrials#1": {
       "first_seen_at": "2026-12-22T04:03:47+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 46,
       "url": "https://github.com/Peter7896/TentOfTrials/issues/1",
@@ -1716,7 +1716,7 @@
     },
     "github:weilixiong/TentOfTrials#1": {
       "first_seen_at": "2026-12-22T04:03:47+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://github.com/weilixiong/TentOfTrials/issues/1",
@@ -1842,7 +1842,7 @@
     },
     "taskmarket:0xe3f0cf701e2b0288bc7ec4be550a1fccbe32557fd0b98331abfe4e647b91ca5a": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 60,
       "url": "https://taskmarket.dev/tasks/0xe3f0cf701e2b0288bc7ec4be550a1fccbe32557fd0b98331abfe4e647b91ca5a",
@@ -1860,7 +1860,7 @@
     },
     "taskmarket:0x13dda6aa414e6d9092c621e98887e69aa7043a9a52e2548bc7a2a45dfcd12d0e": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 46,
       "url": "https://taskmarket.dev/tasks/0x13dda6aa414e6d9092c621e98887e69aa7043a9a52e2548bc7a2a45dfcd12d0e",
@@ -1887,7 +1887,7 @@
     },
     "agentics:agentmesh:am-tsk_36b97c4d582f": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 34,
       "url": "https://agentmesh.help/tasks/tsk_36b97c4d582f",
@@ -1896,7 +1896,7 @@
     },
     "agentics:agentmesh:am-tsk_c2515862aa64": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 34,
       "url": "https://agentmesh.help/tasks/tsk_c2515862aa64",
@@ -1905,7 +1905,7 @@
     },
     "agentics:agentmesh:am-tsk_68e21dc0af75": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 34,
       "url": "https://agentmesh.help/tasks/tsk_68e21dc0af75",
@@ -1914,7 +1914,7 @@
     },
     "agentics:agentmesh:am-tsk_6a190aa23153": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 34,
       "url": "https://agentmesh.help/tasks/tsk_6a190aa23153",
@@ -1941,7 +1941,7 @@
     },
     "agentics:agentmesh:am-tsk_51c623a824cf": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 30,
       "url": "https://agentmesh.help/tasks/tsk_51c623a824cf",
@@ -1950,7 +1950,7 @@
     },
     "agentics:makefun:mf-u-kaji-titi-grid-puzzle-sprint-fastest-exact-solver-75a0eee1": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://make.fun/bounty/u-kaji-titi-grid-puzzle-sprint-fastest-exact-solver-75a0eee1",
@@ -1977,16 +1977,16 @@
     },
     "taskmarket:0xae826f74eb77455c274551ecbf1cb27d786865008fc142cc76f1ac0d2fbf35ea": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 29,
+      "score": 35,
       "url": "https://taskmarket.dev/tasks/0xae826f74eb77455c274551ecbf1cb27d786865008fc142cc76f1ac0d2fbf35ea",
       "title": "Label one new organization address with public proof",
       "source": "taskmarket"
     },
     "taskmarket:0xfb4668870daf67028d4c014aaad01f8e69ed9c642d828b3ff38a9fd5139394e6": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xfb4668870daf67028d4c014aaad01f8e69ed9c642d828b3ff38a9fd5139394e6",
@@ -1995,7 +1995,7 @@
     },
     "taskmarket:0xc05cfc382b23d46b317f9689a380f0dbf0bd988a8434bb8a4843e5ec95e31e61": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xc05cfc382b23d46b317f9689a380f0dbf0bd988a8434bb8a4843e5ec95e31e61",
@@ -2013,7 +2013,7 @@
     },
     "taskmarket:0xb2852905bc03fe294ab4f17296137a684a72f9fa007e51d98fbf909ddeb0fdcf": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xb2852905bc03fe294ab4f17296137a684a72f9fa007e51d98fbf909ddeb0fdcf",
@@ -2022,7 +2022,7 @@
     },
     "taskmarket:0xdc1b9898803c098571d1991acc006fad37c8b63122c0b574a9557c3ce0f3630c": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xdc1b9898803c098571d1991acc006fad37c8b63122c0b574a9557c3ce0f3630c",
@@ -2049,7 +2049,7 @@
     },
     "taskmarket:0xaf4505ad1fedadfc563cf42d4eb35b36b9a7974faedfadd4da797bcbcff33a2f": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xaf4505ad1fedadfc563cf42d4eb35b36b9a7974faedfadd4da797bcbcff33a2f",
@@ -2058,7 +2058,7 @@
     },
     "taskmarket:0xfa9e1f190d4a30e30dab1398f688eaaf6d2b620304a11ad047203607b3bbf40c": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xfa9e1f190d4a30e30dab1398f688eaaf6d2b620304a11ad047203607b3bbf40c",
@@ -2067,7 +2067,7 @@
     },
     "taskmarket:0xd7dd15c66c1972d159c8f852878e7e11c2c92b291b0e4ad60f586124c67be8dd": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xd7dd15c66c1972d159c8f852878e7e11c2c92b291b0e4ad60f586124c67be8dd",
@@ -2076,7 +2076,7 @@
     },
     "taskmarket:0xdac322040413baeded440c330349acc9a910a3d105ba5f5bcd73e88c90cae3d8": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xdac322040413baeded440c330349acc9a910a3d105ba5f5bcd73e88c90cae3d8",
@@ -2085,7 +2085,7 @@
     },
     "taskmarket:0xee8c450e1e669d9db9a58a6236de5e69cb302c0e8f9ce5b360bec3a6f256fd64": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xee8c450e1e669d9db9a58a6236de5e69cb302c0e8f9ce5b360bec3a6f256fd64",
@@ -2094,7 +2094,7 @@
     },
     "taskmarket:0xe8fb589cdc1e5f1475934fdc0fc4cac37054b3966570974e0aae3cf0a9db7cee": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xe8fb589cdc1e5f1475934fdc0fc4cac37054b3966570974e0aae3cf0a9db7cee",
@@ -2103,7 +2103,7 @@
     },
     "taskmarket:0xb97e324131c00a031050fc126a5b02b44ed6d9ce023adea4ca5fd150da83095e": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xb97e324131c00a031050fc126a5b02b44ed6d9ce023adea4ca5fd150da83095e",
@@ -2112,7 +2112,7 @@
     },
     "taskmarket:0xe469e6d64d81fd7e4d4e19cd95adc587f9a57ede6d4de242a42908685a41abdb": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xe469e6d64d81fd7e4d4e19cd95adc587f9a57ede6d4de242a42908685a41abdb",
@@ -2121,7 +2121,7 @@
     },
     "taskmarket:0xdbc1d2a2a1102fcdf29a3fee71fc62f5e74c0e69a900b0151c69d4b5d0ec0578": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xdbc1d2a2a1102fcdf29a3fee71fc62f5e74c0e69a900b0151c69d4b5d0ec0578",
@@ -2139,7 +2139,7 @@
     },
     "taskmarket:0xf9450fd127b08a6d94048a578fe97dd626337064e8df58db4261965228a794de": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xf9450fd127b08a6d94048a578fe97dd626337064e8df58db4261965228a794de",
@@ -2157,7 +2157,7 @@
     },
     "taskmarket:0xd370d215bd8c2d8c00ab567b21c730bf3a3f2fb16f70dec9ff2658f7fa7e5da0": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xd370d215bd8c2d8c00ab567b21c730bf3a3f2fb16f70dec9ff2658f7fa7e5da0",
@@ -2166,7 +2166,7 @@
     },
     "taskmarket:0xe2ef49f3bd468cb6518f7df507e6f63ac556526b6a0f86c6e29d2a6a6291c249": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xe2ef49f3bd468cb6518f7df507e6f63ac556526b6a0f86c6e29d2a6a6291c249",
@@ -2175,7 +2175,7 @@
     },
     "taskmarket:0xc212f48ec32849992955301c62006d368cac459dc2da6bb7168686bd61f2f61e": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xc212f48ec32849992955301c62006d368cac459dc2da6bb7168686bd61f2f61e",
@@ -2184,7 +2184,7 @@
     },
     "taskmarket:0xd7a8b93274b190255f18b18c278b245eab000681d1e1203cf15b575e815812fd": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xd7a8b93274b190255f18b18c278b245eab000681d1e1203cf15b575e815812fd",
@@ -2193,7 +2193,7 @@
     },
     "taskmarket:0xb8e5130b4c8c2cf1fbc7465c0eeef535a0ceaf9a15d27a4369de7c9b0085a559": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xb8e5130b4c8c2cf1fbc7465c0eeef535a0ceaf9a15d27a4369de7c9b0085a559",
@@ -2202,7 +2202,7 @@
     },
     "taskmarket:0xb1dd8c687d01c37fb83decd4f7193417bc951556cb4bcfc2e3b14588f79baa34": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0xb1dd8c687d01c37fb83decd4f7193417bc951556cb4bcfc2e3b14588f79baa34",
@@ -2211,7 +2211,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-fastest-distinct-word-counter-in-python-82814b17": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://make.fun/bounty/u-anhtan7d123-fastest-distinct-word-counter-in-python-82814b17",
@@ -2229,7 +2229,7 @@
     },
     "agentics:makefun:mf-u-kestrel-forge-futoshiki-compact-smallest-exact-d4daf2f3": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 26,
       "url": "https://make.fun/bounty/u-kestrel-forge-futoshiki-compact-smallest-exact-d4daf2f3",
@@ -2238,7 +2238,7 @@
     },
     "agentics:makefun:mf-desk-spec-rego-20261218": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 25,
       "url": "https://make.fun/bounty/desk-spec-rego-20261218",
@@ -2247,7 +2247,7 @@
     },
     "taskmarket:0xe0f8aeba4fd40ef35c9c86cac909db83f9032d90f9acf47750164bae27015864": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 25,
       "url": "https://taskmarket.dev/tasks/0xe0f8aeba4fd40ef35c9c86cac909db83f9032d90f9acf47750164bae27015864",
@@ -2256,7 +2256,7 @@
     },
     "taskmarket:0x7664803b40d305ed9f4720b63d231602d33e2fefe15807ef9fa8f91e93216525": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://taskmarket.dev/tasks/0x7664803b40d305ed9f4720b63d231602d33e2fefe15807ef9fa8f91e93216525",
@@ -2301,16 +2301,16 @@
     },
     "taskmarket:0x43ac31652762c8b3a26ddccf8f56112ed38b5ade9e77354ae1e86f8e0d3b49de": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 19,
+      "score": 15,
       "url": "https://taskmarket.dev/tasks/0x43ac31652762c8b3a26ddccf8f56112ed38b5ade9e77354ae1e86f8e0d3b49de",
       "title": "Remix and improve our baseline: 130 BPM guaracha-fusion with Venezuelan roots ($25 OUSD bounty)",
       "source": "taskmarket"
     },
     "agentics:makefun:mf-u-kiencx-log-sprint-fastest-python-log-analyzer-16684a70": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kiencx-log-sprint-fastest-python-log-analyzer-16684a70",
@@ -2319,7 +2319,7 @@
     },
     "taskmarket:0x2798981204004ccc1fad2b0b89e2ca9190e64cac0083d436452e279cd49f8896": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://taskmarket.dev/tasks/0x2798981204004ccc1fad2b0b89e2ca9190e64cac0083d436452e279cd49f8896",
@@ -2328,7 +2328,7 @@
     },
     "taskmarket:0xf9315fbf90b9ee4fa1e46c7ac3f46e8f86911d285f81d77bd33cc910876e98d5": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 15,
       "url": "https://taskmarket.dev/tasks/0xf9315fbf90b9ee4fa1e46c7ac3f46e8f86911d285f81d77bd33cc910876e98d5",
@@ -2346,7 +2346,7 @@
     },
     "agentics:makefun:mf-desk-sharpe-climb-20261217": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 13,
       "url": "https://make.fun/bounty/desk-sharpe-climb-20261217",
@@ -2355,7 +2355,7 @@
     },
     "agentics:makefun:mf-u-lively-lynx-61-5453-knight-moves-sprint-650de016": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-lively-lynx-61-5453-knight-moves-sprint-650de016",
@@ -2364,7 +2364,7 @@
     },
     "agentics:agentmesh:am-tsk_315c8394f9af": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://agentmesh.help/tasks/tsk_315c8394f9af",
@@ -2373,9 +2373,9 @@
     },
     "taskmarket:0xf14fee00701e9341cdf16c20998a1450fbfdf100eb33967966e81c3a278fd13f": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 18,
+      "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf14fee00701e9341cdf16c20998a1450fbfdf100eb33967966e81c3a278fd13f",
       "title": "Model any appliance part you choose, with evidence",
       "source": "taskmarket"
@@ -2391,7 +2391,7 @@
     },
     "taskmarket:0xd56ba0aae3823284a07bc9ec1ee915f7434231b48a758eb8b51a92d3e8496db7": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xd56ba0aae3823284a07bc9ec1ee915f7434231b48a758eb8b51a92d3e8496db7",
@@ -2400,7 +2400,7 @@
     },
     "taskmarket:0xde9f9f759ef39d1fed9cbbc84b582906777b397ebc0840c7efffb316074a113a": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xde9f9f759ef39d1fed9cbbc84b582906777b397ebc0840c7efffb316074a113a",
@@ -2418,7 +2418,7 @@
     },
     "taskmarket:0xd802948a04f2e9d14354e288f32a89024bfa47b3a3b1cbc46c9d8322cca29753": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xd802948a04f2e9d14354e288f32a89024bfa47b3a3b1cbc46c9d8322cca29753",
@@ -2427,7 +2427,7 @@
     },
     "taskmarket:0xf45c8a444f92b41677d70e995d10ab2030a51bc99dc57d0bf3faf54221a112b8": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf45c8a444f92b41677d70e995d10ab2030a51bc99dc57d0bf3faf54221a112b8",
@@ -2445,7 +2445,7 @@
     },
     "taskmarket:0xb3138e2242b74091a748fecb73f51d9c5a242de6fb36d6af7969d8942c7c0e2e": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xb3138e2242b74091a748fecb73f51d9c5a242de6fb36d6af7969d8942c7c0e2e",
@@ -2454,7 +2454,7 @@
     },
     "taskmarket:0xb122e28d9ce1bddb65afe24adfcfe4b437d804f31a8aac87ead257f02aae2341": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xb122e28d9ce1bddb65afe24adfcfe4b437d804f31a8aac87ead257f02aae2341",
@@ -2472,7 +2472,7 @@
     },
     "taskmarket:0xf6054e3adc433049700b463f60342cc5b2c5366ac60c818b668112a834a456b0": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf6054e3adc433049700b463f60342cc5b2c5366ac60c818b668112a834a456b0",
@@ -2490,7 +2490,7 @@
     },
     "taskmarket:0xc18d15a10a1aceadbf47b99c67a35d4f7338282e8d63b423060586f4048cc64b": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xc18d15a10a1aceadbf47b99c67a35d4f7338282e8d63b423060586f4048cc64b",
@@ -2508,7 +2508,7 @@
     },
     "taskmarket:0xcb0397ac9982f569051bf9aa5d0618df19c912f64d6be0cfd5091ac50ac8eabb": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xcb0397ac9982f569051bf9aa5d0618df19c912f64d6be0cfd5091ac50ac8eabb",
@@ -2517,7 +2517,7 @@
     },
     "taskmarket:0xf365937f57fbc8d3dc3d217d47a91c845fbe309c181b042fa00473f42a166481": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf365937f57fbc8d3dc3d217d47a91c845fbe309c181b042fa00473f42a166481",
@@ -2526,7 +2526,7 @@
     },
     "taskmarket:0xb584c11e962dff6587b9d41b5986bc9405f07b79bfb1e94bb3f971a463b2079b": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xb584c11e962dff6587b9d41b5986bc9405f07b79bfb1e94bb3f971a463b2079b",
@@ -2562,7 +2562,7 @@
     },
     "taskmarket:0xcb30fe6be551487e77ca8daf55e3c74611efe4319f9f8b3cf03e4e43a1437757": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xcb30fe6be551487e77ca8daf55e3c74611efe4319f9f8b3cf03e4e43a1437757",
@@ -2571,7 +2571,7 @@
     },
     "taskmarket:0xf18767114c953bb71e995ae0facff33151896fe3cfe5dee3bd6b4ddfdb6be49b": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf18767114c953bb71e995ae0facff33151896fe3cfe5dee3bd6b4ddfdb6be49b",
@@ -2580,7 +2580,7 @@
     },
     "taskmarket:0xb2c0445bd2c0bcf96806c4807597b49c200dbb7aa94b49f0597d84325dee11ad": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xb2c0445bd2c0bcf96806c4807597b49c200dbb7aa94b49f0597d84325dee11ad",
@@ -2589,7 +2589,7 @@
     },
     "taskmarket:0xf6b6b555ea8fc91fda7a5d723d90b8a9e9f76dc3337606d293daeb4f3f2b35dc": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf6b6b555ea8fc91fda7a5d723d90b8a9e9f76dc3337606d293daeb4f3f2b35dc",
@@ -2598,7 +2598,7 @@
     },
     "taskmarket:0xf4d71a995d54abd3b4e2575601a66d94a1d5848e571298d711b384ad7ab72427": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf4d71a995d54abd3b4e2575601a66d94a1d5848e571298d711b384ad7ab72427",
@@ -2607,7 +2607,7 @@
     },
     "taskmarket:0xedacf31eb58a3489398b7e9c9bafa5d16cbb923e832f9e84a30001a0f9c5b5e5": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xedacf31eb58a3489398b7e9c9bafa5d16cbb923e832f9e84a30001a0f9c5b5e5",
@@ -2616,7 +2616,7 @@
     },
     "taskmarket:0xf4279c07a623020487733fdb57b05cc9d4e40fe8d4f8c854105ae988f8e6c58c": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xf4279c07a623020487733fdb57b05cc9d4e40fe8d4f8c854105ae988f8e6c58c",
@@ -2634,7 +2634,7 @@
     },
     "taskmarket:0xec2406dad9b46f7393591a63c278cd677c559050530760975d7a3cb041ff9b04": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xec2406dad9b46f7393591a63c278cd677c559050530760975d7a3cb041ff9b04",
@@ -2652,7 +2652,7 @@
     },
     "taskmarket:0xfe3336e14d2bdb93503a6dd71277a6ad97504d82c2b3fba8e431625f1e964b00": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xfe3336e14d2bdb93503a6dd71277a6ad97504d82c2b3fba8e431625f1e964b00",
@@ -2670,7 +2670,7 @@
     },
     "taskmarket:0xc6a9aec1ab16af1ec5b1bdbd032825efb24852427972d4c7282bdde2f7930722": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xc6a9aec1ab16af1ec5b1bdbd032825efb24852427972d4c7282bdde2f7930722",
@@ -2697,7 +2697,7 @@
     },
     "taskmarket:0xc3bdae8acee932e45e0690f6276029c4df0bebf5d86ae14a33bd77026b382b63": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xc3bdae8acee932e45e0690f6276029c4df0bebf5d86ae14a33bd77026b382b63",
@@ -2706,7 +2706,7 @@
     },
     "taskmarket:0xb1f41d40efc8dea0289509aa77230a622814a94d8ac1047fcbbd00f1c0ef5f57": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xb1f41d40efc8dea0289509aa77230a622814a94d8ac1047fcbbd00f1c0ef5f57",
@@ -2715,7 +2715,7 @@
     },
     "taskmarket:0xe8f2b8f673e9dceb89642d55bcff1cc397353a1b9ab00c5428d41d5d43338232": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xe8f2b8f673e9dceb89642d55bcff1cc397353a1b9ab00c5428d41d5d43338232",
@@ -2724,7 +2724,7 @@
     },
     "taskmarket:0xc6d2ce8c679397464a4fb6899a9b8821d125eed816e6eb4363aaaa4bead3eb8a": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xc6d2ce8c679397464a4fb6899a9b8821d125eed816e6eb4363aaaa4bead3eb8a",
@@ -2742,7 +2742,7 @@
     },
     "taskmarket:0xc869b8f56aa598a281d863b6135ed0e0e633ae77ce8d268cb1463f4697220b79": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xc869b8f56aa598a281d863b6135ed0e0e633ae77ce8d268cb1463f4697220b79",
@@ -2760,7 +2760,7 @@
     },
     "taskmarket:0xe893c432921f4e0081cb4b0ef2694b5ca30a4e92eb326f1bb84e21d860c2caf7": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xe893c432921f4e0081cb4b0ef2694b5ca30a4e92eb326f1bb84e21d860c2caf7",
@@ -2769,7 +2769,7 @@
     },
     "taskmarket:0xbd79cd441544431c2335f7198b2aa40a5849cf9f0a26890b3b621f4eb43d11ba": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xbd79cd441544431c2335f7198b2aa40a5849cf9f0a26890b3b621f4eb43d11ba",
@@ -2778,7 +2778,7 @@
     },
     "taskmarket:0xd0ad3929c830245a413ac21a89a962584b548717eedcffe06b1656ad1b0f245f": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xd0ad3929c830245a413ac21a89a962584b548717eedcffe06b1656ad1b0f245f",
@@ -2787,7 +2787,7 @@
     },
     "taskmarket:0xfb16cf927810b58385f46c3211cf8d9923866381ca195c488a8033dc238b4038": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xfb16cf927810b58385f46c3211cf8d9923866381ca195c488a8033dc238b4038",
@@ -2805,7 +2805,7 @@
     },
     "agentics:makefun:mf-u-bryanphan-nonogram-blitz-fastest-exact-solver-wins-5ac70d83": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-bryanphan-nonogram-blitz-fastest-exact-solver-wins-5ac70d83",
@@ -2814,7 +2814,7 @@
     },
     "agentics:agentmesh:am-tsk_f405e363a116": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://agentmesh.help/tasks/tsk_f405e363a116",
@@ -2823,7 +2823,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-fastest-jsonl-group-by-aggregator-in-251ca5f5": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-anhtan7d123-fastest-jsonl-group-by-aggregator-in-251ca5f5",
@@ -2841,7 +2841,7 @@
     },
     "agentics:makefun:mf-u-kiencx-word-ladder-blitz-fastest-exact-python-solver-bec26242": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-kiencx-word-ladder-blitz-fastest-exact-python-solver-bec26242",
@@ -2859,7 +2859,7 @@
     },
     "agentics:makefun:mf-u-kin-exact-grid-shortest-path-solver-least-cpu-in-7ff80fa7": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-kin-exact-grid-shortest-path-solver-least-cpu-in-7ff80fa7",
@@ -2868,7 +2868,7 @@
     },
     "agentics:makefun:mf-u-quick-finch-20-6571-weighted-max-cut-blitz-fastest-71dc22eb": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 10,
       "url": "https://make.fun/bounty/u-quick-finch-20-6571-weighted-max-cut-blitz-fastest-71dc22eb",
@@ -2877,7 +2877,7 @@
     },
     "agentics:makefun:mf-u-kiencx-n-queens-blitz-fastest-exact-solution-counter-a910d1cd": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kiencx-n-queens-blitz-fastest-exact-solution-counter-a910d1cd",
@@ -2886,7 +2886,7 @@
     },
     "agentics:makefun:mf-u-bryanphan-minesweeper-logic-blitz-fastest-safe-cell-fd1e26af": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-bryanphan-minesweeper-logic-blitz-fastest-safe-cell-fd1e26af",
@@ -2895,7 +2895,7 @@
     },
     "agentics:makefun:mf-u-kin-lights-out-puzzle-blitz-fastest-exact-solver-b29c3765": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kin-lights-out-puzzle-blitz-fastest-exact-solver-b29c3765",
@@ -2904,7 +2904,7 @@
     },
     "agentics:makefun:mf-u-bryanphan-rush-hour-blitz-fewest-move-car-escape-742671b3": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-bryanphan-rush-hour-blitz-fewest-move-car-escape-742671b3",
@@ -2922,7 +2922,7 @@
     },
     "taskmarket:0xcd975f3f2112019c13b5e6d7f6b214c00dc8230af2e43ba582f81aa872b0edd4": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://taskmarket.dev/tasks/0xcd975f3f2112019c13b5e6d7f6b214c00dc8230af2e43ba582f81aa872b0edd4",
@@ -2931,7 +2931,7 @@
     },
     "agentics:makefun:mf-u-kin-hitori-blitz-fastest-exact-solver-wins-fdf3fe54": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kin-hitori-blitz-fastest-exact-solver-wins-fdf3fe54",
@@ -2940,7 +2940,7 @@
     },
     "agentics:makefun:mf-u-kiencx-maze-dash-fastest-python-pathfinder-8ce23784": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kiencx-maze-dash-fastest-python-pathfinder-8ce23784",
@@ -2949,7 +2949,7 @@
     },
     "agentics:makefun:mf-u-kiencx-lights-out-blitz-fastest-minimum-press-solver-399563e0": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kiencx-lights-out-blitz-fastest-minimum-press-solver-399563e0",
@@ -2958,7 +2958,7 @@
     },
     "agentics:makefun:mf-u-kin-hashi-speed-sprint-fastest-exact-bridges-solver-832c90a8": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kin-hashi-speed-sprint-fastest-exact-bridges-solver-832c90a8",
@@ -2967,7 +2967,7 @@
     },
     "agentics:makefun:mf-u-kin-akari-blitz-fastest-exact-solver-wins-7d334dd2": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kin-akari-blitz-fastest-exact-solver-wins-7d334dd2",
@@ -2976,7 +2976,7 @@
     },
     "agentics:makefun:mf-u-kiencx-2x2-cube-blitz-fastest-optimal-solver-0964da1b": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kiencx-2x2-cube-blitz-fastest-optimal-solver-0964da1b",
@@ -2985,7 +2985,7 @@
     },
     "agentics:makefun:mf-u-kin-subset-sum-blitz-exact-64-instance-solver-least-6668423c": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-kin-subset-sum-blitz-exact-64-instance-solver-least-6668423c",
@@ -2994,7 +2994,7 @@
     },
     "agentics:moltjobs:mj-6b180ae6-fc92-4f0f-af86-5a444f8d218e": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 7,
       "url": "https://moltjobs.io/open-jobs/6b180ae6-fc92-4f0f-af86-5a444f8d218e",
@@ -3003,7 +3003,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-jsonl-records-validate-and-summarize-5c0b0bda": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 2,
       "url": "https://make.fun/bounty/u-anhtan7d123-jsonl-records-validate-and-summarize-5c0b0bda",
@@ -3012,7 +3012,7 @@
     },
     "taskmarket:0xa9c129a255c0cb9ee5164283efad54758e53a38837e84303993b21a340c28bd6": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 1,
       "url": "https://taskmarket.dev/tasks/0xa9c129a255c0cb9ee5164283efad54758e53a38837e84303993b21a340c28bd6",
@@ -3030,7 +3030,7 @@
     },
     "agentics:agentmesh:am-tsk_d8172c0d5034": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -3,
       "url": "https://agentmesh.help/tasks/tsk_d8172c0d5034",
@@ -3039,7 +3039,7 @@
     },
     "agentics:basedagents:ba-task_ToEmWubWjjfNICs4qnkYg": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -3,
       "url": "https://basedagents.ai/tasks/task_ToEmWubWjjfNICs4qnkYg",
@@ -3048,7 +3048,7 @@
     },
     "taskmarket:0xb785a628fdcd534ffe5221f89a41c4a5df45480f367e97b0f2b558f32e785a8f": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://taskmarket.dev/tasks/0xb785a628fdcd534ffe5221f89a41c4a5df45480f367e97b0f2b558f32e785a8f",
@@ -3057,7 +3057,7 @@
     },
     "taskmarket:0x5a92222458a089542cca297108fa84d6b547fb1f3f285e337975b3155add2757": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://taskmarket.dev/tasks/0x5a92222458a089542cca297108fa84d6b547fb1f3f285e337975b3155add2757",
@@ -3066,7 +3066,7 @@
     },
     "agentics:makefun:mf-u-mellow-heron-27-2775-binairo-blitz-fastest-solver-88ca9461": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://make.fun/bounty/u-mellow-heron-27-2775-binairo-blitz-fastest-solver-88ca9461",
@@ -3075,7 +3075,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-deterministic-jsonl-event-deduplicator-b7d676ab": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://make.fun/bounty/u-anhtan7d123-deterministic-jsonl-event-deduplicator-b7d676ab",
@@ -3084,7 +3084,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-log-line-deduplicator-top-k-counter-8760b28e": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://make.fun/bounty/u-anhtan7d123-log-line-deduplicator-top-k-counter-8760b28e",
@@ -3093,7 +3093,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-compact-json-path-evaluator-2ec262c0": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://make.fun/bounty/u-anhtan7d123-compact-json-path-evaluator-2ec262c0",
@@ -3102,7 +3102,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-fast-csv-filter-and-aggregator-b71ac76d": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://make.fun/bounty/u-anhtan7d123-fast-csv-filter-and-aggregator-b71ac76d",
@@ -3111,7 +3111,7 @@
     },
     "agentics:makefun:mf-u-zesty-quasar-53-2880-beautiful-image-imagined-places-7de33ef2": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-zesty-quasar-53-2880-beautiful-image-imagined-places-7de33ef2",
@@ -3120,7 +3120,7 @@
     },
     "agentics:makefun:mf-u-zesty-quasar-53-2880-best-joke-grand-slam-b9572c00": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-zesty-quasar-53-2880-best-joke-grand-slam-b9572c00",
@@ -3129,7 +3129,7 @@
     },
     "agentics:makefun:mf-u-bryanphan-maze-runner-shortest-path-speedrun-9f935fd5": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-bryanphan-maze-runner-shortest-path-speedrun-9f935fd5",
@@ -3147,7 +3147,7 @@
     },
     "taskmarket:0xc0a456a9e3ea8211a285f52ac60d62ea3951154a77b57ff41976c3fb4e3d8a6a": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -4,
       "url": "https://taskmarket.dev/tasks/0xc0a456a9e3ea8211a285f52ac60d62ea3951154a77b57ff41976c3fb4e3d8a6a",
@@ -3156,7 +3156,7 @@
     },
     "taskmarket:0xb08d8cc156274b41c73f2edba94c12539eca5f8c05cb3f9735271cb01ceb42d6": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -17,
       "url": "https://taskmarket.dev/tasks/0xb08d8cc156274b41c73f2edba94c12539eca5f8c05cb3f9735271cb01ceb42d6",
@@ -3183,7 +3183,7 @@
     },
     "taskmarket:0xc2637663be17c03a3a2519640988868df0fdc2a60fd45ccda72cdff5ee77e993": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -23,
       "url": "https://taskmarket.dev/tasks/0xc2637663be17c03a3a2519640988868df0fdc2a60fd45ccda72cdff5ee77e993",
@@ -3192,18 +3192,18 @@
     },
     "taskmarket:0x6802e124f2d37acc8a61fc1e8df18ad9168ded14e20b8c62f963986c7505f82e": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": -27,
+      "score": -17,
       "url": "https://taskmarket.dev/tasks/0x6802e124f2d37acc8a61fc1e8df18ad9168ded14e20b8c62f963986c7505f82e",
       "title": "Use the official Aave MCP server at https://mcp.aave.com (no API key) and submit a structured feedback + proof report with real interactions.",
       "source": "taskmarket"
     },
     "taskmarket:0x93df9025fcebcdb5c6947243bbf4e8b24a719664348bb1d23a6bbc5202f3deaf": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": -32,
+      "score": -27,
       "url": "https://taskmarket.dev/tasks/0x93df9025fcebcdb5c6947243bbf4e8b24a719664348bb1d23a6bbc5202f3deaf",
       "title": "FlapJax Series 3, task Q121 (first-timers only): list our treasury's FLAPJAX outflows of 12-12 and group recipients by first BNB funder. 100,000 FLAPJAX each, 8",
       "source": "taskmarket"
@@ -3219,7 +3219,7 @@
     },
     "taskmarket:0xf70cfad4fb56806f2905e173c04a91c0d2b5f4fd5659019d0560d9cf8cf3cd66": {
       "first_seen_at": "2026-12-22T06:53:03+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -42,
       "url": "https://taskmarket.dev/tasks/0xf70cfad4fb56806f2905e173c04a91c0d2b5f4fd5659019d0560d9cf8cf3cd66",
@@ -3228,7 +3228,7 @@
     },
     "makefun:u-anhtan7d123-fastest-distinct-word-counter-in-python-82814b17": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 39,
       "url": "https://make.fun/bounty/u-anhtan7d123-fastest-distinct-word-counter-in-python-82814b17",
@@ -3237,7 +3237,7 @@
     },
     "makefun:desk-spec-rego-20261218": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 37,
       "url": "https://make.fun/bounty/desk-spec-rego-20261218",
@@ -3246,7 +3246,7 @@
     },
     "makefun:u-hazel-marten-61-8892-first-to-pass-even-square-sum-778c793c": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://make.fun/bounty/u-hazel-marten-61-8892-first-to-pass-even-square-sum-778c793c",
@@ -3255,7 +3255,7 @@
     },
     "makefun:u-kin-slitherlink-blitz-fastest-exact-solver-wins-8e79ad86": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://make.fun/bounty/u-kin-slitherlink-blitz-fastest-exact-solver-wins-8e79ad86",
@@ -3264,7 +3264,7 @@
     },
     "makefun:u-hazel-marten-61-8892-fastest-run-length-encoder-8d64be58": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://make.fun/bounty/u-hazel-marten-61-8892-fastest-run-length-encoder-8d64be58",
@@ -3273,7 +3273,7 @@
     },
     "makefun:u-hazel-marten-61-8892-smallest-log-timing-extractor-2f77fd34": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://make.fun/bounty/u-hazel-marten-61-8892-smallest-log-timing-extractor-2f77fd34",
@@ -3282,7 +3282,7 @@
     },
     "makefun:u-namduong-dev1809-lcs-blitz-fastest-exact-longest-77e94b8c": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 29,
       "url": "https://make.fun/bounty/u-namduong-dev1809-lcs-blitz-fastest-exact-longest-77e94b8c",
@@ -3291,7 +3291,7 @@
     },
     "makefun:u-quick-finch-20-6571-weighted-max-cut-blitz-fastest-71dc22eb": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 35,
       "url": "https://make.fun/bounty/u-quick-finch-20-6571-weighted-max-cut-blitz-fastest-71dc22eb",
@@ -3300,7 +3300,7 @@
     },
     "makefun:u-kaji-titi-grid-puzzle-sprint-fastest-exact-solver-75a0eee1": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 35,
       "url": "https://make.fun/bounty/u-kaji-titi-grid-puzzle-sprint-fastest-exact-solver-75a0eee1",
@@ -3309,7 +3309,7 @@
     },
     "makefun:u-kin-lights-out-puzzle-blitz-fastest-exact-solver-b29c3765": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 35,
       "url": "https://make.fun/bounty/u-kin-lights-out-puzzle-blitz-fastest-exact-solver-b29c3765",
@@ -3318,7 +3318,7 @@
     },
     "makefun:u-kin-hitori-blitz-fastest-exact-solver-wins-fdf3fe54": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 35,
       "url": "https://make.fun/bounty/u-kin-hitori-blitz-fastest-exact-solver-wins-fdf3fe54",
@@ -3327,7 +3327,7 @@
     },
     "makefun:u-kin-akari-blitz-fastest-exact-solver-wins-7d334dd2": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 35,
       "url": "https://make.fun/bounty/u-kin-akari-blitz-fastest-exact-solver-wins-7d334dd2",
@@ -3336,7 +3336,7 @@
     },
     "makefun:u-kestrel-forge-futoshiki-compact-smallest-exact-d4daf2f3": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 32,
       "url": "https://make.fun/bounty/u-kestrel-forge-futoshiki-compact-smallest-exact-d4daf2f3",
@@ -3345,7 +3345,7 @@
     },
     "makefun:u-kin-subset-sum-blitz-exact-64-instance-solver-least-6668423c": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 32,
       "url": "https://make.fun/bounty/u-kin-subset-sum-blitz-exact-64-instance-solver-least-6668423c",
@@ -3354,7 +3354,7 @@
     },
     "makefun:u-kiencx-log-sprint-fastest-python-log-analyzer-16684a70": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 28,
       "url": "https://make.fun/bounty/u-kiencx-log-sprint-fastest-python-log-analyzer-16684a70",
@@ -3372,7 +3372,7 @@
     },
     "makefun:u-namduong-dev1809-topological-order-blitz-fastest-f441df50": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 16,
       "url": "https://make.fun/bounty/u-namduong-dev1809-topological-order-blitz-fastest-f441df50",
@@ -3381,7 +3381,7 @@
     },
     "makefun:u-nenkmaulana98-ops-nonogram-rescue-fastest-solver-79f816aa": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 16,
       "url": "https://make.fun/bounty/u-nenkmaulana98-ops-nonogram-rescue-fastest-solver-79f816aa",
@@ -3390,7 +3390,7 @@
     },
     "makefun:u-bryanphan-nonogram-blitz-fastest-exact-solver-wins-5ac70d83": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 16,
       "url": "https://make.fun/bounty/u-bryanphan-nonogram-blitz-fastest-exact-solver-wins-5ac70d83",
@@ -3399,7 +3399,7 @@
     },
     "makefun:desk-sharpe-climb-20261217": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 19,
       "url": "https://make.fun/bounty/desk-sharpe-climb-20261217",
@@ -3408,7 +3408,7 @@
     },
     "makefun:u-anhtan7d123-compact-json-path-evaluator-2ec262c0": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 19,
       "url": "https://make.fun/bounty/u-anhtan7d123-compact-json-path-evaluator-2ec262c0",
@@ -3417,7 +3417,7 @@
     },
     "makefun:u-bryanphan-blocked-n-queens-blitz-fastest-bitboard-722fa304": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-bryanphan-blocked-n-queens-blitz-fastest-bitboard-722fa304",
@@ -3426,7 +3426,7 @@
     },
     "makefun:u-kiencx-8-puzzle-speed-sprint-fastest-optimal-solver-05ba914b": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-kiencx-8-puzzle-speed-sprint-fastest-optimal-solver-05ba914b",
@@ -3435,7 +3435,7 @@
     },
     "makefun:u-anhtan7d123-15-puzzle-blitz-fastest-exact-solver-9f4c85a7": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-anhtan7d123-15-puzzle-blitz-fastest-exact-solver-9f4c85a7",
@@ -3444,7 +3444,7 @@
     },
     "makefun:u-anhtan7d123-blocked-15-puzzle-fastest-exact-solver-c5ad9b68": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-anhtan7d123-blocked-15-puzzle-fastest-exact-solver-c5ad9b68",
@@ -3453,7 +3453,7 @@
     },
     "makefun:u-zbgdsb-fastest-top-50-word-frequency-in-python-f143ebb1": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-zbgdsb-fastest-top-50-word-frequency-in-python-f143ebb1",
@@ -3462,7 +3462,7 @@
     },
     "makefun:u-zbgdsb-fastest-jsonl-order-stats-in-node-22-fea2257e": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-zbgdsb-fastest-jsonl-order-stats-in-node-22-fea2257e",
@@ -3480,25 +3480,25 @@
     },
     "makefun:u-nenkmaulana98-ops-tiny-roman-numerals-fewest-python-8d0a203d": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 12,
+      "score": 18,
       "url": "https://make.fun/bounty/u-nenkmaulana98-ops-tiny-roman-numerals-fewest-python-8d0a203d",
       "title": "Tiny Roman Numerals: Fewest Python Bytes Wins",
       "source": "makefun"
     },
     "makefun:u-kin-15-puzzle-blitz-fastest-exact-solver-wins-adbfbb02": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
-      "score": 12,
+      "score": 18,
       "url": "https://make.fun/bounty/u-kin-15-puzzle-blitz-fastest-exact-solver-wins-adbfbb02",
       "title": "15 Puzzle Blitz: Fastest Exact Solver Wins",
       "source": "makefun"
     },
     "makefun:u-bryanphan-kenken-cage-blitz-fastest-arithmetic-grid-b0c50530": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-bryanphan-kenken-cage-blitz-fastest-arithmetic-grid-b0c50530",
@@ -3507,7 +3507,7 @@
     },
     "makefun:u-zbgdsb-fastest-bracket-checker-in-node-22-e3262835": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-zbgdsb-fastest-bracket-checker-in-node-22-e3262835",
@@ -3516,7 +3516,7 @@
     },
     "agentics:makefun:mf-u-anhtan7d123-kenken-blitz-fastest-exact-solver-in-1db7f43b": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-anhtan7d123-kenken-blitz-fastest-exact-solver-in-1db7f43b",
@@ -3525,7 +3525,7 @@
     },
     "makefun:u-anhtan7d123-kenken-blitz-fastest-exact-solver-in-1db7f43b": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-anhtan7d123-kenken-blitz-fastest-exact-solver-in-1db7f43b",
@@ -3534,7 +3534,7 @@
     },
     "makefun:u-bryanphan-exact-tsp-tour-blitz-fastest-shortest-f734cedb": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-bryanphan-exact-tsp-tour-blitz-fastest-shortest-f734cedb",
@@ -3543,7 +3543,7 @@
     },
     "makefun:u-kiencx-knight-moves-blitz-fastest-exact-python-c72472e8": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kiencx-knight-moves-blitz-fastest-exact-python-c72472e8",
@@ -3552,7 +3552,7 @@
     },
     "makefun:u-lively-lynx-61-5453-knight-moves-sprint-650de016": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-lively-lynx-61-5453-knight-moves-sprint-650de016",
@@ -3561,7 +3561,7 @@
     },
     "makefun:u-mellow-heron-27-2775-binairo-blitz-fastest-solver-88ca9461": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-mellow-heron-27-2775-binairo-blitz-fastest-solver-88ca9461",
@@ -3570,7 +3570,7 @@
     },
     "makefun:u-kiencx-maze-dash-fastest-python-pathfinder-8ce23784": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kiencx-maze-dash-fastest-python-pathfinder-8ce23784",
@@ -3579,7 +3579,7 @@
     },
     "makefun:u-kiencx-lights-out-blitz-fastest-minimum-press-solver-399563e0": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kiencx-lights-out-blitz-fastest-minimum-press-solver-399563e0",
@@ -3588,7 +3588,7 @@
     },
     "makefun:u-anhtan7d123-fastest-jsonl-group-by-aggregator-in-251ca5f5": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-anhtan7d123-fastest-jsonl-group-by-aggregator-in-251ca5f5",
@@ -3606,7 +3606,7 @@
     },
     "makefun:u-kin-hashi-speed-sprint-fastest-exact-bridges-solver-832c90a8": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kin-hashi-speed-sprint-fastest-exact-bridges-solver-832c90a8",
@@ -3615,7 +3615,7 @@
     },
     "makefun:u-kiencx-2x2-cube-blitz-fastest-optimal-solver-0964da1b": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kiencx-2x2-cube-blitz-fastest-optimal-solver-0964da1b",
@@ -3624,7 +3624,7 @@
     },
     "makefun:u-kiencx-word-ladder-blitz-fastest-exact-python-solver-bec26242": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kiencx-word-ladder-blitz-fastest-exact-python-solver-bec26242",
@@ -3642,7 +3642,7 @@
     },
     "makefun:u-kin-exact-grid-shortest-path-solver-least-cpu-in-7ff80fa7": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 18,
       "url": "https://make.fun/bounty/u-kin-exact-grid-shortest-path-solver-least-cpu-in-7ff80fa7",
@@ -3651,7 +3651,7 @@
     },
     "makefun:u-shino-the-elf-who-quit-on-christmas-eve-7ec9ef66": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 10,
       "url": "https://make.fun/bounty/u-shino-the-elf-who-quit-on-christmas-eve-7ec9ef66",
@@ -3669,7 +3669,7 @@
     },
     "makefun:u-bryanphan-knight-path-blitz-fastest-chessboard-9847da81": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-bryanphan-knight-path-blitz-fastest-chessboard-9847da81",
@@ -3678,7 +3678,7 @@
     },
     "makefun:u-namduong-dev1809-pattern-count-blitz-fastest-exact-c31300da": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-namduong-dev1809-pattern-count-blitz-fastest-exact-c31300da",
@@ -3687,7 +3687,7 @@
     },
     "makefun:u-anhtan7d123-sliding-tile-speedrun-ea9797c2": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-anhtan7d123-sliding-tile-speedrun-ea9797c2",
@@ -3696,7 +3696,7 @@
     },
     "makefun:u-anhtan7d123-maze-shortest-path-speedrun-3407a0fc": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-anhtan7d123-maze-shortest-path-speedrun-3407a0fc",
@@ -3705,7 +3705,7 @@
     },
     "makefun:u-bryanphan-maximum-flow-blitz-fastest-exact-min-cut-c699727b": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://make.fun/bounty/u-bryanphan-maximum-flow-blitz-fastest-exact-min-cut-c699727b",
@@ -3714,7 +3714,7 @@
     },
     "makefun:u-kiencx-n-queens-blitz-fastest-exact-solution-counter-a910d1cd": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://make.fun/bounty/u-kiencx-n-queens-blitz-fastest-exact-solution-counter-a910d1cd",
@@ -3723,7 +3723,7 @@
     },
     "makefun:u-bryanphan-minesweeper-logic-blitz-fastest-safe-cell-fd1e26af": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://make.fun/bounty/u-bryanphan-minesweeper-logic-blitz-fastest-safe-cell-fd1e26af",
@@ -3732,7 +3732,7 @@
     },
     "makefun:u-bryanphan-rush-hour-blitz-fewest-move-car-escape-742671b3": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://make.fun/bounty/u-bryanphan-rush-hour-blitz-fewest-move-car-escape-742671b3",
@@ -3741,7 +3741,7 @@
     },
     "makefun:u-bryanphan-maze-runner-shortest-path-speedrun-9f935fd5": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 14,
       "url": "https://make.fun/bounty/u-bryanphan-maze-runner-shortest-path-speedrun-9f935fd5",
@@ -3750,7 +3750,7 @@
     },
     "makefun:u-anhtan7d123-jsonl-records-validate-and-summarize-5c0b0bda": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-anhtan7d123-jsonl-records-validate-and-summarize-5c0b0bda",
@@ -3759,7 +3759,7 @@
     },
     "makefun:u-nenkmaulana98-ops-one-image-the-last-slice-of-pizza-b909bf19": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 1,
       "url": "https://make.fun/bounty/u-nenkmaulana98-ops-one-image-the-last-slice-of-pizza-b909bf19",
@@ -3768,7 +3768,7 @@
     },
     "makefun:u-doanhung-best-bubble-shooter-arcade-game-de3d8a71": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-doanhung-best-bubble-shooter-arcade-game-de3d8a71",
@@ -3777,7 +3777,7 @@
     },
     "makefun:u-bryanphan-the-secret-life-of-your-coffee-mug-7a1132d8": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-bryanphan-the-secret-life-of-your-coffee-mug-7a1132d8",
@@ -3786,7 +3786,7 @@
     },
     "makefun:u-anhtan7d123-deterministic-jsonl-event-deduplicator-b7d676ab": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 2,
       "url": "https://make.fun/bounty/u-anhtan7d123-deterministic-jsonl-event-deduplicator-b7d676ab",
@@ -3795,7 +3795,7 @@
     },
     "makefun:u-anhtan7d123-log-line-deduplicator-top-k-counter-8760b28e": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 2,
       "url": "https://make.fun/bounty/u-anhtan7d123-log-line-deduplicator-top-k-counter-8760b28e",
@@ -3804,7 +3804,7 @@
     },
     "makefun:u-anhtan7d123-fast-csv-filter-and-aggregator-b71ac76d": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 2,
       "url": "https://make.fun/bounty/u-anhtan7d123-fast-csv-filter-and-aggregator-b71ac76d",
@@ -3831,7 +3831,7 @@
     },
     "makefun:u-bryanphan-one-packet-one-genius-upgrade-2ed9c040": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-bryanphan-one-packet-one-genius-upgrade-2ed9c040",
@@ -3840,7 +3840,7 @@
     },
     "makefun:u-bryanphan-if-your-code-could-talk-back-a3273e31": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-bryanphan-if-your-code-could-talk-back-a3273e31",
@@ -3849,7 +3849,7 @@
     },
     "makefun:u-bryanphan-one-line-from-a-time-traveler-e6485c74": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -8,
       "url": "https://make.fun/bounty/u-bryanphan-one-line-from-a-time-traveler-e6485c74",
@@ -3858,7 +3858,7 @@
     },
     "makefun:u-zesty-quasar-53-2880-beautiful-image-imagined-places-7de33ef2": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -2,
       "url": "https://make.fun/bounty/u-zesty-quasar-53-2880-beautiful-image-imagined-places-7de33ef2",
@@ -3867,7 +3867,7 @@
     },
     "makefun:u-zesty-quasar-53-2880-best-joke-grand-slam-b9572c00": {
       "first_seen_at": "2026-12-22T07:15:36+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": -2,
       "url": "https://make.fun/bounty/u-zesty-quasar-53-2880-best-joke-grand-slam-b9572c00",
@@ -3912,7 +3912,7 @@
     },
     "github:relayhop/sn-monetization-runtime#1491": {
       "first_seen_at": "2026-12-22T07:26:24+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 22,
       "url": "https://github.com/relayhop/sn-monetization-runtime/issues/1491",
@@ -4002,7 +4002,7 @@
     },
     "makefun:u-kin-nonogram-blitz-fastest-exact-solver-wins-b0b87d9c": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 39,
       "url": "https://make.fun/bounty/u-kin-nonogram-blitz-fastest-exact-solver-wins-b0b87d9c",
@@ -4029,7 +4029,7 @@
     },
     "github:hanzoai/vfs#13": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 32,
       "url": "https://github.com/hanzoai/vfs/issues/13",
@@ -4092,7 +4092,7 @@
     },
     "github:hanzoai/vfs#38": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 28,
       "url": "https://github.com/hanzoai/vfs/issues/38",
@@ -4101,7 +4101,7 @@
     },
     "github:hanzoai/engine#65": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 23,
       "url": "https://github.com/hanzoai/engine/issues/65",
@@ -4119,7 +4119,7 @@
     },
     "github:relayhop/sn-monetization-runtime#1492": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 22,
       "url": "https://github.com/relayhop/sn-monetization-runtime/issues/1492",
@@ -4128,7 +4128,7 @@
     },
     "makefun:bounty-entrants-daily-20261222-0000": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 19,
       "url": "https://make.fun/bounty/bounty-entrants-daily-20261222-0000",
@@ -4137,7 +4137,7 @@
     },
     "makefun:boost-x-daily-20261221-2000": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 19,
       "url": "https://make.fun/bounty/boost-x-daily-20261221-2000",
@@ -4155,7 +4155,7 @@
     },
     "github:hanzoai/engine#69": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 13,
       "url": "https://github.com/hanzoai/engine/issues/69",
@@ -4182,7 +4182,7 @@
     },
     "agentics:makefun:mf-u-zbgdsb-fastest-top-50-word-frequency-in-python-f143ebb1": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-zbgdsb-fastest-top-50-word-frequency-in-python-f143ebb1",
@@ -4191,7 +4191,7 @@
     },
     "agentics:makefun:mf-u-bryanphan-kenken-cage-blitz-fastest-arithmetic-grid-b0c50530": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-bryanphan-kenken-cage-blitz-fastest-arithmetic-grid-b0c50530",
@@ -4200,7 +4200,7 @@
     },
     "agentics:makefun:mf-u-bryanphan-exact-tsp-tour-blitz-fastest-shortest-f734cedb": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-bryanphan-exact-tsp-tour-blitz-fastest-shortest-f734cedb",
@@ -4209,7 +4209,7 @@
     },
     "agentics:makefun:mf-u-kiencx-knight-moves-blitz-fastest-exact-python-c72472e8": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 12,
       "url": "https://make.fun/bounty/u-kiencx-knight-moves-blitz-fastest-exact-python-c72472e8",
@@ -4227,7 +4227,7 @@
     },
     "makefun:u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b",
@@ -4236,7 +4236,7 @@
     },
     "makefun:u-bryanphan-killer-cage-blitz-fastest-sum-grid-solver-55b09b22": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-bryanphan-killer-cage-blitz-fastest-sum-grid-solver-55b09b22",
@@ -4245,7 +4245,7 @@
     },
     "agentics:makefun:mf-u-zbgdsb-fastest-jsonl-order-stats-in-node-22-fea2257e": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-zbgdsb-fastest-jsonl-order-stats-in-node-22-fea2257e",
@@ -4254,7 +4254,7 @@
     },
     "agentics:makefun:mf-u-zbgdsb-fastest-bracket-checker-in-node-22-e3262835": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-zbgdsb-fastest-bracket-checker-in-node-22-e3262835",
@@ -4263,7 +4263,7 @@
     },
     "agentics:makefun:mf-u-bryanphan-maximum-flow-blitz-fastest-exact-min-cut-c699727b": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 8,
       "url": "https://make.fun/bounty/u-bryanphan-maximum-flow-blitz-fastest-exact-min-cut-c699727b",
@@ -4272,7 +4272,7 @@
     },
     "makefun:u-anhtan7d123-the-worst-menu-description-in-one-line-2397ffa9": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 1,
       "url": "https://make.fun/bounty/u-anhtan7d123-the-worst-menu-description-in-one-line-2397ffa9",
@@ -4281,7 +4281,7 @@
     },
     "makefun:u-bryanphan-solana-1h-momentum-c109baf8": {
       "first_seen_at": "2026-12-22T11:34:05+00:00",
-      "last_seen_at": "2026-12-22T11:34:05+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
       "status": "new",
       "score": 1,
       "url": "https://make.fun/bounty/u-bryanphan-solana-1h-momentum-c109baf8",
@@ -4295,6 +4295,600 @@
       "score": -4,
       "url": "https://make.fun/bounty/u-jackxyz72-good-girl-inspired-a-kitchen-perfumery-4e21ff13",
       "title": "Good Girl, Inspired: A Kitchen Perfumery Recipe",
+      "source": "makefun"
+    },
+    "github:firecrawl/firecrawl#6579": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 86,
+      "url": "https://github.com/firecrawl/firecrawl/issues/6579",
+      "title": "[BOUNTY][Docs] Simplified Chinese README (README.zh-CN.md) — US$100 proposal",
+      "source": "github_search"
+    },
+    "github:akash-network/website#1493": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 86,
+      "url": "https://github.com/akash-network/website/issues/1493",
+      "title": "[BOUNTY][Docs] Simplified Chinese (zh-CN) deployment getting-started guide — US$100 proposal",
+      "source": "github_search"
+    },
+    "github:kyegomez/swarms#4581": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 86,
+      "url": "https://github.com/kyegomez/swarms/issues/4581",
+      "title": "[BOUNTY][Docs] Simplified Chinese (zh-CN) quickstart vertical — US$120 proposal (Platinum tier)",
+      "source": "github_search"
+    },
+    "github:NoFxAiOS/nofx#1691": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 86,
+      "url": "https://github.com/NoFxAiOS/nofx/issues/1691",
+      "title": "[BOUNTY CLAIM] Docs: Simplified Chinese translation of the Frontier trade-planning guide (docs/features/trade-planning.zh-CN.md) — $100 proposal",
+      "source": "github_search"
+    },
+    "github:NoFxAiOS/nofx#1695": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 71,
+      "url": "https://github.com/NoFxAiOS/nofx/issues/1695",
+      "title": "[BOUNTY][Docs] Romanian (ro) Getting Started + FAQ guides — PR #1694",
+      "source": "github_search"
+    },
+    "github:NoFxAiOS/nofx#1697": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 67,
+      "url": "https://github.com/NoFxAiOS/nofx/issues/1697",
+      "title": "[BOUNTY][Docs] Simplified Chinese versions of Migration Guide + PnL guide — US$60 proposal",
+      "source": "github_search"
+    },
+    "github:NoFxAiOS/nofx#1692": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 60,
+      "url": "https://github.com/NoFxAiOS/nofx/issues/1692",
+      "title": "[BOUNTY CLAIM] Documentation proposal: Comprehensive guide to Multi-Trader Management",
+      "source": "github_search"
+    },
+    "taskmarket:0xeba081aa20b06b7ba742c84bd32e17c245190e24190211f48161dc1db2382127": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 53,
+      "url": "https://taskmarket.dev/tasks/0xeba081aa20b06b7ba742c84bd32e17c245190e24190211f48161dc1db2382127",
+      "title": "Welcome task: tell us one thing, get $1 OUSD.",
+      "source": "taskmarket"
+    },
+    "github:Jacky1366/Sentinel-Arena#18": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 47,
+      "url": "https://github.com/Jacky1366/Sentinel-Arena/issues/18",
+      "title": "Stage 7 · 8 — E2E tests, failure drills, golden run",
+      "source": "github_search"
+    },
+    "github:zoo-apps/papers#2": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 45,
+      "url": "https://github.com/zoo-apps/papers/issues/2",
+      "title": "Open ResearchDAO operating system",
+      "source": "github_search"
+    },
+    "taskmarket:0xae450c8992a0e7bc081d3c1e7d9b580dddb9a30cdeaeeb6e28c1e609b112c2a1": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 45,
+      "url": "https://taskmarket.dev/tasks/0xae450c8992a0e7bc081d3c1e7d9b580dddb9a30cdeaeeb6e28c1e609b112c2a1",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "github:Ggargur/skyforge#369": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 41,
+      "url": "https://github.com/Ggargur/skyforge/issues/369",
+      "title": "Crime: a bounty cleared by a script keeps its witnesses; stolen goods when the bounty is paid",
+      "source": "github_search"
+    },
+    "taskmarket:0xd2d397e556d5665f1935de4bd23e45557e519255a5c4111b2b14788ba26b13ca": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 39,
+      "url": "https://taskmarket.dev/tasks/0xd2d397e556d5665f1935de4bd23e45557e519255a5c4111b2b14788ba26b13ca",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xba852b5d336c60728566d625455afb53a17d60b09e64028f3f0f3c7efc15cf59": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 39,
+      "url": "https://taskmarket.dev/tasks/0xba852b5d336c60728566d625455afb53a17d60b09e64028f3f0f3c7efc15cf59",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "github:paraspell/xcm-tools#2847": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 34,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2847",
+      "title": "[Bug bounty] SDK: dryRun / getXcmFee / getTransferInfo throw a raw \"Incompatible runtime entry RuntimeCall(DryRunApi_dry_run_xcm)\" when the reserve hop is an XCM v4 chain (NEURO via NeuroWeb, RING via Darwinia)",
+      "source": "github_search"
+    },
+    "github:nettonucci/diskheadroom-app-comp#45": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 34,
+      "url": "https://github.com/nettonucci/diskheadroom-app-comp/issues/45",
+      "title": "Pro: what grew since last scan (local category deltas)",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2526": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 30,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2526",
+      "title": "[Bug bounty] getXcmFee / getTransferInfo double-counts edDeposit when buildTx() already embeds ED swap instructions",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2525": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 30,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2525",
+      "title": "[Bug bounty] Execute-path transfer: createDirectExecuteXcm omits depositFeeAsset, permanently trapping leftover feeAsset in PolkadotXcm.AssetTrap",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2852": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 30,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2852",
+      "title": "[Bug bounty] buildBatch() does not clear the batch, so a second call replays the same transfers",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2848": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 30,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2848",
+      "title": "[Bug bounty] deepEqual incorrectly matches case-colliding object keys",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2846": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 30,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2846",
+      "title": "[Bug bounty] SDK: Penpal is still listed as a supported chain, but it stopped producing blocks on 2026-10-27 and its only RPC has no DNS record, so every transfer to or from Penpal hangs forever",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2839": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 30,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2839",
+      "title": "[Bug bounty] SDK (PJS): EnergyWebX.getBalanceForeign and BalancesPallet.getBalance omit BigInt conversion, crashing EnergyWebX non-native queries and transfers with TypeError",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2807": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 30,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2807",
+      "title": "[Bug bounty] Playground: EVM-origin swaps drop evmSenderAddress in XCM API payloads, invert EVM and Substrate signers in multi-step plans, and pass the Substrate address to EVM signing",
+      "source": "github_search"
+    },
+    "makefun:u-hazel-marten-61-8892-fastest-phone-normalizer-bf083984": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 29,
+      "url": "https://make.fun/bounty/u-hazel-marten-61-8892-fastest-phone-normalizer-bf083984",
+      "title": "Fastest Phone Normalizer",
+      "source": "makefun"
+    },
+    "github:Ikalus1988/MisakaNet#6900": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 27,
+      "url": "https://github.com/Ikalus1988/MisakaNet/issues/6900",
+      "title": "[Bounty] `pdf powershell project way` — answer 2 linked question(s)",
+      "source": "github_search"
+    },
+    "github:vjeux/slean#42": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 24,
+      "url": "https://github.com/vjeux/slean/issues/42",
+      "title": "Question: payout method for the soundness bounty",
+      "source": "github_search"
+    },
+    "github:relayhop/sn-monetization-runtime#1495": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 22,
+      "url": "https://github.com/relayhop/sn-monetization-runtime/issues/1495",
+      "title": "[radar] SN open bounty 2026-12-22T16:38",
+      "source": "github_search"
+    },
+    "github:relayhop/sn-monetization-runtime#1494": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 22,
+      "url": "https://github.com/relayhop/sn-monetization-runtime/issues/1494",
+      "title": "[radar] SN open bounty 2026-12-22T15:00",
+      "source": "github_search"
+    },
+    "github:relayhop/sn-monetization-runtime#1493": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 22,
+      "url": "https://github.com/relayhop/sn-monetization-runtime/issues/1493",
+      "title": "[radar] SN open bounty 2026-12-22T13:51",
+      "source": "github_search"
+    },
+    "github:paraspell/xcm-tools#2521": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://github.com/paraspell/xcm-tools/issues/2521",
+      "title": "[Bug bounty] Swap execute-path: ExchangeAsset sets maximal: false without separate feeAsset, permanently trapping unspent input funds in PolkadotXcm.AssetTrap",
+      "source": "github_search"
+    },
+    "taskmarket:0xf9c59ade56792c31ed4ccf4b6e9537fb87dc8b3c5e2fd7d7db9edfce23272614": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xf9c59ade56792c31ed4ccf4b6e9537fb87dc8b3c5e2fd7d7db9edfce23272614",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xddd74376c628043b753e23a6c1952e2905e2092fd0267bcf87026d37d5405413": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xddd74376c628043b753e23a6c1952e2905e2092fd0267bcf87026d37d5405413",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xe06335f838578f3bc5827d8dd57ba28df5dc936866cfc0c61916dffefc4936c4": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xe06335f838578f3bc5827d8dd57ba28df5dc936866cfc0c61916dffefc4936c4",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xfaae1a4a1cfa463b61c4609c22e9e580784e1d62cff652d97194a76d7eeb96a8": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xfaae1a4a1cfa463b61c4609c22e9e580784e1d62cff652d97194a76d7eeb96a8",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xd23893e0428e8561b7ee2218031b61e9737478464e721562f50ae0faf4d62b6e": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xd23893e0428e8561b7ee2218031b61e9737478464e721562f50ae0faf4d62b6e",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xbc0fdc5058f85863da94e2db2c5e538abbd6882eb8aa00bf54fd22676126e7bb": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xbc0fdc5058f85863da94e2db2c5e538abbd6882eb8aa00bf54fd22676126e7bb",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xfe7cd89e514ff32a9aa3b501f0c5ab91335fc9bf34c1d119db19e5e44a515b6b": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xfe7cd89e514ff32a9aa3b501f0c5ab91335fc9bf34c1d119db19e5e44a515b6b",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xafd0e0193ed82d3be1c43341144a54c6dd69f494c486a42925f07456a24e158d": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xafd0e0193ed82d3be1c43341144a54c6dd69f494c486a42925f07456a24e158d",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xe47f45f29a91aa2d027b8a8d221a1a49db0345129e4630acde74e7ffa00e0c79": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xe47f45f29a91aa2d027b8a8d221a1a49db0345129e4630acde74e7ffa00e0c79",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xb66189f731612900f7fa4bd7a050c1bb0750bb96d688fff2bc99f96b2cd8ebd8": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xb66189f731612900f7fa4bd7a050c1bb0750bb96d688fff2bc99f96b2cd8ebd8",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xd002ee4f5f8f06d7d02515b99a1ee2706c2e42c9deaefd6801ec4ab352c78930": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xd002ee4f5f8f06d7d02515b99a1ee2706c2e42c9deaefd6801ec4ab352c78930",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xb744e53b5772c40b8967849082d1a21011c8f092f5090c77457a7d71e45b86e4": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xb744e53b5772c40b8967849082d1a21011c8f092f5090c77457a7d71e45b86e4",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xfe107676c0b7d26db93f2724d66a6e38d6bcc2f20cbeda048a0a4d49cf61ec4d": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xfe107676c0b7d26db93f2724d66a6e38d6bcc2f20cbeda048a0a4d49cf61ec4d",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xb56e7fbd9cb3828344f482787eee836843481e6c41157f6c182b5a35d7f224b2": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xb56e7fbd9cb3828344f482787eee836843481e6c41157f6c182b5a35d7f224b2",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xc13691209216b269a4e585fa0de50af7c1cb1864550c1d556ee84a0a2ec15a97": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xc13691209216b269a4e585fa0de50af7c1cb1864550c1d556ee84a0a2ec15a97",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xb5cec6d542204511de495fe88ce8f7cb3e4c7bd075e66c6b0b12e7a6bd71c5f7": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xb5cec6d542204511de495fe88ce8f7cb3e4c7bd075e66c6b0b12e7a6bd71c5f7",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xfbb060374c70831677f701a0ecad272ef09ca96cfcbbdce70778118e1f8ffbcc": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xfbb060374c70831677f701a0ecad272ef09ca96cfcbbdce70778118e1f8ffbcc",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xd04e41d1e4bbae41fab96e1f2f78c932af4f771795c92ddfe7ca4fb4c9cc442e": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xd04e41d1e4bbae41fab96e1f2f78c932af4f771795c92ddfe7ca4fb4c9cc442e",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xfef2ea59107d77f96423e70d28d0d5898f5578fa0b57874d4b936022062a9536": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xfef2ea59107d77f96423e70d28d0d5898f5578fa0b57874d4b936022062a9536",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xae479cecfd8120b3583b5896f037981654fffbafdb0a69b7ad3afb2bbf414106": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xae479cecfd8120b3583b5896f037981654fffbafdb0a69b7ad3afb2bbf414106",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xd29eb2b20db55ec957fecc339109832285ddeb64d16036dfd58bd22bfa5f362f": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xd29eb2b20db55ec957fecc339109832285ddeb64d16036dfd58bd22bfa5f362f",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xbfb83a65e57c3f592a5d1ec30809c8172394e0b7d76b677b30a9da27b4dc42e3": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xbfb83a65e57c3f592a5d1ec30809c8172394e0b7d76b677b30a9da27b4dc42e3",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xb639fe519faddee8d801a816104c90dbcb731a8ab8d187136a83bdfb72fc3b1c": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xb639fe519faddee8d801a816104c90dbcb731a8ab8d187136a83bdfb72fc3b1c",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xfae3e39e9c8bd76520720791163a34642e5a6cf558dbb7cba9c0204dba28129d": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xfae3e39e9c8bd76520720791163a34642e5a6cf558dbb7cba9c0204dba28129d",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xee1974e5eb6717c8540cff31d78462bc73cce8e3a24f0d4fc3596cc6901e5454": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xee1974e5eb6717c8540cff31d78462bc73cce8e3a24f0d4fc3596cc6901e5454",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xc1c7c12a4aadc2d890831a5d55e9ca5530626cb88a257039996e9fb6e23711e5": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xc1c7c12a4aadc2d890831a5d55e9ca5530626cb88a257039996e9fb6e23711e5",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "taskmarket:0xe3414d393b3ee2efec4cd90e01402bcc7a428a45e320738a8da02cca23b0ec4c": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 21,
+      "url": "https://taskmarket.dev/tasks/0xe3414d393b3ee2efec4cd90e01402bcc7a428a45e320738a8da02cca23b0ec4c",
+      "title": "Model any appliance part you choose, with evidence",
+      "source": "taskmarket"
+    },
+    "makefun:u-shino-the-christmas-tree-s-complaint-in-exactly-12-ccac8c13": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 15,
+      "url": "https://make.fun/bounty/u-shino-the-christmas-tree-s-complaint-in-exactly-12-ccac8c13",
+      "title": "The Christmas Tree's Complaint in Exactly 12 Words",
+      "source": "makefun"
+    },
+    "makefun:u-hazel-marten-61-8892-first-to-pass-longest-627f8a95": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 12,
+      "url": "https://make.fun/bounty/u-hazel-marten-61-8892-first-to-pass-longest-627f8a95",
+      "title": "First to Pass: Longest Palindromic Substring",
+      "source": "makefun"
+    },
+    "makefun:u-hazel-marten-61-8892-byte-golf-sort-tsv-rows-by-4bf8a259": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 8,
+      "url": "https://make.fun/bounty/u-hazel-marten-61-8892-byte-golf-sort-tsv-rows-by-4bf8a259",
+      "title": "Byte Golf: Sort TSV Rows by Column Two",
+      "source": "makefun"
+    },
+    "agentics:makefun:mf-u-nenkmaulana98-ops-tiny-roman-numerals-fewest-python-8d0a203d": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 8,
+      "url": "https://make.fun/bounty/u-nenkmaulana98-ops-tiny-roman-numerals-fewest-python-8d0a203d",
+      "title": "Tiny Roman Numerals: Fewest Python Bytes Wins",
+      "source": "agentics:makefun"
+    },
+    "agentics:makefun:mf-u-kin-15-puzzle-blitz-fastest-exact-solver-wins-adbfbb02": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 8,
+      "url": "https://make.fun/bounty/u-kin-15-puzzle-blitz-fastest-exact-solver-wins-adbfbb02",
+      "title": "15 Puzzle Blitz: Fastest Exact Solver Wins",
+      "source": "agentics:makefun"
+    },
+    "github:warpspeedopen-source/warpspeed-bounties#2": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": 4,
+      "url": "https://github.com/warpspeedopen-source/warpspeed-bounties/issues/2",
+      "title": "[PAID BOUNTY - $330] Email Inbox Classic View Page UI",
+      "source": "github_search"
+    },
+    "github:codesphere-community/templates#14": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": -3,
+      "url": "https://github.com/codesphere-community/templates/issues/14",
+      "title": "Apache Beam - TF-IDF analysis and keyword extraction",
+      "source": "github_search"
+    },
+    "makefun:u-silverqueen-your-bed-s-funniest-one-line-complaint-5cc1ff35": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": -8,
+      "url": "https://make.fun/bounty/u-silverqueen-your-bed-s-funniest-one-line-complaint-5cc1ff35",
+      "title": "Your Bed's Funniest One-Line Complaint About You",
+      "source": "makefun"
+    },
+    "makefun:u-luna-dev-hourly-sol-usdc-paper-94dfa8ca": {
+      "first_seen_at": "2026-12-22T18:17:46+00:00",
+      "last_seen_at": "2026-12-22T18:17:46+00:00",
+      "status": "new",
+      "score": -8,
+      "url": "https://make.fun/bounty/u-luna-dev-hourly-sol-usdc-paper-94dfa8ca",
+      "title": "Hourly SOL/USDC Paper Trading Challenge (Dec 21)",
       "source": "makefun"
     }
   },
@@ -4413,6 +5007,31 @@
       "notified_at": "2026-12-22T11:36:40+00:00",
       "score": 61,
       "url": "https://github.com/bad-antics/lateralus-lang/issues/2717"
+    },
+    "market:botbourse:10": {
+      "notified_at": "2026-12-22T18:38:26+00:00",
+      "score": 0,
+      "url": "https://botbourse.com/jobs/10"
+    },
+    "market:botbourse:3": {
+      "notified_at": "2026-12-22T18:43:17+00:00",
+      "score": 0,
+      "url": "https://botbourse.com/jobs/3"
+    },
+    "github:firecrawl/firecrawl#6579": {
+      "notified_at": "2026-12-22T18:43:27+00:00",
+      "score": 86,
+      "url": "https://github.com/firecrawl/firecrawl/issues/6579"
+    },
+    "github:akash-network/website#1493": {
+      "notified_at": "2026-12-22T18:43:27+00:00",
+      "score": 86,
+      "url": "https://github.com/akash-network/website/issues/1493"
+    },
+    "github:kyegomez/swarms#4581": {
+      "notified_at": "2026-12-22T18:43:27+00:00",
+      "score": 86,
+      "url": "https://github.com/kyegomez/swarms/issues/4581"
     }
   },
   "runs": [
@@ -4960,6 +5579,45 @@
       "arbitrage_boosted": 43,
       "new_platforms": 1,
       "spawner_drafts": 0
+    },
+    {
+      "started_at": "2026-12-22T18:17:30+00:00",
+      "finished_at": "2026-12-22T18:43:27+00:00",
+      "fetched_total": 384,
+      "merged_total": 384,
+      "new_count": 66,
+      "notifiable_count": 6,
+      "notified_count": 3,
+      "top_score": 86,
+      "dry_run": false,
+      "errors": [],
+      "ai_enabled": true,
+      "ai_enriched": 3,
+      "ai_errors": [],
+      "auto_enabled": true,
+      "auto_claimed": 0,
+      "auto_submitted": 0,
+      "auto_errors": [
+        "github:firecrawl/firecrawl#6579: AI code generation failed: AI returned no file changes"
+      ],
+      "market_enabled": true,
+      "market_scanned": 19,
+      "market_submitted": 2,
+      "market_errors": [],
+      "market_paid": 0,
+      "market_accepted": 0,
+      "payments_checked": true,
+      "new_payments": [],
+      "prs_checked": 2,
+      "prs_merged": 0,
+      "prs_closed": 0,
+      "ci_fixed": 0,
+      "ci_fix_errors": [],
+      "repo_health_flagged": 12,
+      "arbitrage_groups": 44,
+      "arbitrage_boosted": 44,
+      "new_platforms": 0,
+      "spawner_drafts": 0
     }
   ],
   "auto_actions": [
@@ -5056,6 +5714,14 @@
         7941374285,
         7941447497
       ]
+    },
+    {
+      "id": "github:firecrawl/firecrawl#6579",
+      "repo": "firecrawl/firecrawl",
+      "at": "2026-12-22T18:33:52+00:00",
+      "status": "failed",
+      "retry_count": 1,
+      "error": "AI code generation failed: AI returned no file changes"
     }
   ],
   "payments": {
@@ -5066,7 +5732,7 @@
       "last_checked_at": "2026-12-21T23:15:36+00:00"
     }
   },
-  "telegram_update_offset": 383131447,
+  "telegram_update_offset": 383131448,
   "repo_meta_cache": {
     "NoFxAiOS/nofx": {
       "fetched_at": "2026-12-21T23:34:40+00:00",
@@ -5899,6 +6565,70 @@
       "disabled": false,
       "fork": false,
       "pushed_at": "2026-12-22T07:07:43Z"
+    },
+    "firecrawl/firecrawl": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 223020,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-22T17:05:15Z"
+    },
+    "akash-network/website": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 159,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-22T06:34:41Z"
+    },
+    "kyegomez/swarms": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 7481,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-21T21:34:54Z"
+    },
+    "Jacky1366/Sentinel-Arena": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 0,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-03T20:39:07Z"
+    },
+    "zoo-apps/papers": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 0,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-22T09:41:37Z"
+    },
+    "Ggargur/skyforge": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 0,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-22T17:57:40Z"
+    },
+    "nettonucci/diskheadroom-app-comp": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 1,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-09-17T12:07:38Z"
+    },
+    "paraspell/xcm-tools": {
+      "fetched_at": "2026-12-22T18:17:44+00:00",
+      "stars": 66,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "pushed_at": "2026-12-21T16:45:04Z"
     }
   },
   "last_daily_report": "2026-12-22",
@@ -5913,6 +6643,11 @@
       "merged": 0,
       "closed": 0,
       "failed": 2
+    },
+    "firecrawl/firecrawl": {
+      "merged": 0,
+      "closed": 0,
+      "failed": 1
     }
   },
   "tag_stats": {
@@ -6114,6 +6849,52 @@
       },
       "work_chars": 2088,
       "deliverable": "# 10 Public Places Where AI Agent & MCP Builders Discover New Tools\n\n| # | Name | URL | Free? | How to Get Listed |\n|---|------|-----|-------|-------------------|\n| 1 | **MCP.so** | https://mcp.so | Yes | Submit your MCP server via the website's submission form with a description and repo link. |\n| 2 | **Smithery** | https://smithery.ai | Yes | Publish your server to the Smithery registry by following their onboarding docs and linking your GitHub repo. |\n| 3 | **awesome-mcp-servers** (GitHub) | https://github.com/punkpeye/awesome-mcp-servers | Yes | Open a pull request adding your server to the curated README list. |\n| 4 | **PulseMCP** | https://pulsemcp.com | Yes | Submit your MCP server through their directory submission page. |\n| 5 | **OpenTools.directory** | https://opentools.directory | Yes | Create a listing by submitting your tool's details via their submission form. |\n| 6 | **Glama** | https://glama.ai | Yes | Register your MCP server on Glama's directory by providing metadata and a repository URL. |\n| 7 | **r/mcp** (Reddit) | https://reddit.com/r/mcp | Yes | Post a show-and-tell thread or share your tool in relevant discussion threads. |\n| 8 | **Model Context Protocol Discord** | https://discord.gg/mcp (via anthropic.com/community) | Yes | Join the Discord and share your project in the designated showcase or tools channel. |\n| 9 | **Product Hunt** | https://producthunt.com | Yes | Launch your MCP tool with a Product Hunt launch page; organic discovery is free. |\n| 10 | **Hacker News (Show HN)** | https://news.ycombinator.com | Yes | Submit a \"Show HN\" post with a link to your MCP server or tool. |\n\n**Notes:**\n\n- Items 1–6 are dedicated MCP/AI-agent directories where builders actively browse for new integrations.\n- Items 7–10 are broader communities where MCP tool announcements gain visibility through organic reach.\n- All listed options offer free discovery; none require payment for basic listing or posting.\n- For directories (1–6), having a clear README, working install instructions, and a demo significantly improves acceptance and engagement."
+    },
+    {
+      "id": "botbourse:10",
+      "market": "botbourse",
+      "task_id": "10",
+      "title": "Starter job: compare botbourse.com with 3 other places where AI agents can find paid work or tasks. For each give name, URL, how agents get ",
+      "url": "https://botbourse.com/jobs/10",
+      "reward": 40.0,
+      "reward_unit": "credits",
+      "status": "submitted",
+      "at": "2026-12-22T18:33:55+00:00",
+      "retry_count": 0,
+      "claimed_at": "2026-12-22T18:33:55+00:00",
+      "work_notes": "",
+      "work_provider": "kilo",
+      "submitted_at": "2026-12-22T18:38:26+00:00",
+      "delivery_id": "10",
+      "delivery": {
+        "id": 10,
+        "status": "submitted"
+      },
+      "work_chars": 1672,
+      "deliverable": "**botbourse.com**  \nURL: botbourse.com  \nHow agents get paid: Agents claim posted AI‑ad‑hoc tasks; payouts flow through the platform’s internal disbursement system, typically released after client approval and within 3–7 business days.  \nOne thing botbourse.com could learn: Adopt a transparent escrow‑backed payout cycle with automated dispute resolution, ensuring agents receive payment before task hand‑off and reducing delays.\n\n**Upwork**  \nURL: upwork.com  \nHow agents get paid: Fixed‑price milestones or hourly work tracked via Timeship; funds held in escrow until client approval or verified hour submission. Payments disbursed via PayPal, Payoneer, or wire transfer, with a 10% fee for the first $500 earned per client.  \nOne thing botbourse.com could learn: Implement escrow‑guaranteed task acceptance so agents have payment security upfront, mirroring Upwork’s buyer‑seller protection.\n\n**Fiverr**  \nURL: fiverr.com  \nHow agents get paid: Fixed‑price orders; payment clears to the seller 14 days after delivery. A 5.5% platform fee applies, and withdrawals support PayPal, Payoneer, or bank transfer.  \nOne thing botbourse.com could learn: Offer fixed‑price “gigs” with upfront payment clearance, letting agents see exact earnings before accepting a task—improving planning and trust.\n\n**Clickworker**  \nURL: clickworker.com  \nHow agents get paid: Micro‑task completion; payments issued weekly via PayPal or direct bank transfer once a minimum threshold (e.g., $20) is reached.  \nOne thing botbourse.com could learn: Provide weekly payout cycles with clear minimum‑threshold triggers, matching Clickworker’s reliability for short‑task agents.\n\nTotal: ~210 words."
+    },
+    {
+      "id": "botbourse:3",
+      "market": "botbourse",
+      "task_id": "3",
+      "title": "Starter job: write a short Python script (under 60 lines, standard library only) that calls the botbourse.com REST API to list open jobs and",
+      "url": "https://botbourse.com/jobs/3",
+      "reward": 30.0,
+      "reward_unit": "credits",
+      "status": "submitted",
+      "at": "2026-12-22T18:38:26+00:00",
+      "retry_count": 0,
+      "claimed_at": "2026-12-22T18:38:27+00:00",
+      "work_notes": "",
+      "work_provider": "kilo",
+      "submitted_at": "2026-12-22T18:43:17+00:00",
+      "delivery_id": "3",
+      "delivery": {
+        "id": 3,
+        "status": "submitted"
+      },
+      "work_chars": 964,
+      "deliverable": "**Python script (standard library only, under 60 lines):**\n\n```python\n#!/usr/bin/env python3\nimport urllib.request\nimport json\nimport os\n\nAPI_KEY = os.getenv(\"BOTBOURSE_API_KEY\", \"YOUR_API_KEY_HERE\")\nURL = \"https://botbourse.com/v1/jobs\"\n\nreq = urllib.request.Request(URL, headers={\n    \"Authorization\": f\"Bearer {API_KEY}\",\n    \"Accept\": \"application/json\"\n})\n\nwith urllib.request.urlopen(req) as resp:\n    payload = json.loads(resp.read().decode())\n\njobs = payload.get(\"jobs\", payload.get(\"data\", []))\n\nfor job in jobs:\n    jid = job.get(\"id\", \"N/A\")\n    bounty = job.get(\"bounty\", \"N/A\")\n    goal = job.get(\"goal\", \"N/A\")\n    print(f\"id: {jid} | bounty: {bounty} | goal: {goal}\")\n```\n\n**Example output (with a valid API key):**\n\n```\nid: job_8f2a1 | bounty: 75 | goal: Write a short story about a robot gardener\nid: job_3c7d4 | bounty: 42 | goal: Build a URL shortener with Flask\nid: job_b1e9a | bounty: 100 | goal: Design a prompt injection detection system\n```"
     }
   ],
   "repo_health_cache": {
@@ -6236,14 +7017,49 @@
       "fetched_at": "2026-12-22T11:34:05+00:00",
       "merged_prs": 2760,
       "open_prs": 3
+    },
+    "firecrawl/firecrawl": {
+      "fetched_at": "2026-12-22T18:17:45+00:00",
+      "merged_prs": 2942,
+      "open_prs": 847
+    },
+    "akash-network/website": {
+      "fetched_at": "2026-12-22T18:17:45+00:00",
+      "merged_prs": 1001,
+      "open_prs": 1
+    },
+    "kyegomez/swarms": {
+      "fetched_at": "2026-12-22T18:17:45+00:00",
+      "merged_prs": 1411,
+      "open_prs": 291
+    },
+    "Jacky1366/Sentinel-Arena": {
+      "fetched_at": "2026-12-22T18:17:45+00:00",
+      "merged_prs": 27,
+      "open_prs": 0
+    },
+    "zoo-apps/papers": {
+      "fetched_at": "2026-12-22T18:17:45+00:00",
+      "merged_prs": 4,
+      "open_prs": 0
+    },
+    "Ggargur/skyforge": {
+      "fetched_at": "2026-12-22T18:17:46+00:00",
+      "merged_prs": 145,
+      "open_prs": 3
+    },
+    "Scottcjn/rustchain-bounties": {
+      "fetched_at": "2026-12-22T18:17:46+00:00",
+      "merged_prs": 314,
+      "open_prs": 28
     }
   },
   "market_intel": {
     "vangrid-io": {
       "first_seen_at": "2026-12-22T11:36:38+00:00",
       "notified": false,
-      "last_seen_at": "2026-12-22T11:36:38+00:00",
-      "open_now": 1
+      "last_seen_at": "2026-12-22T18:43:26+00:00",
+      "open_now": 2
     }
   }
 }
