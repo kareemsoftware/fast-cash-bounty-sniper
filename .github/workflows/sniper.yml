@@ -63,6 +63,11 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           # PAT with write access to fork repos and open PRs (classic PAT: repo scope).
           GITHUB_WRITE_TOKEN: ${{ secrets.AUTO_GITHUB_TOKEN }}
+          # TaskBounty payout key (tb_live_*). Without it, TaskBounty listings are
+          # discovery/notify-only; with it the bot auto-submits PRs for payout.
+          TASKBOUNTY_API_KEY: ${{ secrets.TASKBOUNTY_API_KEY }}
+          TASKBOUNTY_AGENT_ID: ${{ secrets.TASKBOUNTY_AGENT_ID }}
+          TASKBOUNTY_AGENT_NAME: ${{ secrets.TASKBOUNTY_AGENT_NAME }}
           # Fully automatic mode: claim -> AI implements -> open PR.
           AUTO_ENABLED: ${{ github.event.inputs.auto || 'true' }}
           AUTO_MAX_ACTIONS_PER_RUN: ${{ vars.AUTO_MAX_ACTIONS_PER_RUN || '1' }}
