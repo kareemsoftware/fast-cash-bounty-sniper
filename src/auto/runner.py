@@ -55,6 +55,10 @@ def _already_acted(state: StateStore, op_id: str, max_retries: int = 2) -> bool:
     if status == "claimed":
         # Claimed but no PR yet: allow retries until max_retries.
         return int(entry.get("retry_count", 0)) >= max_retries
+    if status == "failed":
+        # Failed attempts (AI/review/CI) are capped too, otherwise one hard
+        # opportunity burns the single action slot of every run forever.
+        return int(entry.get("retry_count", 0)) >= max_retries
     return False
 
 
@@ -657,6 +661,27 @@ def run_automation(
             result["errors"].append(msg)
             log.warning("Auto action failed: %s", msg)
             record_outcome(state, op.repo, op.skill_tags, "failed")
+            # Persist the failure so _already_acted caps retries (max_retries)
+            # instead of retrying the same opportunity every single run.
+            entry = _find_action(state, op.id)
+            if entry is None:
+                _record_action(
+                    state,
+                    {
+                        "id": op.id,
+                        "repo": op.repo,
+                        "at": utc_now_iso(),
+                        "status": "failed",
+                        "retry_count": 1,
+                        "error": str(outcome.get("error", ""))[:500],
+                    },
+                )
+            elif not outcome.get("claimed"):
+                # Claimed failures already bumped retry_count in _prepare_and_push.
+                entry["status"] = "failed"
+                entry["retry_count"] = int(entry.get("retry_count", 0)) + 1
+                entry["at"] = utc_now_iso()
+                entry["error"] = str(outcome.get("error", ""))[:500]
         try:
             state.save()
         except Exception as e:

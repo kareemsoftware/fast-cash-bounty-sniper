@@ -214,7 +214,11 @@ class ClaimSafetyTests(unittest.TestCase):
         self.assertEqual(result["submitted"], 0)
         self.assertEqual(result["claimed"], 0)
         self.assertFalse(comment.called)
-        self.assertEqual(state.data.get("auto_actions", []), [])
+        # Failure is persisted (capped retry), but never counted as a claim.
+        actions = state.data.get("auto_actions", [])
+        self.assertEqual(len(actions), 1)
+        self.assertEqual(actions[0]["status"], "failed")
+        self.assertFalse(actions[0].get("claim"))
 
     def test_claimed_issue_is_retried_without_second_claim_comment(self):
         cfg = self._cfg()
@@ -287,6 +291,27 @@ class ReviewGateTests(unittest.TestCase):
         self.assertEqual(result["submitted"], 1)
         self.assertEqual(len(feedback_seen["calls"]), 2)
         self.assertIn("wrong line changed", feedback_seen["calls"][1])
+
+
+class FailedRetryCapTests(unittest.TestCase):
+    def _state_with(self, entry):
+        state = StateStore(path=Path("/tmp/unused-failcap.json"))
+        state.data["auto_actions"] = [entry]
+        return state
+
+    def test_failed_attempts_are_capped(self):
+        from src.auto.runner import _already_acted
+
+        state = self._state_with({"id": "github:a/b#1", "status": "failed", "retry_count": 1})
+        self.assertFalse(_already_acted(state, "github:a/b#1", max_retries=2))
+        state.data["auto_actions"][0]["retry_count"] = 2
+        self.assertTrue(_already_acted(state, "github:a/b#1", max_retries=2))
+
+    def test_unknown_id_is_not_blocked(self):
+        from src.auto.runner import _already_acted
+
+        state = self._state_with({"id": "github:a/b#1", "status": "failed", "retry_count": 9})
+        self.assertFalse(_already_acted(state, "github:a/b#2"))
 
 
 class ReviewVerdictTests(unittest.TestCase):
