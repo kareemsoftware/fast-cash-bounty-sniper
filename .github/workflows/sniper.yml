@@ -33,7 +33,7 @@ concurrency:
 jobs:
   hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -63,6 +63,8 @@ jobs:
           AUTO_MAX_ACTIONS_PER_RUN: ${{ vars.AUTO_MAX_ACTIONS_PER_RUN || '1' }}
           AUTO_MAX_CLAIMS_PER_DAY: ${{ vars.AUTO_MAX_CLAIMS_PER_DAY || '3' }}
           AUTO_MIN_SCORE: ${{ vars.AUTO_MIN_SCORE || '60' }}
+          # Hard AI time budget per opportunity (seconds); protects the job timeout.
+          AUTO_OPPORTUNITY_TIME_BUDGET: ${{ vars.AUTO_OPPORTUNITY_TIME_BUDGET || '600' }}
           # Optional comma-separated whitelist of repos you trust, e.g. "owner/repo".
           AUTO_ALLOWED_REPOS: ${{ vars.AUTO_ALLOWED_REPOS || '' }}
           # Compete on listings platforms mark as human-only (Superteam HUMAN_ONLY).

@@ -151,6 +151,10 @@ enabled = false
 max_actions_per_run = 1
 max_claims_per_day = 3
 min_score_auto = 60
+# Hard per-opportunity AI time budget in seconds. A slow/broken opportunity is
+# abandoned so the run can keep going (protects the CI job from timeouts).
+# Env: AUTO_OPPORTUNITY_TIME_BUDGET.
+opportunity_time_budget = 600
 # Compete automatically on listings platforms mark as human-only (Superteam
 # HUMAN_ONLY). true = bot claims them too (operator decision Dec 2026; note
 # this may violate platform rules and risk account suspension).

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -207,6 +208,7 @@ def generate_edit_plan(
     *,
     api_base: str = "https://api.github.com",
     feedback: str = "",
+    deadline: float | None = None,
 ) -> EditPlan:
     issue = None
     try:
@@ -244,8 +246,16 @@ def generate_edit_plan(
     token_budget = max(client.max_tokens, 16384)
     data: dict[str, Any] | None = None
     last_error: Exception | None = None
-    attempts = max(3, len(client.targets) + 1)
+    # chat() already fails over across every provider internally, so the outer
+    # loop only needs one extra pass for JSON-repair prompts. Each call can take
+    # minutes on free endpoints; unbounded retries here blew the CI job timeout.
+    attempts = 2
+    started = time.monotonic()
     for attempt in range(attempts):
+        if deadline is not None and time.monotonic() > deadline:
+            last_error = AiError(f"AI code generation deadline exceeded ({op.id})")
+            log.warning("AI code generation deadline hit for %s; moving on", op.id)
+            break
         try:
             # Rotate providers on each attempt and allow slow free endpoints time.
             attempt_client = client.copy_with(timeout=max(client.timeout, 240), rotate=attempt)

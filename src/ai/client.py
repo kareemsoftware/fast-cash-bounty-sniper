@@ -4,7 +4,7 @@ import json
 import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,10 @@ PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
     "nvidia": {
         "base_url": "https://integrate.api.nvidia.com/v1",
         "model": "qwen/qwen4-35b-a3b",
+        # Qwen reasoning models burn the whole max_tokens budget on internal
+        # reasoning and return empty content (finish_reason=length). Verified
+        # live 2026-12-22: disabling thinking makes responses instant.
+        "extra": {"chat_template_kwargs": {"enable_thinking": False}},
     },
     "kilo": {
         "base_url": "https://ai-gateway.kilo.ai/api/v1",
@@ -38,6 +42,14 @@ PROVIDER_MAX_OUTPUT: dict[str, int] = {
     "nvidia": 8192,
     "kilo": 65536,
     "openrouter": 16384,
+}
+
+# Floor budget for providers whose reasoning cannot be disabled: the model
+# spends part of max_tokens on reasoning_content before emitting any answer,
+# so a small budget yields empty content (finish_reason=length). Kilo's
+# gateway ignores chat_template_kwargs, so give it reasoning headroom.
+PROVIDER_MIN_BUDGET: dict[str, int] = {
+    "kilo": 32768,
 }
 
 
@@ -198,7 +210,13 @@ def resolve_provider_config(
     if not api_key:
         api_key = defaults.get("api_key", "")
 
-    return {"base_url": base_url, "model": model, "api_key": api_key}
+    extra = defaults.get("extra")
+    return {
+        "base_url": base_url,
+        "model": model,
+        "api_key": api_key,
+        "extra": dict(extra) if isinstance(extra, dict) else {},
+    }
 
 
 @dataclass
@@ -207,6 +225,7 @@ class ProviderTarget:
     base_url: str
     model: str
     api_key: str
+    extra: dict = field(default_factory=dict)
 
 
 def build_provider_targets(
@@ -239,6 +258,7 @@ def build_provider_targets(
                 base_url=resolved["base_url"],
                 model=resolved["model"],
                 api_key=resolved["api_key"],
+                extra=resolved.get("extra") or {},
             )
         )
     return targets
@@ -298,12 +318,17 @@ class AiClient:
             cap = PROVIDER_MAX_OUTPUT.get(target.name)
             if cap:
                 budget = min(budget, cap)
+            floor = PROVIDER_MIN_BUDGET.get(target.name, 0)
+            if floor and cap:
+                budget = max(budget, min(floor, cap))
             payload: dict[str, Any] = {
                 "model": target.model,
                 "messages": messages,
                 "max_tokens": budget,
                 "stream": False,
             }
+            if target.extra:
+                payload.update(target.extra)
             if self.temperature is not None:
                 payload["temperature"] = self.temperature
             try:

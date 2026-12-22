@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -328,9 +329,21 @@ def _prepare_and_push(
     except (TypeError, ValueError):
         min_score = 70
     review_result: dict[str, Any] = {}
+    # Hard per-opportunity budget: one slow/broken opportunity must never eat
+    # the whole CI run (GitHub kills the job at timeout-minutes anyway).
+    try:
+        opp_budget = int(auto_cfg.get("opportunity_time_budget", 600))
+    except (TypeError, ValueError):
+        opp_budget = 600
+    deadline = time.monotonic() + max(120, opp_budget)
     for attempt in range(2):
+        if attempt and time.monotonic() > deadline:
+            last_err = f"{last_err} (time budget exhausted)"
+            break
         try:
-            candidate = generate_edit_plan(client, token, repo, base_branch, op, api_base=api_base, feedback=feedback)
+            candidate = generate_edit_plan(
+                client, token, repo, base_branch, op, api_base=api_base, feedback=feedback, deadline=deadline
+            )
         except Exception as e:
             last_err = str(e)
             continue

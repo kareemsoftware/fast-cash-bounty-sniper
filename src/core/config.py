@@ -227,6 +227,7 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         ("AUTO_MAX_ACTIONS_PER_RUN", "max_actions_per_run"),
         ("AUTO_MAX_CLAIMS_PER_DAY", "max_claims_per_day"),
         ("AUTO_MIN_SCORE", "min_score_auto"),
+        ("AUTO_OPPORTUNITY_TIME_BUDGET", "opportunity_time_budget"),
     ):
         if os.getenv(env_name):
             try:

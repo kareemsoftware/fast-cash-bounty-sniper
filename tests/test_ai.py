@@ -81,6 +81,37 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(reply.text, "hello")
         self.assertEqual(len(calls), 2)
 
+    def test_nvidia_payload_disables_reasoning(self):
+        client = AiClient([ProviderTarget("nvidia", "https://a/v1", "m1", "k1", extra={"chat_template_kwargs": {"enable_thinking": False}})])
+        seen = {}
+
+        def fake_post(url, **kwargs):
+            seen.update(kwargs.get("payload") or {})
+            return HttpResponse(200, {"choices": [{"message": {"content": "ok"}}]}, {}, url)
+
+        with patch("src.ai.client.http_post_json", side_effect=fake_post):
+            client.chat([{"role": "user", "content": "hi"}])
+        self.assertEqual(seen.get("chat_template_kwargs"), {"enable_thinking": False})
+
+    def test_kilo_budget_gets_reasoning_floor(self):
+        client = AiClient([ProviderTarget("kilo", "https://b/v1", "m2", "anonymous")])
+        seen = {}
+
+        def fake_post(url, **kwargs):
+            seen.update(kwargs.get("payload") or {})
+            return HttpResponse(200, {"choices": [{"message": {"content": "ok"}}]}, {}, url)
+
+        with patch("src.ai.client.http_post_json", side_effect=fake_post):
+            client.chat([{"role": "user", "content": "hi"}], max_tokens=4096)
+        # Kilo's reasoning models need headroom above the requested budget.
+        self.assertEqual(seen.get("max_tokens"), 32768)
+
+    def test_resolve_provider_config_carries_extra(self):
+        from src.ai.client import resolve_provider_config
+
+        cfg = resolve_provider_config("nvidia", {}, auth_path=Path("/nonexistent"), opencode_config_path=Path("/nonexistent"))
+        self.assertEqual(cfg.get("extra"), {"chat_template_kwargs": {"enable_thinking": False}})
+
 
 class EnrichTests(unittest.TestCase):
     def test_extract_json_from_fence(self):
