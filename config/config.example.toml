@@ -163,6 +163,10 @@ compete_human_only = true
 allowed_repos = []
 avoid_skill_tags = ["devops"]
 # Run the repo's Python tests before pushing a PR (skipped if pytest missing/no tests).
+# Uses a baseline diff: the suite runs with the change, then with it reverted, and
+# the PR is blocked only if the change introduced NEW failures. Pre-existing broken
+# tests, collection errors in unrelated files, and src-layout import setup are all
+# handled; if the baseline can't be measured the gate fails open (AI review still applies).
 test_before_pr = true
 test_timeout_seconds = 240
 # Retry a claimed issue whose PR failed, without posting a second claim comment.

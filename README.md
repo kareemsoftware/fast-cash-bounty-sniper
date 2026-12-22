@@ -95,7 +95,7 @@ Maintainers often send clarifications by email, but the bot can only read GitHub
 3. **Learning from outcomes:** merged/closed/failed PRs adjust future scores per repo and per skill tag.
 4. **Third AI fallback:** OpenRouter free model added after NVIDIA and Kilo.
 5. **Small patches:** AI may return `search`/`replace` edits for existing files and full content only for new files.
-6. **Repo tests before PR:** runs `pytest` when the repo has tests and Python files changed; PR is skipped if tests fail.
+6. **Repo tests before PR:** runs `pytest` (with `src/`-layout import setup) when the repo has tests and Python files changed, using a **baseline diff** — the PR is skipped only if the change introduces *new* test failures, so pre-existing broken tests or collection errors in unrelated files never block it. Fails open if the baseline can't be measured.
 7. **Separate payment monitor:** `--payments-only` command + `payments.yml` workflow + `data/payments_state.json` balance history.
 8. **Daily Telegram report:** once per day after 08:00 UTC with runs, claims, PRs, merges and payments.
 9. **Telegram commands:** `/status`, `/pause`, `/resume`, `/limit N`, `/help` in your chat (only your chat ID is accepted).

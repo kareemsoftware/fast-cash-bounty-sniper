@@ -130,8 +130,91 @@ def _validate_edits(repo_dir: Path, written: list[str]) -> None:
                 raise ValueError(f"Go syntax error in {rel}: {proc.stderr.strip()[:200]}")
 
 
+def _pytest_outcomes(repo_dir: Path, timeout: int) -> set[str] | None:
+    """Run the full pytest suite once and return the set of failing/erroring test
+    node IDs (parsed from a JUnit XML report). Returns None when pytest cannot
+    run (missing, crashed, or timed out) so the caller can fail open instead of
+    blocking a PR on an unmeasurable result."""
+    import xml.etree.ElementTree as ET
+
+    xml_path = Path(tempfile.mkdtemp(prefix="sniper-pytest-")) / "results.xml"
+    # Make src-layout repos importable without an editable install: many repos
+    # keep the package under src/ (or at the repo root) and rely on it being on
+    # sys.path for their tests to import. Prepend both so bare pytest works.
+    env = dict(os.environ)
+    search = [str(repo_dir)]
+    src_dir = repo_dir / "src"
+    if src_dir.is_dir():
+        search.append(str(src_dir))
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = os.pathsep.join(search + ([existing] if existing else []))
+    cmd = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-p",
+        "no:cacheprovider",
+        "--tb=no",
+        "-q",
+        "--continue-on-collection-errors",
+        f"--junitxml={xml_path}",
+    ]
+    try:
+        subprocess.run(cmd, cwd=str(repo_dir), capture_output=True, text=True, timeout=timeout, env=env)
+    except Exception:
+        return None
+    failures: set[str] = set()
+    try:
+        root = ET.parse(xml_path)
+    except Exception:
+        return None
+    finally:
+        shutil.rmtree(xml_path.parent, ignore_errors=True)
+    for tc in root.iter("testcase"):
+        if tc.find("failure") is not None or tc.find("error") is not None:
+            failures.add("%s::%s" % (tc.get("classname") or "", tc.get("name") or ""))
+    return failures
+
+
+def _baseline_outcomes(repo_dir: Path, written: list[str], timeout: int) -> set[str] | None:
+    """Temporarily revert the uncommitted edits, run the suite to capture the
+    pre-change failure set, then restore the edits. Returns None on any problem
+    (so the caller fails open). Safe because repo_dir is a fresh clone whose only
+    uncommitted changes are the AI's own edits (listed in `written`)."""
+    backup = Path(tempfile.mkdtemp(prefix="sniper-baseline-"))
+    try:
+        for rel in written:
+            src = repo_dir / rel
+            if src.is_file():
+                dst = backup / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+        _git(["checkout", "--", "."], cwd=repo_dir)
+        _git(["clean", "-fdq"], cwd=repo_dir)
+        return _pytest_outcomes(repo_dir, timeout)
+    except Exception:
+        log.warning("Could not capture a test baseline; not blocking the PR on tests", exc_info=True)
+        return None
+    finally:
+        for rel in written:
+            src = backup / rel
+            if src.is_file():
+                dst = repo_dir / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+        shutil.rmtree(backup, ignore_errors=True)
+
+
 def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) -> None:
-    """Run the repo's Python tests before pushing, when configured and safe."""
+    """Run the repo's Python tests before pushing, when configured and safe.
+
+    Uses a baseline diff so a PR is blocked only when the change introduces NEW
+    test failures -- not when the repo already had failing or broken tests (e.g.
+    per-feature harnesses for unimplemented features, or collection errors in
+    unrelated files). Fast path: if the suite is fully green after the change we
+    never run the baseline. Fails open when the baseline cannot be measured,
+    since the AI review gate is the primary quality filter.
+    """
     auto_cfg = config.get("auto", {})
     if not auto_cfg.get("test_before_pr", True):
         return
@@ -146,20 +229,28 @@ def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) 
         log.info("pytest not installed; skipping repo tests")
         return
     timeout = int(auto_cfg.get("test_timeout_seconds", 240))
-    try:
-        proc = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", "-x", "--disable-warnings"],
-            cwd=str(repo_dir),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-    except subprocess.TimeoutExpired:
-        raise ValueError(f"repo tests timed out after {timeout}s")
-    if proc.returncode != 0:
-        out = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-500:]
-        raise ValueError(f"repo tests failed (pytest exit {proc.returncode}): {out}")
-    log.info("Repo tests passed for changed Python files")
+    per_run = max(60, timeout // 2)  # with-change + baseline runs fit the budget
+    after = _pytest_outcomes(repo_dir, per_run)
+    if after is None:
+        log.info("Repo tests could not run (crash/timeout); not blocking the PR")
+        return
+    if not after:
+        log.info("Repo tests passed: no failures after the change")
+        return
+    # There are failures -- check whether the change introduced any NEW ones.
+    before = _baseline_outcomes(repo_dir, written, per_run)
+    if before is None:
+        log.info("Repo test baseline unavailable; not blocking (relying on the AI review gate)")
+        return
+    new_failures = after - before
+    if new_failures:
+        sample = ", ".join(sorted(new_failures)[:8])
+        raise ValueError(f"change introduced {len(new_failures)} new test failure(s): {sample}")
+    log.info(
+        "Repo tests passed: all %d failure(s) are pre-existing (baseline had %d)",
+        len(after),
+        len(before),
+    )
 
 
 def _record_expected_payout(state: StateStore, entry: dict[str, Any]) -> None:

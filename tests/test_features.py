@@ -384,6 +384,9 @@ class MonthlyReportTests(unittest.TestCase):
 
 
 class RepoTestsRunnerTests(unittest.TestCase):
+    """Baseline-diff test runner: block only on NEW failures, never on
+    pre-existing broken tests, and fail open when the baseline is unmeasurable."""
+
     def test_skips_when_no_python_change(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -391,16 +394,81 @@ class RepoTestsRunnerTests(unittest.TestCase):
             cfg = load_config("config/config.example.toml")
             _run_repo_tests(root, ["README.md"], cfg)  # must not raise
 
-    def test_runs_pytest_when_tests_exist(self):
+    def test_pytest_command_tolerates_collection_errors_and_no_x(self):
+        # The fix: never `-x` (stop at first failure); always use
+        # --continue-on-collection-errors + --junitxml so unrelated broken tests
+        # / collection errors don't block a PR.
+        import xml.etree.ElementTree as ET
+
+        def fake_run(cmd, **kwargs):
+            xml_arg = next((a for a in cmd if a.startswith("--junitxml=")), None)
+            if xml_arg:
+                ET.ElementTree(ET.fromstring("<testsuites></testsuites>")).write(xml_arg.split("=", 1)[1])
+            return type("P", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tests").mkdir()
             cfg = load_config("config/config.example.toml")
-            fake = type("P", (), {"returncode": 0, "stdout": "", "stderr": ""})()
-            with patch("subprocess.run", return_value=fake) as run:
-                _run_repo_tests(root, ["a.py"], cfg)
-            self.assertTrue(run.called)
-            self.assertEqual(run.call_args[0][0][1:4], ["-m", "pytest", "-q"])
+            with patch("subprocess.run", side_effect=fake_run) as run:
+                _run_repo_tests(root, ["a.py"], cfg)  # green suite -> no raise
+            cmd = run.call_args[0][0]
+            self.assertIn("pytest", cmd)
+            self.assertIn("--continue-on-collection-errors", cmd)
+            self.assertTrue(any(a.startswith("--junitxml=") for a in cmd))
+            self.assertNotIn("-x", cmd)
+
+    def test_fast_path_skips_baseline_when_green(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            cfg = load_config("config/config.example.toml")
+            with patch("src.auto.runner._pytest_outcomes", return_value=set()) as after, \
+                 patch("src.auto.runner._baseline_outcomes") as baseline:
+                _run_repo_tests(root, ["a.py"], cfg)  # must not raise
+            after.assert_called_once()
+            baseline.assert_not_called()  # no second run needed when all green
+
+    def test_blocks_when_change_introduces_new_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            cfg = load_config("config/config.example.toml")
+            with patch("src.auto.runner._pytest_outcomes", return_value={"tests.test_x::test_new"}), \
+                 patch("src.auto.runner._baseline_outcomes", return_value=set()):
+                with self.assertRaises(ValueError) as ctx:
+                    _run_repo_tests(root, ["a.py"], cfg)
+            self.assertIn("new test failure", str(ctx.exception))
+
+    def test_allows_when_all_failures_are_pre_existing(self):
+        # optgrove scenario: baseline had 56 failures, the change fixes 8 and
+        # breaks nothing -> after (48) is a subset of before (56) -> no block.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            cfg = load_config("config/config.example.toml")
+            after = {"::tasks.near_miss", "tasks.vt::test_a", "tasks.vt::test_b"}
+            before = after | {"tasks.vc::test_fixed_by_change"}
+            with patch("src.auto.runner._pytest_outcomes", return_value=after), \
+                 patch("src.auto.runner._baseline_outcomes", return_value=before):
+                _run_repo_tests(root, ["a.py"], cfg)  # must not raise
+
+    def test_fail_open_when_baseline_unavailable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            cfg = load_config("config/config.example.toml")
+            with patch("src.auto.runner._pytest_outcomes", return_value={"tests.test_x::test_a"}), \
+                 patch("src.auto.runner._baseline_outcomes", return_value=None):
+                _run_repo_tests(root, ["a.py"], cfg)  # must not raise
+
+    def test_fail_open_when_pytest_cannot_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            cfg = load_config("config/config.example.toml")
+            with patch("src.auto.runner._pytest_outcomes", return_value=None):
+                _run_repo_tests(root, ["a.py"], cfg)  # must not raise
 
 
 if __name__ == "__main__":
