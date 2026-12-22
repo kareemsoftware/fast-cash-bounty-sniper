@@ -64,7 +64,7 @@ def _plan_summary(plan: EditPlan) -> str:
             )
     for path, content in plan.files.items():
         parts.append(f"FULL FILE {path} ({len(content)} chars):\n{content[:5000]}")
-    return "\n\n".join(parts)[:12000]
+    return "\n\n".join(parts)[:9000]
 
 
 def _normalize_verdict(data: dict[str, Any]) -> dict[str, Any]:
@@ -131,7 +131,7 @@ def review_plan(
     ]
     try:
         c = client.copy_with(timeout=timeout)
-        reply = c.chat(messages, max_tokens=2048)
+        reply = c.chat(messages, max_tokens=4096)
         data = _extract_json(reply.text)
         return _normalize_verdict(data)
     except (AiError, ValueError, json.JSONDecodeError, Exception) as e:
