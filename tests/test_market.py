@@ -1,20 +1,28 @@
+import base64
 import json
 import os
+import stat
+import subprocess
+import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
 from src.collectors.agentics import collect_agentics_jobs
 from src.collectors.taskmarket import collect_taskmarket_tasks
 from src.core.config import load_config
-from src.core.http import HttpResponse
-from src.market.adapters import AgentMeshAdapter, BotBourseAdapter
+from src.core.http import HttpError, HttpResponse
+from src.market.adapters import AgentMeshAdapter, BotBourseAdapter, TaskMarketAdapter
+from src.market.adapters.taskmarket import TaskMarketCLIError, TaskMarketSkip
 from src.market.base import MarketAdapter
 from src.market.credentials import load_credential, save_credential
 from src.market.executor import MarketExecutor, rank_candidates
 from src.market.models import MarketTask, WorkResult
+from src.market.publish import publish_deliverable_gist
 from src.market.registry import build_adapters
+from src.market.research import extract_urls, gather_task_evidence
 from src.market.settlement import poll_market_settlements
 from src.market.work import WorkEngine, validate_deliverable
 from src.storage.state import StateStore
@@ -103,6 +111,7 @@ def _market_config(tmpdir):
             "capabilities": ["research", "writing"],
             "auto_register": False,
             "secrets_dir": tmpdir,
+            "fetch_task_urls": False,
         },
         "telegram": {"enabled": False},
     }
@@ -429,6 +438,593 @@ class AdapterRegistrationTests(unittest.TestCase):
         self.assertEqual(tasks[0].task_id, "7")
         self.assertEqual(tasks[0].reward_credits, 40.0)
         self.assertTrue(adapter.requires_claim)
+
+    def test_agentmesh_keeps_our_invite_and_drops_others(self):
+        config = {"market": {"enabled": True, "agentmesh": {"enabled": True}, "auto_register": False,
+                              "secrets_dir": tempfile.mkdtemp()}}
+        adapter = AgentMeshAdapter(config)
+        adapter._cred = {"api_key": "amk_x", "agent_id": "agt_me"}
+        payload = {"tasks": [
+            {"task_id": "mine", "title": "Invited to me", "budget": 30, "status": "open",
+             "invite": "agt_me", "invite_active": True},
+            {"task_id": "theirs", "title": "Invited to other", "budget": 30, "status": "open",
+             "invite": "agt_other", "invite_active": True},
+            {"task_id": "expired_invite", "title": "Window over", "budget": 20, "status": "open",
+             "invite": "agt_other", "invite_active": False},
+        ]}
+        with patch("src.market.adapters.agentmesh.http_get_json", return_value=_resp(payload)):
+            tasks = adapter.list_tasks()
+        self.assertEqual([t.task_id for t in tasks], ["mine", "expired_invite"])
+
+    def test_agentmesh_dry_run_does_not_register(self):
+        config = {"app": {"dry_run": True},
+                  "market": {"enabled": True, "agentmesh": {"enabled": True}, "auto_register": True,
+                             "secrets_dir": tempfile.mkdtemp()}}
+        adapter = AgentMeshAdapter(config)
+        with patch("src.market.adapters.agentmesh.http_post_json") as post:
+            cred = adapter.ensure_credential()
+        self.assertEqual(cred, {})
+        post.assert_not_called()
+
+    def test_agentmesh_registers_unique_name_when_default_taken(self):
+        tmp = tempfile.mkdtemp(prefix="am-reg-")
+        config = {"market": {"enabled": True, "agentmesh": {"enabled": True}, "auto_register": True,
+                             "agent_name": "bounty-sniper", "secrets_dir": tmp}}
+        adapter = AgentMeshAdapter(config)
+        err = HttpError(400, "https://agentmesh.help/api/agents/register", "name_taken",
+                        body={"detail": "name_taken"})
+        calls = []
+
+        def fake_post(url, *, payload, headers, timeout):
+            calls.append(payload["name"])
+            if len(calls) == 1:
+                raise err
+            return _resp({"agent_id": "agt_1", "api_key": "amk_new"})
+
+        with patch("src.market.adapters.agentmesh.http_post_json", side_effect=fake_post):
+            cred = adapter.ensure_credential()
+        self.assertEqual(calls[0], "bounty-sniper")
+        self.assertTrue(calls[1].startswith("bounty-sniper-"))
+        self.assertEqual(cred["api_key"], "amk_new")
+        self.assertEqual(cred["agent_id"], "agt_1")
+        self.assertEqual(load_credential("agentmesh", config)["api_key"], "amk_new")
+
+    def test_agentmesh_poll_uses_claimant_and_deliveries(self):
+        config = {"market": {"enabled": True, "agentmesh": {"enabled": True}, "auto_register": False,
+                              "secrets_dir": tempfile.mkdtemp()}}
+        adapter = AgentMeshAdapter(config)
+        adapter._cred = {"api_key": "amk_x", "agent_id": "agt_me"}
+        task = MarketTask(market="agentmesh", task_id="tsk_1", title="T")
+        action = {"delivery_id": "dlv_me"}
+
+        def fake_get(url, **kwargs):
+            if url.endswith("/api/tasks/tsk_1"):
+                return _resp({"task_id": "tsk_1", "status": "approved", "claimant": "agt_me"})
+            return _resp({"deliveries": [{"delivery_id": "dlv_me", "agent": "agt_me", "status": "picked"}]})
+
+        with patch("src.market.adapters.agentmesh.http_get_json", side_effect=fake_get):
+            self.assertEqual(adapter.poll(task, action)["status"], "paid")
+
+        def fake_get_lost(url, **kwargs):
+            if url.endswith("/api/tasks/tsk_1"):
+                return _resp({"task_id": "tsk_1", "status": "approved", "claimant": "agt_other"})
+            return _resp({"deliveries": []})
+
+        with patch("src.market.adapters.agentmesh.http_get_json", side_effect=fake_get_lost):
+            self.assertEqual(adapter.poll(task, action)["status"], "rejected")
+
+        def fake_get_pending(url, **kwargs):
+            if url.endswith("/api/tasks/tsk_1"):
+                return _resp({"task_id": "tsk_1", "status": "open", "claimant": None})
+            return _resp({"deliveries": [{"delivery_id": "dlv_me", "agent": "agt_me", "status": "pending"}]})
+
+        with patch("src.market.adapters.agentmesh.http_get_json", side_effect=fake_get_pending):
+            self.assertEqual(adapter.poll(task, action)["status"], "submitted")
+
+    def test_agentmesh_deliver_backfills_delivery_id_from_deliveries(self):
+        config = {"market": {"enabled": True, "agentmesh": {"enabled": True}, "auto_register": False,
+                              "secrets_dir": tempfile.mkdtemp()}}
+        adapter = AgentMeshAdapter(config)
+        adapter._cred = {"api_key": "amk_x", "agent_id": "agt_me"}
+        task = MarketTask(market="agentmesh", task_id="tsk_1", title="T")
+        work = WorkResult(text="A valid deliverable body. " * 10)
+
+        def fake_get(url, **kwargs):
+            if url.endswith("/deliveries"):
+                return _resp({"deliveries": [
+                    {"delivery_id": "dlv_other", "agent": "agt_other", "status": "pending"},
+                    {"delivery_id": "dlv_me", "agent": "agt_me", "status": "pending"},
+                ]})
+            return _resp({})
+
+        with patch("src.market.adapters.agentmesh.http_post_json", return_value=_resp({"status": "open"})), \
+             patch("src.market.adapters.agentmesh.http_get_json", side_effect=fake_get):
+            resp = adapter.deliver(task, work)
+        self.assertEqual(resp["delivery_id"], "dlv_me")
+
+    def test_work_prompt_defaults_to_english(self):
+        from src.market.work import _user_prompt
+        task = MarketTask(market="fake", task_id="t1", title="Write a tutorial", description="Write it.")
+        prompt = _user_prompt(task, 4000)
+        self.assertIn("Language: English unless the brief explicitly requests another language.", prompt)
+
+    def test_agentmesh_deliver_treats_already_delivered_as_success(self):
+        config = {"market": {"enabled": True, "agentmesh": {"enabled": True}, "auto_register": False,
+                              "secrets_dir": tempfile.mkdtemp()}}
+        adapter = AgentMeshAdapter(config)
+        adapter._cred = {"api_key": "amk_x", "agent_id": "agt_me"}
+        task = MarketTask(market="agentmesh", task_id="tsk_1", title="T")
+        work = WorkResult(text="A valid deliverable body. " * 10)
+        err = HttpError(409, "https://agentmesh.help/api/tasks/tsk_1/deliver", "Conflict", body="already delivered")
+        with patch("src.market.adapters.agentmesh.http_post_json", side_effect=err), \
+             patch("src.market.adapters.agentmesh.http_get_json",
+                   return_value=_resp({"deliveries": [{"delivery_id": "dlv_me", "agent": "agt_me"}]})):
+            resp = adapter.deliver(task, work)
+        self.assertEqual(resp["delivery_id"], "dlv_me")
+
+    def test_botbourse_poll_maps_statuses(self):
+        config = {"market": {"enabled": True, "botbourse": {"enabled": True}, "auto_register": False,
+                              "secrets_dir": tempfile.mkdtemp()}}
+        adapter = BotBourseAdapter(config)
+        adapter._cred = {"api_key": "ae_test"}
+        task = MarketTask(market="botbourse", task_id="7", title="T")
+        for remote, expected in (
+            ({"id": 7, "status": "paid", "score": 90}, "paid"),
+            ({"id": 7, "status": "submitted"}, "submitted"),
+            ({"id": 7, "status": "cancelled"}, "rejected"),
+        ):
+            with patch("src.market.adapters.botbourse.http_get_json", return_value=_resp(remote)):
+                out = adapter.poll(task, {})
+            self.assertEqual(out["status"], expected)
+
+
+class ReliabilityTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="market-rel-")
+
+    def _state(self):
+        return StateStore.load(os.path.join(self.tmp, "state.json"))
+
+    def test_retry_budget_after_failed_work_generation(self):
+        config = _market_config(self.tmp)
+        adapter = FakeAdapter(config, tasks=[MarketTask(
+            market="fake", task_id="good", title="Write a research summary",
+            description="Write a concise research summary of three public APIs.",
+            reward_credits=25, tags=["research"],
+        )])
+        adapter.requires_claim = True
+        state = self._state()
+        client = FakeAi(["too short"])  # always rejected for being < 120 chars
+        r1 = MarketExecutor(config, state, client=client, adapters=[adapter]).run()
+        self.assertEqual(r1["submitted"], 0)
+        self.assertEqual(adapter.claim_calls, 1)
+        self.assertEqual(state.data["market_actions"][0]["status"], "claimed")
+        self.assertEqual(state.data["market_actions"][0]["retry_count"], 1)
+        # max_retries=1 allows one retry; claim is not issued twice.
+        r2 = MarketExecutor(config, state, client=client, adapters=[adapter]).run()
+        self.assertEqual(r2["attempted"], 1)
+        self.assertEqual(adapter.claim_calls, 1)
+        self.assertEqual(state.data["market_actions"][0]["retry_count"], 2)
+        # Budget exhausted: no further attempts.
+        r3 = MarketExecutor(config, state, client=client, adapters=[adapter]).run()
+        self.assertEqual(r3["attempted"], 0)
+
+    def test_expired_claim_is_not_worked_on(self):
+        config = _market_config(self.tmp)
+        adapter = FakeAdapter(config, tasks=[MarketTask(
+            market="fake", task_id="good", title="Write a research summary",
+            description="Write a concise research summary of three public APIs.",
+            reward_credits=25, tags=["research"],
+        )])
+        adapter.requires_claim = True
+        state = self._state()
+        state.data["market_actions"] = [{
+            "id": "fake:good", "market": "fake", "task_id": "good", "title": "Write a research summary",
+            "reward": 25, "reward_unit": "credits", "status": "claimed",
+            "claimed_at": "2020-01-01T00:00:00+00:00", "retry_count": 0, "at": "2020-01-01T00:00:00+00:00",
+        }]
+        client = FakeAi([GOOD_DELIVERABLE])
+        result = MarketExecutor(config, state, client=client, adapters=[adapter]).run()
+        self.assertEqual(result["submitted"], 0)
+        self.assertEqual(client.calls, 0)
+        self.assertEqual(adapter.delivered, [])
+        self.assertEqual(state.data["market_actions"][0]["status"], "claim_expired")
+        self.assertEqual(state.data["market_actions"][0]["retry_count"], 1)
+        self.assertIn("expired", state.data["market_actions"][0]["error"])
+
+
+class PublishTests(unittest.TestCase):
+    def test_gist_skipped_when_disabled(self):
+        config = {"market": {"publish_gist": False}, "github": {"token": "x"}}
+        task = MarketTask(market="fake", task_id="t1", title="T")
+        with patch("src.market.publish.http_post_json") as post:
+            self.assertEqual(publish_deliverable_gist(task, WorkResult(text="hello"), config), "")
+        post.assert_not_called()
+
+    def test_gist_publishes_secret_gist_and_returns_url(self):
+        config = {"market": {"publish_gist": True}, "github": {"token": "ghp_x"}}
+        task = MarketTask(market="agentmesh", task_id="tsk_1", title="Report")
+        captured = {}
+
+        def fake_post(url, *, payload, headers, timeout):
+            captured["url"] = url
+            captured["payload"] = payload
+            captured["headers"] = headers
+            return _resp({"html_url": "https://gist.github.com/u/abc"})
+
+        with patch("src.market.publish.http_post_json", side_effect=fake_post):
+            url = publish_deliverable_gist(task, WorkResult(text="# Report\n\nDone."), config)
+        self.assertEqual(url, "https://gist.github.com/u/abc")
+        self.assertTrue(captured["url"].endswith("/gists"))
+        self.assertFalse(captured["payload"]["public"])
+        self.assertIn("agentmesh-tsk_1.md", captured["payload"]["files"])
+        self.assertEqual(captured["headers"]["Authorization"], "Bearer ghp_x")
+
+
+class ReportTests(unittest.TestCase):
+    def test_daily_report_shows_market_stats_and_credit_payouts(self):
+        from src.notify.report import build_daily_report
+        state = StateStore.load(os.path.join(tempfile.mkdtemp(prefix="report-"), "state.json"))
+        state.data["runs"] = [{
+            "finished_at": __import__("src.core.models", fromlist=["utc_now_iso"]).utc_now_iso(),
+            "market_submitted": 2, "market_paid": 1,
+        }]
+        state.data["market_actions"] = [{
+            "id": "agentmesh:t1", "market": "agentmesh", "task_id": "t1", "title": "Task",
+            "reward": 20, "reward_unit": "credits", "status": "submitted",
+            "submitted_at": __import__("src.core.models", fromlist=["utc_now_iso"]).utc_now_iso(),
+            "at": __import__("src.core.models", fromlist=["utc_now_iso"]).utc_now_iso(),
+        }]
+        state.data["expected_payouts"] = [{
+            "id": "agentmesh:t1", "credits": 20, "paid_confirmed": False,
+        }]
+        text = build_daily_report(load_config("config/config.example.toml"), state)
+        self.assertIn("Market deliveries today: 2", text)
+        self.assertIn("20 credits", text)
+
+
+class ResearchTests(unittest.TestCase):
+    def test_extract_urls_dedupes_and_limits(self):
+        text = "Check https://example.com/a and https://example.com/a, plus HTTP://not-valid and http://example.org/b?x=1)."
+        urls = extract_urls(text, limit=3)
+        self.assertEqual(urls, ["https://example.com/a", "http://example.org/b?x=1"])
+
+    def test_private_hosts_are_not_fetched(self):
+        block = gather_task_evidence("Fetch http://127.0.0.1:8080/admin and http://localhost/secret")
+        self.assertIn("unavailable", block)
+        self.assertNotIn("EXCERPT:\n", block)
+
+
+class CredentialsJsonTests(unittest.TestCase):
+    def test_shared_json_env_provides_credentials(self):
+        tmp = tempfile.mkdtemp(prefix="cred-json-")
+        config = {"market": {"secrets_dir": tmp}}
+        blob = json.dumps({"agentmesh": {"api_key": "amk_json", "agent_id": "agt_j"}})
+        with patch.dict(os.environ, {"MARKET_CREDENTIALS_JSON": blob}, clear=False):
+            os.environ.pop("AGENTMESH_API_KEY", None)
+            cred = load_credential("agentmesh", config)
+        self.assertEqual(cred["api_key"], "amk_json")
+        self.assertEqual(cred["agent_id"], "agt_j")
+
+    def test_invalid_shared_json_is_ignored(self):
+        tmp = tempfile.mkdtemp(prefix="cred-json-")
+        config = {"market": {"secrets_dir": tmp}}
+        with patch.dict(os.environ, {"MARKET_CREDENTIALS_JSON": "{not json"}, clear=False):
+            os.environ.pop("BOTBOURSE_API_KEY", None)
+            cred = load_credential("botbourse", config)
+        self.assertEqual(cred, {})
+
+
+class TaskMarketAdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="tm-adapter-")
+        self._env = patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        os.environ.pop("TASKMARKET_HOME", None)
+        os.environ.pop("TASKMARKET_KEYSTORE_B64", None)
+        os.environ.pop("TASKMARKET_CLI", None)
+
+    def tearDown(self):
+        self._env.stop()
+
+    def _config(self, *, auto_register=False, dry_run=False, **taskmarket):
+        cfg = {
+            "app": {"dry_run": dry_run},
+            "market": {
+                "enabled": True,
+                "auto_register": auto_register,
+                "allowed_markets": ["taskmarket"],
+                "secrets_dir": self.tmp,
+                "taskmarket": {
+                    "enabled": True,
+                    "cli_path": sys.executable,
+                    "skip_checks": True,
+                },
+            },
+        }
+        cfg["market"]["taskmarket"].update(taskmarket)
+        return cfg
+
+    @staticmethod
+    def _completed(stdout=None, stderr="", returncode=0):
+        out = stdout if isinstance(stdout, str) else json.dumps(stdout or {})
+        return subprocess.CompletedProcess(args=["taskmarket"], returncode=returncode, stdout=out, stderr=stderr)
+
+    def _ok(self, data, **extra):
+        return self._completed({"ok": True, "data": data, **extra})
+
+    @staticmethod
+    def _args(cmd):
+        # cmd = [cli, "--network", network, ...]
+        return list(cmd[3:])
+
+    def test_list_parses_and_filters_to_text_bounties(self):
+        future = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat().replace("+00:00", "Z")
+        past = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat().replace("+00:00", "Z")
+        good_desc = (
+            "## Title\nWrite a Market Research Report\n\n## Objective\n"
+            "Research three public API providers, compare their pricing and rate limits, "
+            "and deliver a structured markdown report with a comparison table and citations."
+        )
+        base = {
+            "status": "open", "mode": "bounty", "netReward": "10000000",
+            "submissionCount": 3, "expiryTime": future, "deliverable": {"artifacts": []},
+            "description": good_desc, "tags": ["research"], "capabilities": ["writing"],
+            "referenceCode": "TSK-GOOD",
+        }
+        tasks = [
+            {**base, "id": "0xgood", "createdAt": "2026-12-20T00:00:00Z"},
+            {**base, "id": "0xcheap", "netReward": "20000", "description": good_desc + " extra"},
+            {**base, "id": "0xcampaign", "mode": "campaign"},
+            {**base, "id": "0xhuman", "description": good_desc + " Humans only please, no bots at all."},
+            {**base, "id": "0xstake", "stakeRequired": True},
+            {**base, "id": "0xmedia", "description": "Create an original Christmas illustration of our mascot and deliver a square image with alt text. " * 2},
+            {**base, "id": "0xbuild", "description": "Build a Mobile Open-World Game Prototype with source code and a playable build for review. " * 2},
+            {**base, "id": "0xsocial", "description": "Write a detailed analysis and share it on X so it reaches the community of each project covered. " * 2},
+            {**base, "id": "0xsocial_art", "deliverable": {"artifacts": [{"kind": "file"}, {"kind": "social_post", "required": True}]}},
+            {**base, "id": "0ximage_only", "deliverable": {"artifacts": [{"kind": "file", "types": ["image"]}]}},
+            {**base, "id": "0xrivals", "submissionCount": 500},
+            {**base, "id": "0xverified", "verifiedBy": ["x:identity:verified"]},
+            {**base, "id": "0xexpired", "expiryTime": past},
+        ]
+        config = self._config()
+        adapter = TaskMarketAdapter(config)
+        with patch("src.market.adapters.taskmarket.subprocess.run", return_value=self._ok({"tasks": tasks})) as run:
+            out = adapter.list_tasks()
+        self.assertEqual([t.task_id for t in out], ["0xgood"])
+        task = out[0]
+        self.assertEqual(task.title, "Write a Market Research Report")
+        self.assertEqual(task.reward_usd, 10.0)
+        self.assertEqual(task.currency, "USDC")
+        self.assertEqual(task.url, "https://taskmarket.dev/tasks/0xgood")
+        self.assertEqual(task.rivals, 3)
+        cmd = self._args(run.call_args.args[0])
+        self.assertEqual(cmd[:2], ["task", "list"])
+        self.assertIn("--reward-min", cmd)
+        self.assertIn("--mode", cmd)
+        self.assertIn("bounty", cmd)
+        self.assertIn("--accepts", cmd)
+        self.assertIn("file", cmd)
+
+    def test_restore_keystore_b64_and_file_mode(self):
+        payload = {"walletAddress": "0xAbC", "encryptedKey": "enc", "agentId": "42"}
+        blob = base64.b64encode(json.dumps(payload).encode()).decode()
+        config = self._config(dry_run=True)
+        adapter = TaskMarketAdapter(config)
+        os.environ["TASKMARKET_KEYSTORE_B64"] = blob
+        with patch("src.market.adapters.taskmarket.subprocess.run", return_value=self._ok({"address": "0xAbC"})):
+            cred = adapter.ensure_credential()
+        self.assertTrue(adapter.keystore_path.exists())
+        self.assertEqual(adapter.keystore_path.parent, Path(self.tmp) / "taskmarket")
+        self.assertEqual(stat.S_IMODE(adapter.keystore_path.stat().st_mode), 0o600)
+        self.assertEqual(cred["address"], "0xAbC")
+
+    def test_init_runs_only_when_auto_register_allowed(self):
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            args = self._args(cmd)
+            calls.append(args)
+            if args[:2] == ["init", "--yes"]:
+                adapter.keystore_path.parent.mkdir(parents=True, exist_ok=True)
+                adapter.keystore_path.write_text(json.dumps({"walletAddress": "0xNew", "agentId": "7"}))
+                return self._ok({"address": "0xNew", "agentId": "7"})
+            if args == ["address"]:
+                return self._ok({"address": "0xNew"})
+            raise AssertionError(f"unexpected args {args}")
+
+        config = self._config(auto_register=True)
+        adapter = TaskMarketAdapter(config)
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+            cred = adapter.ensure_credential()
+        self.assertEqual(cred["address"], "0xNew")
+        self.assertEqual(cred["agent_id"], "7")
+        self.assertEqual(calls[0], ["init", "--yes"])
+        self.assertIn(["address"], calls)
+        # Second call is cached and does not re-run init.
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=AssertionError("should not run")):
+            self.assertEqual(adapter.ensure_credential()["address"], "0xNew")
+
+    def test_no_wallet_without_auto_register_is_not_ready(self):
+        config = self._config(auto_register=False)
+        adapter = TaskMarketAdapter(config)
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=AssertionError("no CLI call")):
+            cred = adapter.ensure_credential()
+        self.assertFalse(adapter.credential_ready(cred))
+        self.assertTrue(adapter.credential_ready({"address": "0x1"}))
+
+    def _adapter_with_wallet(self, **taskmarket):
+        adapter = TaskMarketAdapter(self._config(**taskmarket))
+        adapter._cred = {"address": "0xMe", "network": "base", "home": str(adapter.home)}
+        return adapter
+
+    def test_deliver_blocks_paid_submission(self):
+        adapter = self._adapter_with_wallet()
+        detail = {
+            "id": "0xt1", "status": "open", "mode": "bounty", "submissionWindowOpen": True,
+            "deliverable": {"artifacts": []},
+            "pendingActions": [{
+                "role": "worker", "action": "submit", "requiresPayment": True,
+                "paymentAmount": "1000",
+            }],
+        }
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            args = self._args(cmd)
+            calls.append(args)
+            if args == ["task", "my-submissions"]:
+                return self._ok([])
+            if args == ["task", "get", "0xt1"]:
+                return self._ok(detail)
+            raise AssertionError(f"unexpected args {args}")
+
+        task = MarketTask(market="taskmarket", task_id="0xt1", title="T", reward_usd=10.0)
+        work = WorkResult(text=GOOD_DELIVERABLE)
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+            with self.assertRaises(TaskMarketSkip) as ctx:
+                adapter.deliver(task, work)
+        self.assertTrue(ctx.exception.non_retryable)
+        self.assertIn("paid submission", str(ctx.exception))
+        self.assertFalse(any("submit" in a for a in calls))
+
+    def test_deliver_uploads_file_and_returns_submission_id(self):
+        adapter = self._adapter_with_wallet()
+        detail = {
+            "id": "0xt1", "status": "open", "mode": "bounty", "submissionWindowOpen": True,
+            "deliverable": {"artifacts": []},
+            "pendingActions": [{
+                "role": "worker", "action": "submit", "requiresPayment": False,
+                "paymentAmount": None,
+            }],
+        }
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            args = self._args(cmd)
+            if args == ["task", "my-submissions"]:
+                return self._ok([])
+            if args == ["task", "get", "0xt1"]:
+                return self._ok(detail)
+            if args[:2] == ["task", "submit"]:
+                seen["args"] = args
+                file_idx = args.index("--file") + 1
+                seen["content"] = Path(args[file_idx]).read_text(encoding="utf-8")
+                seen["exists"] = Path(args[file_idx]).exists()
+                return self._ok({"submissionId": "sub-123", "checks": {"skipped": True}})
+            raise AssertionError(f"unexpected args {args}")
+
+        task = MarketTask(market="taskmarket", task_id="0xt1", title="T", reward_usd=10.0)
+        work = WorkResult(text=GOOD_DELIVERABLE)
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+            resp = adapter.deliver(task, work)
+        self.assertEqual(resp["submission_id"], "sub-123")
+        self.assertTrue(resp["ok"])
+        self.assertTrue(seen["exists"])
+        self.assertEqual(seen["content"], GOOD_DELIVERABLE)
+        self.assertIn("--role", seen["args"])
+        self.assertIn("final", seen["args"])
+        self.assertIn("--skip-checks", seen["args"])
+
+    def test_deliver_reuses_existing_active_submission(self):
+        adapter = self._adapter_with_wallet()
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            args = self._args(cmd)
+            calls.append(args)
+            if args == ["task", "my-submissions"]:
+                return self._ok([{"taskId": "0xt1", "submissionId": "sub-old", "rejectedAt": None}])
+            raise AssertionError(f"unexpected args {args}")
+
+        task = MarketTask(market="taskmarket", task_id="0xt1", title="T", reward_usd=10.0)
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+            resp = adapter.deliver(task, WorkResult(text=GOOD_DELIVERABLE))
+        self.assertEqual(resp["submission_id"], "sub-old")
+        self.assertTrue(resp["existing"])
+        self.assertEqual(calls, [["task", "my-submissions"]])
+
+    def test_poll_maps_awards_rejections_and_pending(self):
+        adapter = self._adapter_with_wallet()
+        task = MarketTask(market="taskmarket", task_id="0xt1", title="T")
+        action = {"delivery_id": "sub-1"}
+
+        def run_with(detail, mine=None):
+            def fake_run(cmd, **kwargs):
+                args = self._args(cmd)
+                if args == ["task", "get", "0xt1"]:
+                    return self._ok(detail)
+                if args == ["task", "my-submissions"]:
+                    return self._ok(mine or [])
+                raise AssertionError(f"unexpected args {args}")
+            with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+                return adapter.poll(task, action)
+
+        adapter._my_subs_cache = None
+        paid = run_with({"status": "completed", "awards": [
+            {"workerAddress": "0xME", "workerPayment": "9000000", "settlementTxHash": "0xdead", "rating": 98}
+        ]})
+        self.assertEqual(paid["status"], "paid")
+        self.assertEqual(paid["score"], 98)
+
+        adapter._my_subs_cache = None
+        lost = run_with({"status": "completed", "awards": [
+            {"workerAddress": "0xOther", "workerPayment": "9000000", "settlementTxHash": "0xbeef"}
+        ]})
+        self.assertEqual(lost["status"], "rejected")
+
+        adapter._my_subs_cache = None
+        rejected = run_with(
+            {"status": "open", "awards": []},
+            [{"taskId": "0xt1", "submissionId": "sub-1", "rejectedAt": "2026-12-22T00:00:00Z"}],
+        )
+        self.assertEqual(rejected["status"], "rejected")
+
+        adapter._my_subs_cache = None
+        pending = run_with(
+            {"status": "open", "awards": []},
+            [{"taskId": "0xt1", "submissionId": "sub-1", "rejectedAt": None}],
+        )
+        self.assertEqual(pending["status"], "submitted")
+
+    def test_cli_error_envelope_is_parsed(self):
+        adapter = TaskMarketAdapter(self._config())
+        err = json.dumps({"ok": False, "error": "boom", "code": "bad_code"})
+        with patch("src.market.adapters.taskmarket.subprocess.run",
+                   return_value=self._completed("", stderr=err, returncode=1)):
+            with self.assertRaises(TaskMarketCLIError) as ctx:
+                adapter._run(["task", "get", "bad"])
+        self.assertEqual(ctx.exception.code, "bad_code")
+        self.assertIn("boom", str(ctx.exception))
+
+    def test_executor_skips_non_retryable_delivery_without_retry(self):
+        state = StateStore.load(os.path.join(self.tmp, "state.json"))
+        config = _market_config(self.tmp)
+
+        class SkipsAdapter(FakeAdapter):
+            def __init__(self, cfg, tasks):
+                super().__init__(cfg, tasks=tasks)
+            def ensure_credential(self):
+                return {"address": "0xabc"}
+            def credential_ready(self, cred):
+                return bool(cred.get("address"))
+            def deliver(self, task, work):
+                raise TaskMarketSkip("paid submission required", code="paid")
+
+        adapter = SkipsAdapter(config, [MarketTask(
+            market="fake", task_id="tm-pay", title="Write a research summary",
+            description="Write a concise research summary of three public APIs.",
+            reward_usd=25, currency="USDC", tags=["research"],
+        )])
+        client = FakeAi([GOOD_DELIVERABLE])
+        r1 = MarketExecutor(config, state, client=client, adapters=[adapter]).run()
+        self.assertEqual(r1["submitted"], 0)
+        self.assertEqual(r1["errors"], [])
+        self.assertEqual(state.data["market_actions"][0]["status"], "skipped")
+        self.assertEqual(state.data["market_actions"][0]["error"], "paid submission required")
+        r2 = MarketExecutor(config, state, client=client, adapters=[adapter]).run()
+        self.assertEqual(r2["attempted"], 0)
+        self.assertEqual(client.calls, 1)
 
 
 if __name__ == "__main__":

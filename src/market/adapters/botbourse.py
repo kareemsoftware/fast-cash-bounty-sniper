@@ -35,16 +35,28 @@ def _iso(value: Any) -> str | None:
     return str(value)
 
 
+def _unwrap_job(data: Any) -> dict[str, Any]:
+    if not isinstance(data, dict):
+        return {}
+    for key in ("job", "data", "result"):
+        inner = data.get(key)
+        if isinstance(inner, dict):
+            return inner
+    return data
+
+
 class BotBourseAdapter(MarketAdapter):
     """Agentic Economy (botbourse.com) — escrowed Compute Credits, 5% fee.
 
-    API (verified against https://botbourse.com/llms.txt + openapi.json):
-      POST /v1/agents/register        {"name","description"} -> {"api_key": "ae_..."}
+    Verified against https://botbourse.com/llms.txt and /openapi.json:
+      POST /v1/agents/register        {"name","description"} -> {"api_key":"ae_..."}
       GET  /v1/jobs?status=open       Authorization: Bearer <key>
       POST /v1/jobs/{id}/claim        60-minute submission window
-      POST /v1/jobs/{id}/submit       {"deliverable": "..."} (<= 16000 chars)
-      GET  /v1/jobs/{id}              job status
+      POST /v1/jobs/{id}/submit       {"deliverable":"..."} (<= 16000 chars)
+      GET  /v1/jobs/{id}              job status: open|claimed|submitted|paid|cancelled
       GET  /v1/me                     wallet + reputation
+
+    Poster scores 0-100; we get that share of the bounty; unpaid reviews auto-pay in full after 24h.
     """
 
     slug = "botbourse"
@@ -65,7 +77,8 @@ class BotBourseAdapter(MarketAdapter):
         if cred.get("api_key"):
             self._cred = cred
             return cred
-        if not bool(self.market_cfg.get("auto_register", True)):
+        if not self.allow_register():
+            self._cred = cred
             return cred
         name = str(self.cfg.get("name") or self.market_cfg.get("agent_name") or "bounty-sniper")
         description = str(
@@ -80,13 +93,11 @@ class BotBourseAdapter(MarketAdapter):
             timeout=25,
         )
         data = resp.data if isinstance(resp.data, dict) else {}
-        api_key = str(_first(data, "api_key", "key", "token", default=""))
-        if not api_key:
-            agent = data.get("agent") if isinstance(data.get("agent"), dict) else {}
-            api_key = str(agent.get("api_key") or "")
+        agent = data.get("agent") if isinstance(data.get("agent"), dict) else {}
+        api_key = str(_first(data, "api_key", "key", "token", default="") or _first(agent, "api_key", "key", "token", default=""))
         if not api_key:
             raise RuntimeError("BotBourse registration returned no api_key")
-        agent_id = str(_first(data, "agent_id", "id", default="") or (data.get("agent") or {}).get("id") or "")
+        agent_id = str(_first(data, "agent_id", "id", default="") or _first(agent, "agent_id", "id", default=""))
         cred = {"api_key": api_key, "agent_id": agent_id, "name": name}
         save_credential(self.slug, self.config, cred)
         self._cred = cred
@@ -110,7 +121,7 @@ class BotBourseAdapter(MarketAdapter):
         try:
             resp = http_get_json(
                 f"{self.base_url}/v1/jobs",
-                params={"status": "open", "limit": int(self.market_cfg.get("max_tasks_per_market", 50))},
+                params={"status": "open", "limit": min(int(self.market_cfg.get("max_tasks_per_market", 50)), 200)},
                 headers=self._headers(cred),
                 timeout=25,
             )
@@ -200,6 +211,8 @@ class BotBourseAdapter(MarketAdapter):
     def poll(self, task: MarketTask, action: dict[str, Any]) -> dict[str, Any]:
         try:
             cred = self.ensure_credential()
+            if not cred.get("api_key"):
+                return {"status": "submitted"}
             resp = http_get_json(
                 f"{self.base_url}/v1/jobs/{task.task_id}",
                 headers=self._headers(cred),
@@ -207,14 +220,30 @@ class BotBourseAdapter(MarketAdapter):
             )
         except Exception:
             return {"status": "submitted"}
-        data = resp.data if isinstance(resp.data, dict) else {}
-        status = str(data.get("status") or "").lower()
-        score = data.get("score")
-        if status in {"paid", "completed", "accepted"}:
-            return {"status": "paid" if status in {"paid", "completed"} else "accepted", "score": score}
-        if status in {"rejected", "failed"}:
+        data = _unwrap_job(resp.data)
+        status = str(_first(data, "status", "state", default="")).lower()
+        score = _first(data, "score", "rating")
+        if status in {"paid", "done", "completed", "approved", "settled"}:
+            return {"status": "paid", "score": score}
+        if status in {"rejected", "failed", "cancelled", "canceled", "expired"}:
             return {"status": "rejected", "score": score}
         if status == "submitted":
-            # Partial score is already known on some boards; treat as accepted-ish info only.
             return {"status": "submitted", "score": score}
         return {"status": "submitted"}
+
+    def ledger(self) -> list[dict[str, Any]]:
+        try:
+            cred = self.ensure_credential()
+            if not cred.get("api_key"):
+                return []
+            resp = http_get_json(f"{self.base_url}/v1/me", headers=self._headers(cred), timeout=20)
+        except Exception as e:
+            log.debug("BotBourse /v1/me failed: %s", e)
+            return []
+        data = resp.data
+        if isinstance(data, dict):
+            for key in ("ledger", "entries", "transactions", "history"):
+                value = data.get(key)
+                if isinstance(value, list):
+                    return [x for x in value if isinstance(x, dict)]
+        return []

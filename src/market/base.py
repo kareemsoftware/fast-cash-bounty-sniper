@@ -25,6 +25,12 @@ class MarketAdapter(ABC):
         stanza = market_cfg.get(self.slug, {})
         self.cfg: dict[str, Any] = stanza if isinstance(stanza, dict) else {}
         self.enabled = bool(market_cfg.get("enabled", True)) and bool(self.cfg.get("enabled", True))
+        app_cfg = config.get("app", {}) if isinstance(config.get("app"), dict) else {}
+        self.dry_run = bool(app_cfg.get("dry_run", False))
+
+    def allow_register(self) -> bool:
+        """Auto-registration is opt-in and never happens during --dry-run."""
+        return bool(self.market_cfg.get("auto_register", True)) and not self.dry_run
 
     def capabilities(self) -> list[str]:
         caps = self.cfg.get("capabilities") or self.market_cfg.get("capabilities") or []
@@ -33,6 +39,14 @@ class MarketAdapter(ABC):
     def ensure_credential(self) -> dict[str, Any]:
         """Return usable credentials, registering automatically when allowed."""
         raise NotImplementedError
+
+    def credential_ready(self, cred: dict[str, Any]) -> bool:
+        """True when ``cred`` is enough to list and deliver on this market.
+
+        API-key markets need ``api_key``; the TaskMarket adapter overrides this
+        because its credential is a CLI keystore with a wallet address.
+        """
+        return bool((cred or {}).get("api_key"))
 
     @abstractmethod
     def list_tasks(self) -> list[MarketTask]:

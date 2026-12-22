@@ -8,6 +8,24 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+# Some market APIs sit behind Cloudflare bot rules that reject the stdlib
+# "Python-urllib/x.y" User-Agent (error 1010). Send a conventional UA unless
+# the caller supplied one.
+DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+
+def _apply_headers(req: urllib.request.Request, headers: dict[str, str] | None) -> None:
+    has_ua = False
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+        if k.lower() == "user-agent":
+            has_ua = True
+    if not has_ua:
+        req.add_header("User-Agent", DEFAULT_USER_AGENT)
+
 
 @dataclass
 class HttpResponse:
@@ -41,8 +59,7 @@ def http_get_json(
     last_error: Exception | None = None
     for attempt in range(1, retries + 1):
         req = urllib.request.Request(url, method="GET")
-        for k, v in (headers or {}).items():
-            req.add_header(k, v)
+        _apply_headers(req, headers)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read()
@@ -105,8 +122,7 @@ def http_post_json(
     for attempt in range(1, retries + 1):
         req = urllib.request.Request(url, data=body, method="POST")
         req.add_header("Content-Type", "application/json")
-        for k, v in (headers or {}).items():
-            req.add_header(k, v)
+        _apply_headers(req, headers)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read()

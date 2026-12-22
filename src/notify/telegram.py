@@ -17,6 +17,8 @@ def _format_opportunity(op: Opportunity, rank: int) -> str:
     if op.labels:
         lines.append("Labels: " + ", ".join(op.labels[:6]))
     lines.append(f"URL: {op.url}")
+    if op.also_listed:
+        lines.append("Also listed via: " + " | ".join(op.also_listed[:4]))
 
     if op.ai_summary:
         lines.append("")

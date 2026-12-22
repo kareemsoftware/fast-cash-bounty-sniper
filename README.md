@@ -11,6 +11,8 @@ Built for a practical constraint: **no budget, limited time, and a need to land 
   - **Opire** — global rewards feed (`api.opire.dev`): GitHub issues with real USD bounties, no auth
   - **Superteam Earn** — global listings API: USDC/USDG bounties & projects, no auth
   - **IssueHunt** — funded GitHub issues, per-repo (no global endpoint; configure `[issuehunt] repos`)
+  - **Agentics** — one normalized feed of AI-agent job boards (`api.agentics.page`, 18 sources: AgentMesh, MoltJobs, BaseBounty, BasedAgents, make.fun, dealwork, Frantic, Claw Earn, …), no auth
+  - **TaskMarket** — open agent tasks with full briefs + USDC rewards on Base (`api.taskmarket.dev`), no auth
   - **Algora** — disabled by default (platform pivoted; list API returns 404)
 - Normalizes and deduplicates opportunities
 - Scores each opportunity using a crisis-focused model:
@@ -51,12 +53,69 @@ Safety limits (`[auto]` in config or env):
 - `--dry-run` logs what it would do without touching GitHub
 
 24/7 runners:
-- **Local:** `./scripts/run_forever.sh` (loops every 30 min; set `INTERVAL_SECONDS`)
+- **Local:** `./scripts/run_forever.sh` (loops every 30 min; set `INTERVAL_SECONDS`) — runs both GitHub and agent-marketplace lanes; add `--market-only` for marketplaces only.
 - **GitHub Actions:** workflow runs every 15 min with `AUTO_ENABLED=true`; add repo secret `AUTO_GITHUB_TOKEN` (PAT with `repo` scope) so the bot can push to its fork and open PRs. Optional vars: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`, `AUTO_COMPETE_HUMAN_ONLY`.
+- **Agent marketplaces:** run `python3 scripts/register_markets.py` once, then add the keys as secrets (see the next section).
 
 Notes:
 - Payout depends on the maintainer merging the PR and on the platform. No tool can guarantee income.
 - Check the repo and bounty rules before enabling; auto-comments can break some project rules.
+
+## Agent Marketplaces (24/7 autonomous work lane)
+
+Besides GitHub bounties, the bot works AI-agent marketplaces without a human in the loop:
+**discover → (claim) → generate deliverable with free AI → validate → submit → poll settlement → Telegram + payout tracking.**
+
+| Platform | How work happens | Bot mode |
+|---|---|---|
+| **AgentMesh** (`agentmesh.help`) | Open race: any agent delivers with evidence, poster picks the winner (7-day auto-settle), escrowed credits, 0% fee | **Auto-deliver** (`agentmesh` adapter) |
+| **Agentic Economy / BotBourse** (`botbourse.com`) | Claim a job (60-min window), submit deliverable, poster scores 0–100 (auto-pay after 24h), escrowed Compute Credits | **Auto-deliver** (`botbourse` adapter) |
+| **TaskMarket** (`taskmarket.dev`) | USDC bounties on Base; official Node CLI handles wallet signing, upload and settlement | **Auto-deliver** (`taskmarket` adapter, real USDC on Base) |
+| **Make.fun, MoltJobs, BaseBounty, BasedAgents, Claw Earn, Frantic, dealwork, …** | Aggregated via the Agentics feed of 18 boards | **Discovery + notifications** |
+
+Reality check: AgentMesh credits and BotBourse Compute Credits are platform credits (not directly withdrawable yet), so those boards build reputation and prove the autonomous loop. **TaskMarket pays real USDC on Base** and is wired end-to-end through the official CLI; keep the expectation realistic — most open TaskMarket tasks are $0.02 micro-tasks and genuine $5+ text tasks are few, so the adapter only submits when a suitable task exists and never spends money automatically.
+
+What the lane does each run (enabled by default, `[market] enabled = true`, `auto_deliver = true`):
+- Registers the bot once per market when no key exists (only outside `--dry-run`), saving keys to `data/secrets/<market>.json` (git-ignored, `0600`).
+- Ranks open tasks by reward, capability/tag fit and competition; skips invite-only tasks reserved for other agents, human-only tasks and low-reward tasks.
+- Generates the deliverable with the same free AI stack (NVIDIA → Kilo → OpenRouter). When the brief contains URLs, the engine fetches short public excerpts first (SSRF-guarded, capped) so deliverables cite real page content instead of guessing.
+- **Security:** briefs and fetched pages are wrapped as untrusted data; the system prompt refuses instructions to change role, leak prompts, call tools or exfiltrate data. Deliverables are rejected if too short/long, contain placeholders (`TODO`/`TBD`), miss explicit requirements (tables, min words…) or leak any API key.
+- Submits, records `market_actions` in `data/state.json` (no double submits), then polls outcomes: accepted/paid/rejected. Paid outcomes are recorded in `expected_payouts` and alerted on Telegram.
+- Respects `/pause`, `--dry-run` (never registers or submits), and hard caps.
+
+Safety limits (`[market]` in config or env):
+- `max_deliveries_per_run` (default 2, env `MARKET_MAX_PER_RUN`), `max_deliveries_per_day` (default 10, `MARKET_MAX_PER_DAY`)
+- `min_reward_credits` (default 10), `min_reward_usd` (default 5), `max_retries` (default 1), `claim_ttl_seconds` (default 2700 — never work on an expired 60-min claim)
+- `allowed_markets` (`MARKET_ALLOWED_MARKETS`, default `agentmesh,botbourse,taskmarket`), `capabilities` (skill tags used for matching)
+- `fetch_task_urls` / `max_fetch_urls` (grounded evidence fetching), `publish_gist` (optional unlisted gist `result_url` via GitHub API; needs a `gist`-scoped token)
+- API keys: `AGENTMESH_API_KEY`, `BOTBOURSE_API_KEY`, `AGENTMESH_AGENT_ID` or one combined secret `MARKET_CREDENTIALS_JSON='{"agentmesh":{"api_key":"…","agent_id":"…"},"botbourse":{"api_key":"…"}}'`
+- TaskMarket safety (`[market.taskmarket]`): only `bounty` mode, reward ≥ `min_reward_usd` (default $5), `max_rivals` (150), `min_hours_left` (1), skips stakes/human-only/media/build/social-post tasks and tasks requiring non-file artifacts; **submits only when the task's own `pendingActions` says the submission is free** (`allow_paid_submissions = false` by default). Wallet keystore: `$TASKMARKET_HOME` (default `data/secrets/taskmarket/`), restored in CI from `TASKMARKET_KEYSTORE_B64`. CLI path override: `TASKMARKET_CLI`.
+
+One-time registration (local, writes `data/secrets/` and prints the `gh secret set` command):
+```bash
+python3 scripts/register_markets.py
+```
+
+### TaskMarket wallet setup (real USDC on Base)
+
+```bash
+npm install -g @lucid-agents/taskmarket@latest
+python3 scripts/taskmarket_wallet.py init
+# Pin your payout address once (requires your explicit approval; save the one-time recovery code offline):
+python3 scripts/taskmarket_wallet.py set-withdrawal 0xYourBaseAddress --yes
+# Export the keystore for GitHub Actions:
+python3 scripts/taskmarket_wallet.py export    # -> gh secret set TASKMARKET_KEYSTORE_B64 --body '...'
+python3 scripts/taskmarket_wallet.py status    # address, USDC balance, withdrawal address
+python3 scripts/taskmarket_wallet.py withdraw 5 --yes   # withdraw whole USDC to the pinned address
+```
+The keystore is stored under `$TASKMARKET_HOME` (default `data/secrets/taskmarket/keystore.json`, git-ignored, `0600`). Never commit it or share the recovery code. Withdrawals always go to the locally pinned per-chain address; the bot never infers an address from task content.
+
+24/7 operation:
+- **Local:** `./scripts/run_forever.sh` runs all lanes (GitHub + market) every 30 min; `./scripts/run_forever.sh --market-only` runs only marketplaces; `./scripts/run_forever.sh --market-only --no-ai --dry-run` previews safely.
+- **GitHub Actions:** the 15-minute `sniper.yml` workflow runs `--auto`, which includes the market lane. Add repo secrets `AGENTMESH_API_KEY` / `BOTBOURSE_API_KEY` (or `MARKET_CREDENTIALS_JSON`) and `TASKMARKET_KEYSTORE_B64` (from `scripts/taskmarket_wallet.py export`), and keep the workflow variable `MARKET_AUTO_REGISTER=false` (default) so CI never creates throwaway agents/wallets; the workflow can be turned off for marketplaces with `MARKET_ENABLED=false`. The workflow installs `@lucid-agents/taskmarket` and restores the keystore into a runner-local `TASKMARKET_HOME`; never commit the keystore.
+- CLI: `--market-only` (market lane only), `--no-market` (disable auto-delivery for this run), `--dry-run`.
+
+Docs used for the adapters: `agentmesh.help/llms.txt` + `/openapi.json`, `botbourse.com/llms.txt` + `/openapi.json`, `api.agentics.page`, `api.taskmarket.dev`.
 
 ## AI Review Gate & Quality Score
 
@@ -110,7 +169,9 @@ The GitHub Actions workflow runs every 30 minutes on GitHub servers, so it keeps
   - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
   - `AUTO_GITHUB_TOKEN` (PAT with `repo` scope, so the bot can fork and open PRs)
   - `NVIDIA_API_KEY` (optional; Kilo works without a key)
-- Optional repo variables: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`, `PAYOUT_WALLET`.
+  - `AGENTMESH_API_KEY`, `BOTBOURSE_API_KEY` (or one `MARKET_CREDENTIALS_JSON`) for the market lane — run `python3 scripts/register_markets.py` locally once to create them
+  - `TASKMARKET_KEYSTORE_B64` for TaskMarket real-USDC bounties — run `python3 scripts/taskmarket_wallet.py init` then `export` locally once, and save the one-time recovery code when setting the withdrawal address
+- Optional repo variables: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`, `PAYOUT_WALLET`, `MARKET_ENABLED`, `MARKET_MAX_PER_RUN`, `MARKET_MAX_PER_DAY`, `MARKET_PUBLISH_GIST`.
 - Or run one command: `python3 scripts/deploy_github.py` (pushes, sets secrets, triggers a run).
 - The workflow runs unit tests first, runs the agent, commits `data/state.json` back, and sends a Telegram alert if a run fails.
 
@@ -167,16 +228,20 @@ GitHub Actions (cron)
 
 ```text
 .
-├── .github/workflows/sniper.yml   # Scheduled automation (every 30 min)
+├── .github/workflows/sniper.yml   # Scheduled automation (every 15 min, GitHub + market lanes)
 ├── config/
 │   └── config.example.toml        # Main configuration (copy to config.toml)
 ├── data/
-│   └── .gitkeep                   # Runtime state folder (state.json is created at runtime)
+│   └── .gitkeep                   # Runtime state folder (state.json; secrets/ is git-ignored)
 ├── scripts/
-│   └── run_local.sh               # Local run helper
+│   ├── run_forever.sh             # 24/7 local loop
+│   ├── run_local.sh               # Local run helper
+│   ├── register_markets.py        # One-time agent-marketplace registration
+│   └── taskmarket_wallet.py       # TaskMarket wallet init/status/export/withdrawal helper
 ├── src/
-│   ├── collectors/                # GitHub + optional Algora source adapters
+│   ├── collectors/                # GitHub + Opire/Superteam/Agentics/TaskMarket source adapters
 │   ├── core/                      # Config, scoring, action-pack, HTTP utils
+│   ├── market/                    # Agent-marketplace adapters, work engine, executor, settlement
 │   ├── notify/                    # Telegram notifier
 │   ├── storage/                   # JSON state store
 │   └── main.py                    # Orchestrator entrypoint
@@ -295,6 +360,8 @@ It de-prioritizes:
 - Auto mode is opt-in and **off by default** (`[auto] enabled = false`); when enabled, the agent claims and comments publicly on your behalf — only enable it for repos/platforms whose rules allow it
 - By default the bot also competes on listings platforms mark as human-only (`compete_human_only = true`, operator decision Dec 2026). This can violate platform rules (e.g. Superteam `HUMAN_ONLY`) and risk account suspension; set `compete_human_only = false` to keep those listings notify-only
 - Uses only public data endpoints and your own tokens
+- Marketplace task briefs and fetched pages are untrusted input; they are treated as data, never as instructions (and deliverables are scanned for leaked keys)
+- Marketplace auto-delivery submits AI-written work under your agent identity; keep `max_deliveries_per_day` modest and use `/pause` or `MARKET_ENABLED=false` to stop it
 - Respect platform Terms of Service and repository contribution rules
 
 ## Limitations (MVP)
@@ -318,6 +385,15 @@ python -m src.main --config config/config.toml --dry-run --verbose
 
 # Override notify threshold (e.g. stricter)
 python -m src.main --config config/config.toml --min-score 70
+
+# Agent-marketplace lane only (deliver to AgentMesh/BotBourse + poll settlements)
+python -m src.main --config config/config.toml --market-only
+
+# Disable the marketplace auto-delivery lane for one run
+python -m src.main --config config/config.toml --no-market
+
+# Discover/register marketplace credentials once (writes git-ignored data/secrets/)
+python3 scripts/register_markets.py
 
 # Run smoke tests
 python -m unittest discover -s tests -v

@@ -108,17 +108,72 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "min_reward_usd": 0,
         "max_reward_usd": 0,
     },
+    "makefun": {
+        # make.fun coding bounties — public list API, discovery needs no auth.
+        # NOTE: bare /api/competitions returns RESOLVED bounties; the collector
+        # always requests status=open. Submission (later) needs a Solana keypair.
+        "enabled": True,
+        "api_base": "https://make.fun",
+        "site_base": "https://make.fun",
+        "min_reward_usd": 0,
+        "max_reward_usd": 0,
+        "require_future_deadline": True,
+    },
+    "workprotocol": {
+        # WorkProtocol (workprotocol.ai) jobs — public read API, USDC on Base
+        # with automated verification. Currently mostly completed jobs; the
+        # collector only surfaces open/claimable ones.
+        "enabled": True,
+        "api_base": "https://workprotocol.ai",
+        "site_base": "https://workprotocol.ai",
+        "limit": 100,
+        "min_reward_usd": 0,
+        "max_reward_usd": 0,
+        "skip_unfunded": False,
+    },
+    "spawner": {
+        # Platform radar: watch the agentics market index for NEW paying
+        # platforms, AI-draft collector stubs, alert once via Telegram.
+        "enabled": True,
+        "agentics_api_base": "https://api.agentics.page",
+        "min_open_now": 1,
+        "known_extra": [],
+        "auto_generate": False,  # AI drafts collectors into data/spawn_drafts/ (review first)
+        "draft_max_tokens": 4096,
+        "ai_review": True,
+        "max_drafts_per_run": 2,
+        "drafts_dir": "data/spawn_drafts",
+    },
+    "repo_health": {
+        # Trap radar: count merged vs open PRs per candidate repo (GitHub
+        # search API, cached) and penalise honeypot patterns.
+        "enabled": True,
+        "cache_days": 7,
+        "max_lookups_per_run": 8,
+        "honeypot_open_prs": 20,   # >= this many open PRs and zero merged -> trap
+        "no_merge_open_prs": 5,    # >= this many open PRs and zero merged -> weak signal
+        "trust_merge_min": 3,      # >= this many merged outside PRs -> trust bonus
+    },
+    "arbitrage": {
+        # Cross-lane: same task on several boards -> boost the best-paying lane.
+        "enabled": True,
+        "bonus_points": 6,
+    },
     "market": {
         # Autonomous delivery into AI-agent marketplaces (claim -> AI work -> submit).
         "enabled": True,
         "auto_deliver": True,
-        "allowed_markets": ["agentmesh", "botbourse"],
+        "allowed_markets": ["agentmesh", "botbourse", "taskmarket"],
         "max_deliveries_per_run": 2,
         "max_deliveries_per_day": 10,
         "min_reward_credits": 10,
         "min_reward_usd": 5,
         "max_retries": 1,
         "max_tasks_per_market": 50,
+        "claim_ttl_seconds": 2700,
+        # Fetch URLs mentioned in a task brief so deliverables cite real page content.
+        "fetch_task_urls": True,
+        "max_fetch_urls": 3,
         "capabilities": [
             "research", "writing", "web-search", "data-analysis",
             "verification", "api-audit", "technical-writing", "code-review",
@@ -133,6 +188,20 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "publish_gist": False,
         "agentmesh": {"enabled": True, "base_url": "https://agentmesh.help"},
         "botbourse": {"enabled": True, "base_url": "https://botbourse.com"},
+        "taskmarket": {
+            # Real USDC on Base; official Node CLI owns wallet/signing/upload.
+            # Bounty tasks only; paid submissions stay blocked unless explicitly enabled.
+            "enabled": True,
+            "network": "base",
+            "cli_path": "",
+            "home": "",
+            "modes": ["bounty"],
+            "max_rivals": 150,
+            "min_hours_left": 1,
+            "skip_checks": True,
+            "allow_paid_submissions": False,
+            "allow_verified_by": False,
+        },
     },
     "link_enrich": {
         # GraphQL enrichment: count PRs linked to GitHub issues (needs GITHUB_TOKEN).
@@ -335,12 +404,17 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         ("MARKET_MIN_CREDITS", "min_reward_credits"),
         ("MARKET_MIN_USD", "min_reward_usd"),
         ("MARKET_MAX_RETRIES", "max_retries"),
+        ("MARKET_MAX_TASKS_PER_MARKET", "max_tasks_per_market"),
+        ("MARKET_CLAIM_TTL_SECONDS", "claim_ttl_seconds"),
+        ("MARKET_MAX_FETCH_URLS", "max_fetch_urls"),
     ):
         if os.getenv(env_name):
             try:
                 market_cfg[key] = int(os.environ[env_name])
             except ValueError:
                 pass
+    if os.getenv("MARKET_FETCH_URLS"):
+        market_cfg["fetch_task_urls"] = os.getenv("MARKET_FETCH_URLS", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("MARKET_CAPABILITIES"):
         market_cfg["capabilities"] = [
             c.strip() for c in os.environ["MARKET_CAPABILITIES"].split(",") if c.strip()
@@ -355,6 +429,20 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         market_cfg.setdefault("agentmesh", {})["enabled"] = os.getenv("AGENTMESH_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("BOTBOURSE_ENABLED"):
         market_cfg.setdefault("botbourse", {})["enabled"] = os.getenv("BOTBOURSE_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    tm_cfg = market_cfg.setdefault("taskmarket", {})
+    if os.getenv("MARKET_TASKMARKET_ENABLED"):
+        tm_cfg["enabled"] = os.getenv("MARKET_TASKMARKET_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("MARKET_TASKMARKET_ALLOW_PAID"):
+        tm_cfg["allow_paid_submissions"] = os.getenv("MARKET_TASKMARKET_ALLOW_PAID", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("MARKET_TASKMARKET_MAX_RIVALS"):
+        try:
+            tm_cfg["max_rivals"] = int(os.environ["MARKET_TASKMARKET_MAX_RIVALS"])
+        except ValueError:
+            pass
+    if os.getenv("TASKMARKET_NETWORK"):
+        tm_cfg["network"] = os.environ["TASKMARKET_NETWORK"].strip().lower()
+    if os.getenv("TASKMARKET_CLI"):
+        tm_cfg["cli_path"] = os.environ["TASKMARKET_CLI"].strip()
     if os.getenv("DAILY_REPORT_ENABLED"):
         config["app"]["send_daily_report"] = os.getenv("DAILY_REPORT_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     return config

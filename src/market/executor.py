@@ -12,7 +12,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 from src.market.base import MarketAdapter
-from src.market.models import MarketTask
+from src.market.models import MarketTask, WorkResult
+from src.market.publish import publish_deliverable_gist
 from src.market.registry import build_adapters
 from src.market.work import WorkEngine
 from src.notify.telegram import send_telegram_text
@@ -26,8 +27,25 @@ _WORK_BONUS_WORDS = (
 )
 
 
+def _now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
 def _today() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def _parse_ts(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        text = str(value).replace("Z", "+00:00")
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except ValueError:
+        return None
 
 
 def _market_actions(state: StateStore) -> list[dict[str, Any]]:
@@ -54,11 +72,9 @@ def _already_acted(state: StateStore, action_id: str, max_retries: int) -> bool:
     if not entry:
         return False
     status = str(entry.get("status") or "")
-    if status in {"submitted", "accepted", "paid", "dry_run"}:
+    if status in {"submitted", "accepted", "paid", "dry_run", "rejected", "skipped"}:
         return True
-    if status == "rejected":
-        return True
-    if int(entry.get("retry_count", 0)) >= max_retries:
+    if int(entry.get("retry_count", 0)) > max_retries:
         return True
     return False
 
@@ -68,7 +84,9 @@ def _deliveries_today(state: StateStore) -> int:
     return sum(
         1
         for a in _market_actions(state)
-        if str(a.get("at", "")).startswith(today) and a.get("status") in {"submitted", "accepted", "paid"}
+        if str(a.get("at", "")).startswith(today)
+        and str(a.get("submitted_at", "")).startswith(today)
+        and a.get("status") in {"submitted", "accepted", "paid"}
     )
 
 
@@ -85,7 +103,12 @@ def _work_bonus(task: MarketTask) -> float:
     return 3.0 if any(w in text for w in _WORK_BONUS_WORDS) else 0.0
 
 
-def rank_candidates(tasks: list[MarketTask], caps: list[str], min_reward_usd: float, min_reward_credits: float) -> list[MarketTask]:
+def rank_candidates(
+    tasks: list[MarketTask],
+    caps: list[str],
+    min_reward_usd: float,
+    min_reward_credits: float,
+) -> list[MarketTask]:
     eligible: list[tuple[float, MarketTask]] = []
     for task in tasks:
         if task.reserved_for:
@@ -162,8 +185,9 @@ class MarketExecutor:
             min_reward_credits = float(self.market_cfg.get("min_reward_credits", 10))
             min_reward_usd = float(self.market_cfg.get("min_reward_usd", 5))
             max_retries = int(self.market_cfg.get("max_retries", 1))
+            claim_ttl = int(self.market_cfg.get("claim_ttl_seconds", 2700))
         except (TypeError, ValueError):
-            per_run, per_day, min_reward_credits, min_reward_usd, max_retries = 2, 10, 10.0, 5.0, 1
+            per_run, per_day, min_reward_credits, min_reward_usd, max_retries, claim_ttl = 2, 10, 10.0, 5.0, 1, 2700
         caps = [str(c) for c in (self.market_cfg.get("capabilities") or [])]
 
         adapters = self._allowed_adapters()
@@ -172,12 +196,14 @@ class MarketExecutor:
         result["enabled"] = True
 
         # 1) Gather candidates from every allowed market (fresh, not from the collector cache).
-        pool: list[tuple[MarketAdapter, MarketTask]] = []
+        ranked_by_market: dict[str, list[tuple[MarketAdapter, MarketTask]]] = {}
         for adapter in adapters:
             try:
                 cred = adapter.ensure_credential()
-                if not cred.get("api_key"):
-                    result["errors"].append(f"{adapter.slug}: no credentials (set API key env or enable auto_register)")
+                if not adapter.credential_ready(cred):
+                    result["errors"].append(
+                        f"{adapter.slug}: no usable credentials (check README setup or enable auto_register)"
+                    )
                     continue
                 tasks = adapter.list_tasks()
             except Exception as e:
@@ -187,29 +213,28 @@ class MarketExecutor:
             result["markets"].append(adapter.slug)
             result["scanned"] += len(tasks)
             ranked = rank_candidates(tasks, caps, min_reward_usd, min_reward_credits)
-            for task in ranked[: max(per_run * 4, 8)]:
-                pool.append((adapter, task))
+            if ranked:
+                ranked_by_market[adapter.slug] = [(adapter, t) for t in ranked[: max(per_run * 4, 8)]]
 
-        if not pool:
+        if not ranked_by_market:
             return result
 
-        # Interleave markets so one board cannot starve the others.
+        # Round-robin across markets so one board cannot starve the others; each
+        # market's own list is already ordered by rank score.
         ordered: list[tuple[MarketAdapter, MarketTask]] = []
-        by_market: dict[str, list[tuple[MarketAdapter, MarketTask]]] = {}
-        for adapter, task in pool:
-            by_market.setdefault(adapter.slug, []).append((adapter, task))
-        while any(by_market.values()):
-            for slug in list(by_market):
-                if by_market[slug]:
-                    ordered.append(by_market[slug].pop(0))
-        ordered.sort(key=lambda pair: -_capability_bonus(pair[1], caps))
-        # Keep the per-market interleave but prefer higher-value work first within the top window.
-        ordered = ordered[: per_run * 3]
+        while any(ranked_by_market.values()):
+            for slug in list(ranked_by_market):
+                bucket = ranked_by_market[slug]
+                if bucket:
+                    ordered.append(bucket.pop(0))
 
         # 2) Work through candidates until caps are reached.
         delivered_this_run = 0
+        max_attempts = max(per_run if dry_run else per_run * 3, 1)
         for adapter, task in ordered:
             if delivered_this_run >= per_run:
+                break
+            if result["attempted"] >= max_attempts:
                 break
             if _deliveries_today(self.state) >= per_day:
                 result["errors"].append(f"daily market delivery limit reached ({per_day})")
@@ -218,7 +243,15 @@ class MarketExecutor:
             if _already_acted(self.state, action_id, max_retries):
                 continue
             result["attempted"] += 1
-            outcome = self._attempt(adapter, task, action_id, dry_run=dry_run, retry_entry=_find_action(self.state, action_id))
+            outcome = self._attempt(
+                adapter,
+                task,
+                action_id,
+                dry_run=dry_run,
+                retry_entry=_find_action(self.state, action_id),
+                claim_ttl=claim_ttl,
+                max_retries=max_retries,
+            )
             result["actions"].append(outcome)
             if outcome.get("status") == "submitted":
                 result["submitted"] += 1
@@ -230,7 +263,7 @@ class MarketExecutor:
                 )
             elif outcome.get("claimed"):
                 result["claimed"] += 1
-            if outcome.get("status") in {"failed", "claim_failed", "rejected"}:
+            if outcome.get("status") in {"failed", "claim_failed", "claim_expired"}:
                 result["errors"].append(f"{action_id}: {outcome.get('error', '')}")
             try:
                 self.state.save()
@@ -246,6 +279,8 @@ class MarketExecutor:
         *,
         dry_run: bool,
         retry_entry: dict[str, Any] | None,
+        claim_ttl: int = 2700,
+        max_retries: int = 1,
     ) -> dict[str, Any]:
         action = retry_entry or {
             "id": action_id,
@@ -256,14 +291,14 @@ class MarketExecutor:
             "reward": task.reward_value,
             "reward_unit": task.reward_unit,
             "status": "new",
-            "at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "at": _now(),
             "retry_count": 0,
         }
-        action["at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        action["at"] = _now()
 
         if dry_run:
             action["status"] = "dry_run"
-            action["would"] = "claim + generate + deliver"
+            action["would"] = "claim + generate + deliver" if adapter.requires_claim else "generate + deliver"
             if retry_entry is None:
                 _record_action(self.state, action)
             return {"id": action_id, "status": "dry_run", "task": task.title}
@@ -271,50 +306,86 @@ class MarketExecutor:
         if retry_entry is None:
             _record_action(self.state, action)
 
+        def _fail(status: str, error: str) -> dict[str, Any]:
+            action["status"] = status
+            action["retry_count"] = int(action.get("retry_count", 0)) + 1
+            action["error"] = error[:500]
+            return {
+                "id": action_id,
+                "status": status,
+                "claimed": status == "claimed",
+                "error": action["error"],
+            }
+
         # Claim first when the platform requires it (BotBourse: 60-min submit window).
-        if adapter.requires_claim and action.get("status") not in {"claimed"}:
+        if adapter.requires_claim and action.get("status") != "claimed":
             try:
                 claimed = adapter.claim(task)
             except Exception as e:
                 claimed = False
-                action["error"] = f"claim failed: {e}"
+                error = f"claim failed: {e}"
+            else:
+                error = "" if claimed else "claim rejected by platform"
             if not claimed:
-                action["status"] = "claim_failed"
-                action["retry_count"] = int(action.get("retry_count", 0)) + 1
-                action.setdefault("error", "claim failed")
-                return {"id": action_id, "status": "claim_failed", "error": action["error"]}
+                return _fail("claim_failed", error or "claim failed")
             action["status"] = "claimed"
-            action["claimed_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+            action["claimed_at"] = _now()
+            action.pop("error", None)
+        elif adapter.requires_claim and action.get("status") == "claimed":
+            claimed_dt = _parse_ts(action.get("claimed_at"))
+            age = (datetime.now(timezone.utc) - claimed_dt).total_seconds() if claimed_dt else None
+            if age is not None and age > claim_ttl:
+                # The submission window has closed; do not burn AI work on a dead claim.
+                return _fail("claim_expired", f"claim window expired ({int(age)}s old)")
 
         # Generate the work product.
         try:
             cred = adapter.ensure_credential()
-            secrets = [str(cred.get("api_key") or "")]
+            secrets = [str(cred.get("api_key") or "")] if cred.get("api_key") else []
         except Exception:
             secrets = []
         work = self.engine.generate(task, max_chars=adapter.max_deliverable_chars, secrets=secrets)
         action["work_notes"] = work.notes
         action["work_provider"] = work.provider
         if not work.ok:
-            action["status"] = "claimed" if action.get("status") == "claimed" else "failed"
-            if action["status"] != "claimed":
-                action["retry_count"] = int(action.get("retry_count", 0)) + 1
-            action["error"] = work.notes or "work generation failed"
-            return {"id": action_id, "status": action["status"], "claimed": action.get("status") == "claimed", "error": action["error"]}
+            return _fail("claimed" if action.get("status") == "claimed" else "failed", work.notes or "work generation failed")
+
+        # Optional evidence URL (AgentMesh encourages result_url alongside result_summary).
+        if not work.evidence_url and self.market_cfg.get("publish_gist", False):
+            try:
+                work.evidence_url = publish_deliverable_gist(task, work, self.config)
+            except Exception as e:
+                log.debug("Gist publish skipped: %s", e)
 
         # Submit the deliverable.
         try:
             resp = adapter.deliver(task, work)
         except Exception as e:
-            action["status"] = "claimed" if action.get("status") == "claimed" else "failed"
-            if action["status"] != "claimed":
-                action["retry_count"] = int(action.get("retry_count", 0)) + 1
-            action["error"] = f"deliver failed: {e}"
-            return {"id": action_id, "status": action["status"], "claimed": action.get("status") == "claimed", "error": action["error"]}
+            error_text = f"deliver failed: {e}"
+            if getattr(e, "non_retryable", False):
+                action["status"] = "skipped"
+                action["skipped_at"] = _now()
+                action["error"] = str(e)[:500]
+                return {"id": action_id, "status": "skipped", "error": action["error"]}
+            return _fail("claimed" if action.get("status") == "claimed" else "failed", error_text)
 
         action["status"] = "submitted"
-        action["submitted_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-        action["delivery"] = {k: resp.get(k) for k in ("delivery_id", "id", "submission_id", "success", "ok") if isinstance(resp, dict) and k in resp}
+        action["submitted_at"] = _now()
+        resp_dict = resp if isinstance(resp, dict) else {}
+        delivery_id = str(
+            resp_dict.get("delivery_id")
+            or resp_dict.get("id")
+            or resp_dict.get("submission_id")
+            or resp_dict.get("claim_id")
+            or ""
+        )
+        if delivery_id:
+            action["delivery_id"] = delivery_id
+        action["delivery"] = {
+            k: resp_dict.get(k)
+            for k in ("delivery_id", "id", "submission_id", "success", "ok", "status")
+            if k in resp_dict
+        }
         action["work_chars"] = len(work.text)
         action["deliverable"] = work.text[:4000]
         action.pop("error", None)

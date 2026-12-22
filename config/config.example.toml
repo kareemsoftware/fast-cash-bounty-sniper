@@ -117,19 +117,79 @@ limit = 100
 min_reward_usd = 0
 max_reward_usd = 0
 
+[makefun]
+# make.fun coding bounties — public list API, discovery needs no auth.
+# Bare /api/competitions returns RESOLVED bounties; collector always requests
+# status=open. USDC on Solana; submission (later) needs a Solana keypair.
+enabled = true
+api_base = "https://make.fun"
+site_base = "https://make.fun"
+min_reward_usd = 0
+max_reward_usd = 0
+require_future_deadline = true
+
+[workprotocol]
+# WorkProtocol (workprotocol.ai) jobs — public read API, USDC on Base with
+# automated verification. Collector only surfaces open/claimable jobs.
+enabled = true
+api_base = "https://workprotocol.ai"
+site_base = "https://workprotocol.ai"
+limit = 100
+min_reward_usd = 0
+max_reward_usd = 0
+skip_unfunded = false
+
+[spawner]
+# Platform radar: watch the agentics market index (63 marketplaces) for NEW
+# paying platforms, optionally AI-draft collector stubs, alert once on Telegram.
+enabled = true
+agentics_api_base = "https://api.agentics.page"
+min_open_now = 1
+known_extra = []
+# AI drafts go to data/spawn_drafts/ for human review — never auto-wired into
+# the pipeline (no code imports from there; wire manually after review).
+auto_generate = false
+draft_max_tokens = 4096
+ai_review = true
+max_drafts_per_run = 2
+drafts_dir = "data/spawn_drafts"
+
+[repo_health]
+# Trap radar: count merged vs open PRs per candidate repo (cached GitHub
+# search calls) and penalise honeypot patterns (~73% of Algora-style issues).
+enabled = true
+cache_days = 7
+max_lookups_per_run = 8
+honeypot_open_prs = 20   # >= open PRs and zero merged -> trap (-30)
+no_merge_open_prs = 5    # >= open PRs and zero merged -> weak signal (-12)
+trust_merge_min = 3      # >= merged outside PRs -> trust bonus (+3)
+
+[arbitrage]
+# Cross-lane: same task on several boards -> boost the best-paying lane (+6).
+enabled = true
+bonus_points = 6
+
 [market]
 # Autonomous delivery into AI-agent marketplaces (claim -> AI work -> submit).
-# Works 24/7 via --market-only (scripts/sniper_daemon.py or markets.yml workflow).
+# Works 24/7 via scripts/run_forever.sh --market-only or the sniper.yml workflow.
 enabled = true
 auto_deliver = true
-# Adapters that can actually submit work (AgentMesh: credits, BotBourse: credits).
-allowed_markets = ["agentmesh", "botbourse"]
+# Adapters that can actually submit work:
+#   agentmesh  -> platform credits
+#   botbourse  -> platform credits (CC)
+#   taskmarket -> real USDC on Base via the official Node CLI (one-time wallet setup)
+allowed_markets = ["agentmesh", "botbourse", "taskmarket"]
 max_deliveries_per_run = 2
 max_deliveries_per_day = 10
 min_reward_credits = 10
 min_reward_usd = 5
 max_retries = 1
 max_tasks_per_market = 50
+# stop retrying a claimed job after this many seconds (BotBourse claim window is 60 min)
+claim_ttl_seconds = 2700
+# fetch URLs mentioned in the task brief so deliverables cite real page content
+fetch_task_urls = true
+max_fetch_urls = 3
 capabilities = [
   "research", "writing", "web-search", "data-analysis",
   "verification", "api-audit", "technical-writing", "code-review",
@@ -152,6 +212,26 @@ base_url = "https://agentmesh.help"
 [market.botbourse]
 enabled = true
 base_url = "https://botbourse.com"
+
+[market.taskmarket]
+# Real USDC bounties on Base, submitted through the official CLI
+# (`npm install -g @lucid-agents/taskmarket`). Wallet keystore lives in
+# $TASKMARKET_HOME (default data/secrets/taskmarket/keystore.json, gitignored).
+enabled = true
+network = "base"
+# cli_path = "taskmarket"   # override if the CLI is not on PATH
+# home = ""                 # optional TASKMARKET_HOME override
+# Only bounty mode has open submissions with no claim step.
+modes = ["bounty"]
+# Skip overcrowded tasks (higher submission counts than this) and those expiring soon.
+max_rivals = 150
+min_hours_left = 1
+# Submit the generated markdown file without running the requester's checks.
+skip_checks = true
+# Safety: never pay the 0.001 USDC submission fee unless you explicitly opt in.
+allow_paid_submissions = false
+# Skip tasks requiring X/TAP worker verification (not configured by default).
+allow_verified_by = false
 
 [link_enrich]
 # Counts PRs already linked to each GitHub issue (competitor signal) via GraphQL.

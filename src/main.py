@@ -17,15 +17,19 @@ from src.collectors.agentics import collect_agentics_jobs
 from src.collectors.algora import collect_algora_bounties
 from src.collectors.github_search import search_github_issues
 from src.collectors.issuehunt import collect_issuehunt_bounties
+from src.collectors.makefun import collect_makefun_bounties
 from src.collectors.opire import collect_opire_bounties
 from src.collectors.superteam import collect_superteam_listings
 from src.collectors.taskbounty import collect_taskbounty_bounties
 from src.collectors.taskmarket import collect_taskmarket_tasks
+from src.collectors.workprotocol import collect_workprotocol_jobs
 from src.core.action_pack import build_action_pack
+from src.core.arbitrage import apply_arbitrage
 from src.core.config import load_config
 from src.core.learning import apply_learning
 from src.core.link_enrich import enrich_linked_prs
 from src.core.models import Opportunity, utc_now_iso
+from src.core.repo_health import apply_repo_health
 from src.core.repo_meta import apply_repo_meta
 from src.core.score import score_opportunity
 from src.health import run_health_checks
@@ -93,6 +97,8 @@ def merge_opportunities(items: list[Opportunity]) -> list[Opportunity]:
 MARKET_COLLECTORS = (
     ("Agentics", collect_agentics_jobs),
     ("TaskMarket", collect_taskmarket_tasks),
+    ("make.fun", collect_makefun_bounties),
+    ("WorkProtocol", collect_workprotocol_jobs),
 )
 
 
@@ -147,6 +153,7 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Agent-marketplace lane only: collect agent jobs, deliver work, poll settlements",
     )
+    parser.add_argument("--no-market", action="store_true", help="Disable the agent-marketplace lane for this run")
     return parser.parse_args()
 
 
@@ -165,6 +172,8 @@ def main() -> int:
         config["ai"]["providers_order"] = [args.ai_provider]
     if args.auto:
         config["auto"]["enabled"] = True
+    if args.no_market:
+        config.setdefault("market", {})["enabled"] = False
 
     setup_logging(config.get("app", {}).get("log_level", "INFO"))
 
@@ -225,7 +234,29 @@ def main() -> int:
     ranked = rank_and_prepare(merged, config, state)
     if not args.market_only:
         apply_repo_meta(ranked, config, state)
-    ranked.sort(key=lambda x: (x.score, x.updated_at or "", x.created_at or ""), reverse=True)
+        # Trap radar: honeypot-repo detection from real merge history (cached,
+        # bounded GitHub search calls).
+        try:
+            health_result = apply_repo_health(ranked, config, state)
+            if health_result.get("flagged") or health_result.get("trusted"):
+                log.info(
+                    "Repo health: checked=%s flagged=%s trusted=%s",
+                    health_result.get("checked", 0),
+                    health_result.get("flagged", 0),
+                    health_result.get("trusted", 0),
+                )
+        except Exception as e:
+            log.warning("Repo health pass error: %s", e)
+        # Cross-lane arbitrage: same task on multiple boards -> boost best lane.
+        try:
+            arb_result = apply_arbitrage(ranked, config)
+        except Exception as e:
+            arb_result = {"groups": 0, "boosted": 0}
+            log.warning("Arbitrage pass error: %s", e)
+        ranked.sort(key=lambda x: (x.score, x.updated_at or "", x.created_at or ""), reverse=True)
+    else:
+        health_result = {"checked": 0, "flagged": 0, "trusted": 0}
+        arb_result = {"groups": 0, "boosted": 0}
 
     # Mark seen + find new
     new_items: list[Opportunity] = []
@@ -265,28 +296,29 @@ def main() -> int:
     # Agent-marketplace lane: claim -> AI deliverable -> submit, then poll settlements.
     market_result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "submitted": 0, "errors": []}
     settlement_result: dict[str, Any] = {"checked": 0, "accepted": 0, "paid": 0, "rejected": 0, "errors": []}
-    try:
-        market_result = MarketExecutor(config, state).run()
-        if market_result.get("enabled"):
-            log.info(
-                "Market lane: scanned=%s attempted=%s submitted=%s errors=%s",
-                market_result.get("scanned"),
-                market_result.get("attempted"),
-                market_result.get("submitted"),
-                len(market_result.get("errors", [])),
-            )
-        settlement_result = poll_market_settlements(config, state)
-        if settlement_result.get("checked"):
-            log.info(
-                "Market settlement: checked=%s accepted=%s paid=%s rejected=%s",
-                settlement_result.get("checked"),
-                settlement_result.get("accepted"),
-                settlement_result.get("paid"),
-                settlement_result.get("rejected"),
-            )
-    except Exception as e:
-        market_result["errors"] = [*market_result.get("errors", []), str(e)]
-        log.exception("Market lane error: %s", e)
+    if config.get("market", {}).get("enabled", True):
+        try:
+            market_result = MarketExecutor(config, state).run()
+            if market_result.get("enabled"):
+                log.info(
+                    "Market lane: scanned=%s attempted=%s submitted=%s errors=%s",
+                    market_result.get("scanned"),
+                    market_result.get("attempted"),
+                    market_result.get("submitted"),
+                    len(market_result.get("errors", [])),
+                )
+            settlement_result = poll_market_settlements(config, state)
+            if settlement_result.get("checked"):
+                log.info(
+                    "Market settlement: checked=%s accepted=%s paid=%s rejected=%s",
+                    settlement_result.get("checked"),
+                    settlement_result.get("accepted"),
+                    settlement_result.get("paid"),
+                    settlement_result.get("rejected"),
+                )
+        except Exception as e:
+            market_result["errors"] = [*market_result.get("errors", []), str(e)]
+            log.exception("Market lane error: %s", e)
 
     # Track submitted PRs: mark merged/closed, alert, request payout after merge.
     if args.market_only:
@@ -321,6 +353,25 @@ def main() -> int:
         except Exception as e:
             ci_result = {"errors": [str(e)]}
             log.warning("CI fix loop error: %s", e)
+
+    # Platform radar: watch the agentics market index for NEW paying platforms,
+    # AI-draft collectors for them, alert once via Telegram.
+    spawner_result: dict[str, Any] = {"enabled": False, "new_platforms": 0, "drafted": 0, "errors": []}
+    if not args.market_only:
+        try:
+            from src.auto.spawn import run_platform_radar
+
+            spawner_result = run_platform_radar(config, state)
+            if spawner_result.get("new_platforms"):
+                log.info(
+                    "Platform radar: new=%s drafted=%s alerted=%s",
+                    spawner_result.get("new_platforms"),
+                    spawner_result.get("drafted"),
+                    spawner_result.get("alerted"),
+                )
+        except Exception as e:
+            spawner_result["errors"] = [str(e)]
+            log.warning("Platform radar error: %s", e)
 
     # Items already claimed/submitted by auto mode need no Telegram alert.
     notifiable = [op for op in notifiable if op.status not in {"claimed", "submitted"}]
@@ -394,6 +445,11 @@ def main() -> int:
         "prs_closed": pr_result.get("closed", 0),
         "ci_fixed": ci_result.get("fixed", 0),
         "ci_fix_errors": ci_result.get("errors", []),
+        "repo_health_flagged": health_result.get("flagged", 0),
+        "arbitrage_groups": arb_result.get("groups", 0),
+        "arbitrage_boosted": arb_result.get("boosted", 0),
+        "new_platforms": spawner_result.get("new_platforms", 0),
+        "spawner_drafts": spawner_result.get("drafted", 0),
     }
     state.record_run(summary)
     state.prune_seen()

@@ -22,6 +22,8 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
     enriched = sum(int(r.get("ai_enriched") or 0) for r in runs)
     claimed = sum(int(r.get("auto_claimed") or 0) for r in runs)
     submitted = sum(int(r.get("auto_submitted") or 0) for r in runs)
+    market_submitted = sum(int(r.get("market_submitted") or 0) for r in runs)
+    market_paid = sum(int(r.get("market_paid") or 0) for r in runs)
 
     actions = state.data.get("auto_actions") or []
     actions_today = [a for a in actions if str(a.get("at", "")).startswith(today)]
@@ -33,6 +35,7 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
         f"Runs today: {len(runs)} | fetched: {fetched} | new: {new_count}",
         f"Alerts sent: {notified} | AI-enriched: {enriched}",
         f"Claims today: {claimed} | PRs opened today: {submitted}",
+        f"Market deliveries today: {market_submitted} | payouts confirmed: {market_paid}",
         f"All-time: PRs opened {total_submitted} | merged {total_merged}",
         f"Review quality (avg score): {_avg_review_score(state.data.get('auto_actions') or [])}",
     ]
@@ -40,8 +43,10 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
     if payouts:
         pending = [p for p in payouts if not p.get("paid_confirmed")]
         pending_total = sum(float(p.get("amount_usd") or 0) for p in pending)
+        pending_credits = sum(float(p.get("credits") or 0) for p in pending if p.get("credits"))
+        credits_text = f" + {pending_credits:g} credits" if pending_credits else ""
         lines.append(
-            f"Expected payouts (merged PRs): {len(pending)} pending ≈ ${pending_total:.0f}"
+            f"Expected payouts: {len(pending)} pending ≈ ${pending_total:.0f}{credits_text}"
             f" | {len(payouts)} recorded total"
         )
     if payments_state is not None:
@@ -81,6 +86,14 @@ def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any
         f"All-time: PRs opened {total_submitted} | merged {total_merged}",
         f"Review quality (avg score): {_avg_review_score(state.data.get('auto_actions') or [])}",
     ]
+    month_market = [
+        a for a in (state.data.get("market_actions") or [])
+        if str(a.get("submitted_at") or a.get("at") or "").startswith(month)
+    ]
+    if month_market:
+        m_submitted = sum(1 for a in month_market if a.get("status") in {"submitted", "accepted", "paid"})
+        m_paid = sum(1 for a in month_market if a.get("status") == "paid")
+        lines.append(f"Market deliveries: {m_submitted} submitted | {m_paid} paid")
     month_payouts = [
         p for p in (state.data.get("expected_payouts") or []) if str(p.get("merged_at") or "").startswith(month)
     ]

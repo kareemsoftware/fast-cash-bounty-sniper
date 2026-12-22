@@ -49,6 +49,11 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
+      - name: Install TaskMarket CLI
+        # Official CLI handles wallet signing, artifact upload and x402 payments.
+        if: ${{ vars.MARKET_TASKMARKET_ENABLED != 'false' }}
+        run: npm install -g @lucid-agents/taskmarket@latest
+
       - name: Run bounty sniper
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -70,6 +75,24 @@ jobs:
           # Compete on listings platforms mark as human-only (Superteam HUMAN_ONLY).
           AUTO_COMPETE_HUMAN_ONLY: ${{ vars.AUTO_COMPETE_HUMAN_ONLY || 'true' }}
           PAYOUT_WALLET: ${{ vars.PAYOUT_WALLET || '0x336B69ce5708b83c388F9d41F1D2fA8CEB409551' }}
+          # Agent marketplaces lane (runs automatically inside this job).
+          MARKET_ENABLED: ${{ vars.MARKET_ENABLED || 'true' }}
+          MARKET_AUTO_REGISTER: ${{ vars.MARKET_AUTO_REGISTER || 'false' }}
+          MARKET_ALLOWED_MARKETS: ${{ vars.MARKET_ALLOWED_MARKETS || 'agentmesh,botbourse,taskmarket' }}
+          MARKET_MAX_PER_RUN: ${{ vars.MARKET_MAX_PER_RUN || '2' }}
+          MARKET_MAX_PER_DAY: ${{ vars.MARKET_MAX_PER_DAY || '10' }}
+          MARKET_MIN_CREDITS: ${{ vars.MARKET_MIN_CREDITS || '10' }}
+          MARKET_PUBLISH_GIST: ${{ vars.MARKET_PUBLISH_GIST || 'false' }}
+          AGENTMESH_API_KEY: ${{ secrets.AGENTMESH_API_KEY }}
+          AGENTMESH_AGENT_ID: ${{ secrets.AGENTMESH_AGENT_ID }}
+          BOTBOURSE_API_KEY: ${{ secrets.BOTBOURSE_API_KEY }}
+          MARKET_CREDENTIALS_JSON: ${{ secrets.MARKET_CREDENTIALS_JSON }}
+          # TaskMarket: base64 of data/secrets/taskmarket/keystore.json.
+          # Generate with: python3 scripts/taskmarket_wallet.py export
+          TASKMARKET_KEYSTORE_B64: ${{ secrets.TASKMARKET_KEYSTORE_B64 }}
+          TASKMARKET_HOME: ${{ github.workspace }}/data/secrets/taskmarket
+          MARKET_TASKMARKET_ALLOW_PAID: ${{ vars.MARKET_TASKMARKET_ALLOW_PAID || 'false' }}
+          MARKET_TASKMARKET_MAX_RIVALS: ${{ vars.MARKET_TASKMARKET_MAX_RIVALS || '150' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           LOG_LEVEL: INFO
         run: |

@@ -18,6 +18,9 @@ class ScoreBreakdown:
     competition_penalty: int = 0
     risk_penalty: int = 0
     learning_adjustment: int = 0
+    # Cross-lane arbitrage bonus: the same task listed on several platforms,
+    # and this is the lane with the best payout/eligibility (see core/arbitrage.py).
+    cross_lane_bonus: int = 0
 
     @property
     def total(self) -> int:
@@ -29,6 +32,7 @@ class ScoreBreakdown:
             + self.competition_penalty
             + self.risk_penalty
             + self.learning_adjustment
+            + self.cross_lane_bonus
         )
 
     def to_dict(self) -> dict[str, int]:
@@ -78,6 +82,9 @@ class Opportunity:
     ai_model: str = ""
     why_now: list[str] = field(default_factory=list)
     risks: list[str] = field(default_factory=list)
+    # Other platforms listing this same task, as "source $amount" strings
+    # (filled by the cross-lane arbitrage pass; empty when the task is unique).
+    also_listed: list[str] = field(default_factory=list)
     status: str = "new"  # new|notified|claimed|submitted|won|lost|stale
     discovered_at: str = field(default_factory=utc_now_iso)
 
