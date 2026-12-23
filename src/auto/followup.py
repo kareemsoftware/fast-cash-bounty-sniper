@@ -343,7 +343,12 @@ def _fresh_maintainer_comments(
             continue
         known = {int(c.get("id") or 0) for c in comments}
         comments.extend(c for c in got if int(c.get("id") or 0) not in known)
-    seen = {int(x) for x in (entry.get("followup_seen_ids") or [])}
+    # Baseline: when the PR-monitor already tracked comments, skip all of them;
+    # otherwise an old comment from before the PR would trigger a stale fix.
+    baseline_ids = entry.get("followup_seen_ids")
+    if baseline_ids is None:
+        baseline_ids = entry.get("seen_comment_ids") or []
+    seen = {int(x) for x in baseline_ids}
     submitted_at = str(entry.get("submitted_at") or entry.get("at") or "")
     fresh: list[dict[str, Any]] = []
     for c in comments:
@@ -429,7 +434,10 @@ def run_pr_followup(config: dict[str, Any], state: StateStore, *, client: AiClie
                 result["errors"].append(f"followup {entry.get('pr_url')}: {e}")
                 log.warning("Follow-up fix failed for %s: %s", entry.get("pr_url"), e)
                 status = "failed"
-            seen = {int(x) for x in (entry.get("followup_seen_ids") or [])}
+            baseline = entry.get("followup_seen_ids")
+            if baseline is None:
+                baseline = entry.get("seen_comment_ids") or []
+            seen = {int(x) for x in baseline}
             entry["followup_seen_ids"] = sorted(seen | {cid})[-60:]
             if status == "fixed":
                 result["fixes_pushed"] += 1
