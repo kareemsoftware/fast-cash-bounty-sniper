@@ -121,15 +121,15 @@ class RebaseIntegrationTests(unittest.TestCase):
             unmerged = self._git(repo, "diff", "--name-only", "--diff-filter=U").stdout
             self.assertIn("data/state.json", unmerged)
 
-            # Apply the CI fix path.
-            rc = merge_state.main() if False else None  # main() reads cwd stages; run via cwd
+            # Apply the CI fix path (script resolves stages via git in cwd).
             proc = subprocess.run(
                 ["python3", str(_REPO / "scripts" / "merge_state.py")],
                 cwd=repo, capture_output=True, text=True,
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self._git(repo, "add", "data/")
-            self._git(repo, "rebase", "--continue")
+            # CI runners have no editor: continue the rebase non-interactively.
+            self._git(repo, "-c", "core.editor=true", "rebase", "--continue")
 
             merged = json.loads((repo / "data" / "state.json").read_text())
             by_id = {m["id"]: m for m in merged["market_actions"]}
