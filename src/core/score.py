@@ -22,6 +22,9 @@ DEVOPS_KEYWORDS = {"docker", "ci", "github actions", "workflow", "deploy"}
 RISK_KEYWORDS = {
     "security", "vulnerability", "exploit", "pentest", "smart contract", "audit",
     "migration", "redesign", "architecture", "refactor entire", "rewrite",
+    # Work an automated PR cannot finish or get accepted:
+    "sandbox", "kyc", "human verification", "verify by video", "demo video",
+    "record a video", "stake", "interview", "design mockup", "figma",
 }
 SMALL_SCOPE_KEYWORDS = {
     "typo", "small", "minor", "quick", "simple", "docs", "readme", "add test",
@@ -164,6 +167,10 @@ def score_opportunity(op: Opportunity, config: dict[str, Any]) -> Opportunity:
     elif pref_min <= amount <= pref_max:
         breakdown.cash_speed = 30
         op.why_now.append(f"Sweet-spot bounty size (${amount:g}) for fast turnaround.")
+        if amount <= 30:
+            # Small, clear payouts get less competition and are accepted faster.
+            breakdown.solvability += 4
+            op.why_now.append(f"Small clear payout (${amount:g}) — fast to accept, low competition.")
     elif amount <= max_bounty:
         breakdown.cash_speed = 20
         op.why_now.append(f"Moderate bounty (${amount:g}) with manageable scope potential.")
@@ -275,6 +282,10 @@ def score_opportunity(op: Opportunity, config: dict[str, Any]) -> Opportunity:
     if created_days is not None and created_days > max_age:
         breakdown.risk_penalty -= 10
         op.risks.append(f"Issue is older than {max_age} days.")
+
+    if any(str(l).strip().lower() in {"human only", "human-only", "humans only"} for l in op.labels):
+        breakdown.risk_penalty -= 12
+        op.risks.append("Marked human-only; automated work is often rejected.")
 
     op.score_breakdown = breakdown
     op.score = breakdown.total

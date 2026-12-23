@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.ai.enrich import enrich_opportunities
-from src.auto.runner import monitor_pending_prs, run_automation
+from src.auto.runner import monitor_pending_prs, run_automation, run_fast_claim
 from src.collectors.agentics import collect_agentics_jobs
 from src.collectors.algora import collect_algora_bounties
 from src.collectors.github_search import search_github_issues
@@ -35,6 +35,7 @@ from src.core.score import score_opportunity
 from src.health import run_health_checks
 from src.market.executor import MarketExecutor
 from src.market.settlement import poll_market_settlements
+from src.notify.alerts import maybe_alert_anomalies
 from src.notify.commands import poll_commands
 from src.notify.report import (
     build_daily_report,
@@ -154,7 +155,56 @@ def parse_args() -> argparse.Namespace:
         help="Agent-marketplace lane only: collect agent jobs, deliver work, poll settlements",
     )
     parser.add_argument("--no-market", action="store_true", help="Disable the agent-marketplace lane for this run")
+    parser.add_argument(
+        "--fast-claim",
+        action="store_true",
+        help="Lightweight pass: reserve high-score funded issues with a claim comment only",
+    )
     return parser.parse_args()
+
+
+def _run_fast_claim_mode(config: dict[str, Any]) -> int:
+    """Lightweight 5-minute pass: score GitHub/Opire issues and reserve the best."""
+    state = StateStore.load(config.get("app", {}).get("state_path", "data/state.json"))
+    poll_commands(config, state)
+    started_at = utc_now_iso()
+    items: list[Opportunity] = []
+    for name, collector in (("GitHub search", search_github_issues), ("Opire", collect_opire_bounties)):
+        try:
+            items.extend(collector(config))
+        except Exception as e:
+            log.exception("Fast claim %s collector error: %s", name, e)
+    merged = merge_opportunities(items)
+    ranked = rank_and_prepare(merged, config, state)
+    # No link/health lookups here: this pass must finish in well under a minute.
+    try:
+        claim_result = run_fast_claim(ranked[:80], config, state)
+    except Exception as e:
+        claim_result = {"enabled": False, "claimed": 0, "errors": [str(e)]}
+        log.warning("Fast claim error: %s", e)
+    print(
+        f"Fast claim done | fetched={len(merged)} ranked={len(ranked)} "
+        f"claimed={claim_result.get('claimed', 0)} errors={len(claim_result.get('errors', []))}"
+    )
+    for err in claim_result.get("errors", []):
+        log.warning("Fast claim note: %s", err)
+    if not config.get("app", {}).get("dry_run", False):
+        state.record_run(
+            {
+                "started_at": started_at,
+                "finished_at": utc_now_iso(),
+                "fetched_total": len(items),
+                "merged_total": len(merged),
+                "new_count": 0,
+                "notifiable_count": 0,
+                "notified_count": 0,
+                "top_score": ranked[0].score if ranked else 0,
+                "dry_run": False,
+                "fast_claimed": claim_result.get("claimed", 0),
+            }
+        )
+        state.save()
+    return 0
 
 
 def main() -> int:
@@ -212,6 +262,9 @@ def main() -> int:
             f"confirmed={len(p_res.get('confirmed_payments', []))}"
         )
         return 0
+
+    if args.fast_claim:
+        return _run_fast_claim_mode(config)
 
     log.info("Starting %s", config.get("app", {}).get("name", "Bounty Sniper"))
     log.info("Config: %s", config.get("_meta", {}).get("config_path"))
@@ -283,19 +336,8 @@ def main() -> int:
             ai_result.get("enriched"),
         )
 
-    # Fully automatic mode: claim + implement + open PR for top new opportunities.
-    if args.market_only:
-        auto_result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "submitted": 0, "errors": []}
-    else:
-        auto_result = run_automation(new_items, config, state)
-    if auto_result.get("enabled"):
-        log.info(
-            "Auto mode: attempted=%s claimed=%s submitted=%s errors=%s",
-            auto_result.get("attempted"),
-            auto_result.get("claimed"),
-            auto_result.get("submitted"),
-            len(auto_result.get("errors", [])),
-        )
+    # Fully automatic mode runs AFTER PR monitor / CI fix / follow-up below, so
+    # open PRs get the AI time first (merge first).
 
     # Agent-marketplace lane: claim -> AI deliverable -> submit, then poll settlements.
     market_result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "submitted": 0, "errors": []}
@@ -376,6 +418,20 @@ def main() -> int:
         except Exception as e:
             followup_result = {"errors": [str(e)]}
             log.warning("PR follow-up error: %s", e)
+
+    # Fully automatic mode: claim + implement + open PR for top new opportunities.
+    if args.market_only:
+        auto_result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "submitted": 0, "errors": []}
+    else:
+        auto_result = run_automation(new_items, config, state)
+    if auto_result.get("enabled"):
+        log.info(
+            "Auto mode: attempted=%s claimed=%s submitted=%s errors=%s",
+            auto_result.get("attempted"),
+            auto_result.get("claimed"),
+            auto_result.get("submitted"),
+            len(auto_result.get("errors", [])),
+        )
 
     # Platform radar: watch the agentics market index for NEW paying platforms,
     # AI-draft collectors for them, alert once via Telegram.
@@ -484,6 +540,12 @@ def main() -> int:
         "new_platforms": spawner_result.get("new_platforms", 0),
         "spawner_drafts": spawner_result.get("drafted", 0),
     }
+    try:
+        alerts_result = maybe_alert_anomalies(config, state, summary)
+        if alerts_result.get("sent"):
+            log.info("Watchdog alerts sent: %s", alerts_result.get("sent"))
+    except Exception as e:
+        log.warning("Watchdog alert error: %s", e)
     state.record_run(summary)
     state.prune_seen()
     if not dry_run:

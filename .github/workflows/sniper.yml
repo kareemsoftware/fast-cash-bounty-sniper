@@ -73,6 +73,9 @@ jobs:
           AUTO_MAX_ACTIONS_PER_RUN: ${{ vars.AUTO_MAX_ACTIONS_PER_RUN || '1' }}
           AUTO_MAX_CLAIMS_PER_DAY: ${{ vars.AUTO_MAX_CLAIMS_PER_DAY || '3' }}
           AUTO_MIN_SCORE: ${{ vars.AUTO_MIN_SCORE || '60' }}
+          # Merge first: pause new PRs while this many of our PRs are open.
+          AUTO_FOCUS_ON_OPEN_PRS: ${{ vars.AUTO_FOCUS_ON_OPEN_PRS || 'true' }}
+          AUTO_MAX_OPEN_PRS: ${{ vars.AUTO_MAX_OPEN_PRS || '3' }}
           # Hard AI time budget per opportunity (seconds); protects the job timeout.
           AUTO_OPPORTUNITY_TIME_BUDGET: ${{ vars.AUTO_OPPORTUNITY_TIME_BUDGET || '600' }}
           # Optional comma-separated whitelist of repos you trust, e.g. "owner/repo".
@@ -90,8 +93,9 @@ jobs:
           # pay platform credits that cannot be withdrawn, so they are opt-in.
           MARKET_ENABLED: ${{ vars.MARKET_ENABLED || 'true' }}
           MARKET_AUTO_REGISTER: ${{ vars.MARKET_AUTO_REGISTER || 'false' }}
-          MARKET_CASH_ONLY: ${{ vars.MARKET_CASH_ONLY || 'true' }}
-          MARKET_ALLOWED_MARKETS: ${{ vars.MARKET_ALLOWED_MARKETS || 'taskmarket' }}
+          # Hard-locked: credit-only markets can never receive AI work here.
+          MARKET_CASH_ONLY: "true"
+          MARKET_ALLOWED_MARKETS: "taskmarket"
           MARKET_MAX_PER_RUN: ${{ vars.MARKET_MAX_PER_RUN || '2' }}
           MARKET_MAX_PER_DAY: ${{ vars.MARKET_MAX_PER_DAY || '10' }}
           MARKET_MIN_CREDITS: ${{ vars.MARKET_MIN_CREDITS || '10' }}

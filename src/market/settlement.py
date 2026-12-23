@@ -88,6 +88,39 @@ def _ledger_matches_task(entry: dict[str, Any], task_id: str) -> bool:
     return False
 
 
+def _remind_unpaid_cash(config: dict[str, Any], state: StateStore, result: dict[str, Any]) -> None:
+    """One Telegram reminder per accepted cash delivery that stays unpaid."""
+    market_cfg = config.get("market", {}) if isinstance(config.get("market"), dict) else {}
+    try:
+        hours = float(market_cfg.get("unpaid_reminder_hours", 24))
+    except (TypeError, ValueError):
+        hours = 24.0
+    if hours <= 0:
+        return
+    now = datetime.now(timezone.utc)
+    for action in state.data.get("market_actions") or []:
+        if not isinstance(action, dict) or action.get("status") != "accepted":
+            continue
+        if not _is_cash_action(action) or action.get("payment_reminder_at"):
+            continue
+        settled = str(action.get("settled_at") or action.get("submitted_at") or "")
+        try:
+            dt = datetime.fromisoformat(settled.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if (now - dt).total_seconds() < hours * 3600:
+            continue
+        action["payment_reminder_at"] = _now()
+        result["payment_reminders"] = int(result.get("payment_reminders", 0)) + 1
+        send_telegram_text(
+            config,
+            f"Cash payout still unpaid after {int(hours)}h: {action.get('reward')} {action.get('reward_unit')} "
+            f"on {action.get('market')}\n{str(action.get('title') or '')[:140]}\n{action.get('url') or ''}",
+        )
+
+
 def poll_market_settlements(config: dict[str, Any], state: StateStore) -> dict[str, Any]:
     result: dict[str, Any] = {"checked": 0, "accepted": 0, "paid": 0, "rejected": 0, "errors": []}
     market_cfg = config.get("market", {}) if isinstance(config.get("market"), dict) else {}
@@ -166,4 +199,5 @@ def poll_market_settlements(config: dict[str, Any], state: StateStore) -> dict[s
                     _payout_confirmed_message(action, slug, suffix=" (ledger)"),
                 )
                 break
+    _remind_unpaid_cash(config, state, result)
     return result

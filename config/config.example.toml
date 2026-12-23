@@ -162,7 +162,8 @@ cache_days = 7
 max_lookups_per_run = 8
 honeypot_open_prs = 20   # >= open PRs and zero merged -> trap (-30)
 no_merge_open_prs = 5    # >= open PRs and zero merged -> weak signal (-12)
-trust_merge_min = 3      # >= merged outside PRs -> trust bonus (+3)
+trust_merge_min = 3      # >= merged outside PRs -> trust bonus
+trust_merge_bonus = 6    # score added to repos that merge outside PRs
 
 [arbitrage]
 # Cross-lane: same task on several boards -> boost the best-paying lane (+6).
@@ -291,6 +292,8 @@ enabled = true
 wallet_address = "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551"
 chain = "ethereum"
 monitor = true
+# Telegram reminder once when an accepted cash delivery stays unpaid (hours).
+unpaid_reminder_hours = 24
 # Networks polled by the payment monitor (public endpoints; no API key needed).
 monitor_networks = ["ethereum", "base", "polygon", "arbitrum", "optimism", "bsc", "avalanche", "tron", "solana", "bitcoin"]
 # Empty = built-in public RPC list (no API key needed).
@@ -317,6 +320,10 @@ enabled = false
 max_actions_per_run = 1
 max_claims_per_day = 3
 min_score_auto = 60
+# Merge first: monitor/fix/follow up on open PRs before opening new ones.
+# New claims pause while this many of our PRs are still open.
+focus_on_open_prs = true
+max_open_prs = 3
 # Hard per-opportunity AI time budget in seconds. A slow/broken opportunity is
 # abandoned so the run can keep going (protects the CI job from timeouts).
 # Env: AUTO_OPPORTUNITY_TIME_BUDGET.
@@ -367,6 +374,23 @@ max_diff_lines = 800
 # the baseline-diff test gate first). Capped per PR so a hopeless CI never loops.
 ci_fix_enabled = true
 max_ci_fixes_per_pr = 2
+
+[fast_claim]
+# Lightweight 5-minute scan (fast_claim.yml): reserve high-score funded
+# issues with a claim comment so a competitor cannot take them first.
+# The main 15-minute run then writes and opens the PR.
+enabled = true
+min_score = 72
+max_per_run = 1
+
+[alerts]
+# Telegram watchdog: alert when no claim/PR happens for a full window and
+# when the same failure reason repeats.
+enabled = true
+zero_actions_hours = 24
+repeat_failure_threshold = 3
+window_hours = 24
+repeat_alert_hours = 12
 
 [learning]
 # Learn from past outcomes: reward repos/tags that merged, punish failed/closed ones.

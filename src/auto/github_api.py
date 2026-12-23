@@ -215,5 +215,32 @@ def get_check_annotations(
     return data if isinstance(data, list) else []
 
 
+def list_recent_merged_prs(
+    token: str, repo: str, api_base: str = "https://api.github.com", limit: int = 3
+) -> list[dict[str, str]]:
+    """Recent merged PRs in a repo: title + short body, used as style examples."""
+    try:
+        resp = http_get_json(
+            f"{api_base}/repos/{repo}/pulls",
+            params={"state": "closed", "per_page": 30, "sort": "updated", "direction": "desc"},
+            headers=_headers(token),
+            timeout=25,
+        )
+    except HttpError:
+        return []
+    items = resp.data if isinstance(resp.data, list) else []
+    out: list[dict[str, str]] = []
+    for item in items:
+        if not isinstance(item, dict) or not item.get("merged_at"):
+            continue
+        title = " ".join(str(item.get("title") or "").split())[:200]
+        body = " ".join(str(item.get("body") or "").split())[:350]
+        if title:
+            out.append({"title": title, "body": body})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def dumps(data: Any) -> str:
     return json.dumps(data)

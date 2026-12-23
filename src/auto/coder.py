@@ -167,7 +167,13 @@ def select_context_files(
     return sample_paths, context
 
 
-def build_edit_messages(op: Opportunity, issue_body: str, tree_paths: list[str], context: dict[str, str]) -> list[dict[str, str]]:
+def build_edit_messages(
+    op: Opportunity,
+    issue_body: str,
+    tree_paths: list[str],
+    context: dict[str, str],
+    repo_style: list[dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
     system = (
         "You are an expert open-source contributor. You implement small GitHub bounty issues completely "
         "with a minimal, correct change. Return ONLY valid JSON with keys: "
@@ -183,7 +189,9 @@ def build_edit_messages(op: Opportunity, issue_body: str, tree_paths: list[str],
         "Copy the style and imports of the existing tests shown in file_contents. "
         "(3) Only change files needed for the issue. Keep existing code style. Do not invent unrelated changes. "
         "If the issue truly cannot be fixed safely from the provided context, return files as an empty array "
-        "and explain in summary."
+        "and explain in summary. "
+        "(4) When merged_pr_examples are provided, copy their PR title style, PR body shape and change "
+        "size. Maintainers accept changes that look like the PRs they already merged."
     )
     user = {
         "issue": {
@@ -195,7 +203,8 @@ def build_edit_messages(op: Opportunity, issue_body: str, tree_paths: list[str],
         },
         "repository_files": tree_paths[:300],
         "file_contents": context,
-        "instructions": "Patch the relevant file(s) with exact search/replace blocks and add or update a regression test when the repo has tests.",
+        "merged_pr_examples": repo_style or [],
+        "instructions": "Patch the relevant file(s) with exact search/replace blocks and add or update a regression test when the repo has tests. Match the style and scope of merged_pr_examples when present.",
     }
     return [
         {"role": "system", "content": system},
@@ -274,7 +283,14 @@ def generate_edit_plan(
         except Exception:
             pass
     tree_paths, context = select_context_files(token, repo, ref, op, api_base, issue_body)
-    messages = build_edit_messages(op, issue_body, tree_paths, context)
+    repo_style: list[dict[str, str]] = []
+    try:
+        from src.auto.github_api import list_recent_merged_prs
+
+        repo_style = list_recent_merged_prs(token, repo, api_base, limit=3)
+    except Exception:
+        repo_style = []
+    messages = build_edit_messages(op, issue_body, tree_paths, context, repo_style=repo_style)
     if feedback:
         messages.append(
             {

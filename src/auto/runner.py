@@ -1071,6 +1071,41 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
         except Exception as e:
             result["errors"].append(f"confirmation watch {repo}#{number}: {e}")
 
+    # Unpaid bounty reminder: a merged PR whose payout is not confirmed after
+    # auto.payout_reminder_days gets one Telegram reminder (never repeated).
+    auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
+    try:
+        remind_days = float(auto_cfg.get("payout_reminder_days", 3))
+    except (TypeError, ValueError):
+        remind_days = 3.0
+    if remind_days > 0:
+        paid_ids = {
+            str(p.get("id"))
+            for p in (state.data.get("expected_payouts") or [])
+            if isinstance(p, dict) and p.get("paid_confirmed")
+        }
+        now = datetime.now(timezone.utc)
+        for entry in actions:
+            if entry.get("status") != "merged" or entry.get("payout_reminder_sent"):
+                continue
+            if str(entry.get("id")) in paid_ids:
+                continue
+            try:
+                dt = datetime.fromisoformat(str(entry.get("merged_at") or "").replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            if (now - dt).total_seconds() < remind_days * 86400:
+                continue
+            entry["payout_reminder_sent"] = True
+            result["payout_reminders"] = int(result.get("payout_reminders", 0)) + 1
+            send_telegram_text(
+                config,
+                f"Bounty PR merged {int(remind_days)}d ago but payout is not confirmed:\n"
+                f"{entry.get('title') or entry.get('id')}\n{entry.get('pr_url') or ''}",
+            )
+
     # TaskBounty: poll verification status and retry failed submissions.
     tb_entries = [
         e
@@ -1641,6 +1676,37 @@ def run_automation(
             "TaskBounty: %s candidate(s) notify-only (set TASKBOUNTY_API_KEY to auto-submit for payout)",
             len(skipped_tb),
         )
+        # Actionable money alert: a real cash lane is blocked only by a missing key.
+        if not tb_key and not dry_run:
+            last = float(state.data.get("taskbounty_key_alert_ts") or 0)
+            if time.time() - last >= 86400:
+                if send_telegram_text(
+                    config,
+                    f"TaskBounty cash tasks are waiting: {len(skipped_tb)} candidate(s) skipped because "
+                    "TASKBOUNTY_API_KEY is missing. Add the secret to unlock auto-submission.",
+                ):
+                    state.data["taskbounty_key_alert_ts"] = time.time()
+
+    # Merge first: while enough of our PRs are still open, do not open new ones.
+    # Existing PRs get the AI time (monitor, CI fix, follow-up run before this).
+    focus_open = bool(auto_cfg.get("focus_on_open_prs", True))
+    try:
+        max_open = int(auto_cfg.get("max_open_prs", 3))
+    except (TypeError, ValueError):
+        max_open = 3
+    open_prs = [
+        a for a in (state.data.get("auto_actions") or [])
+        if isinstance(a, dict) and a.get("status") == "submitted" and a.get("pr_url")
+    ]
+    defer_new = focus_open and max_open > 0 and len(open_prs) >= max_open
+    if defer_new:
+        result["open_prs"] = len(open_prs)
+        result["deferred_new_for_open_prs"] = 0
+        log.info(
+            "Merge first: %s open PR(s) >= %s; new claims deferred to follow-up/CI fix",
+            len(open_prs),
+            max_open,
+        )
 
     # Funding gate: only auto-work issues with concrete payout evidence.
     # Unfunded "[BOUNTY Proposal]" issues burn AI work on PRs that never pay.
@@ -1668,6 +1734,9 @@ def run_automation(
         if require_funded and not _issue_looks_funded(op):
             unfunded_skipped += 1
             log.info("Auto: skipping unfunded issue %s (%s) — no payout evidence", op.repo, op.title[:60])
+            continue
+        if defer_new:
+            result["deferred_new_for_open_prs"] = int(result.get("deferred_new_for_open_prs", 0)) + 1
             continue
         fresh_candidates.append(op)
     if unfunded_skipped:
@@ -1739,4 +1808,123 @@ def run_automation(
             state.save()
         except Exception as e:
             log.warning("State save failed: %s", e)
+    return result
+
+
+def run_fast_claim(
+    opportunities: list[Opportunity],
+    config: dict[str, Any],
+    state: StateStore,
+) -> dict[str, Any]:
+    """Lightweight claim-first pass for high-score funded issues.
+
+    Runs from the 5-minute workflow: it reserves the issue with a claim comment
+    before the full 15-minute run writes the patch. The claim is recorded as
+    ``claimed`` so the main run reuses it as a retry (no second claim comment).
+    Never raises.
+    """
+    cfg = config.get("fast_claim", {}) if isinstance(config.get("fast_claim"), dict) else {}
+    result: dict[str, Any] = {"enabled": False, "attempted": 0, "claimed": 0, "errors": []}
+    if not cfg.get("enabled", True) or state.data.get("paused"):
+        return result
+    auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
+    if not auto_cfg.get("enabled", False):
+        return result
+    dry_run = bool(config.get("app", {}).get("dry_run", False))
+    github_cfg = config.get("github", {}) if isinstance(config.get("github"), dict) else {}
+    token = str(github_cfg.get("write_token") or github_cfg.get("token") or "").strip()
+    if not token and not dry_run:
+        result["errors"].append("fast claim needs a GitHub token with write access")
+        return result
+    api_base = str(github_cfg.get("api_base", "https://api.github.com")).rstrip("/")
+    try:
+        min_score = int(cfg.get("min_score", 72))
+        max_per_run = max(1, int(cfg.get("max_per_run", 1)))
+    except (TypeError, ValueError):
+        min_score, max_per_run = 72, 1
+    max_retries = int(auto_cfg.get("max_retries", 2))
+    max_per_day = int(auto_cfg.get("max_claims_per_day", 3))
+    allowed_repos = {str(r).lower() for r in (auto_cfg.get("allowed_repos") or [])}
+    risky = set(auto_cfg.get("avoid_skill_tags", ["devops"]))
+    require_funded = bool(auto_cfg.get("require_funded_evidence", True))
+    result["enabled"] = True
+    for op in opportunities:
+        if result["claimed"] >= max_per_run:
+            break
+        if not op.issue_number or "/" not in (op.repo or ""):
+            continue
+        if op.recommended_action == "skip" or op.score < min_score:
+            continue
+        if allowed_repos and op.repo.lower() not in allowed_repos:
+            continue
+        if risky.intersection(op.skill_tags):
+            continue
+        if _already_acted(state, op.id, max_retries):
+            continue
+        if require_funded and not _issue_looks_funded(op):
+            continue
+        if _claims_today(state) >= max_per_day:
+            break
+        if requires_confirmation(f"{op.title}\n{op.body_excerpt}"):
+            # The slow path asks the maintainer politely; do not reserve early.
+            continue
+        result["attempted"] += 1
+        repo, number = op.repo, int(op.issue_number)
+        if dry_run:
+            result.setdefault("actions", []).append({"id": op.id, "status": "dry_run"})
+            continue
+        try:
+            issue = gh.get_issue(token, repo, number, api_base)
+        except Exception as e:
+            result["errors"].append(f"{op.id}: issue lookup failed: {e}")
+            continue
+        if str(issue.get("state") or "").lower() != "open" or issue.get("assignees") or issue.get("assignee"):
+            continue
+        if requires_confirmation(str(issue.get("body") or "")):
+            continue
+        try:
+            existing_pr = gh.find_open_pr_for_issue(token, repo, number, api_base)
+        except Exception:
+            existing_pr = None
+        if existing_pr:
+            continue
+        claim_reason = _precheck_issue_claim(token, repo, number, issue, api_base)
+        if claim_reason:
+            continue
+        payout_line = format_payout_line(config)
+        claim_text = op.claim_draft or (
+            "Hi! I'd like to take this issue. I can deliver a small scoped fix and open a PR shortly."
+        )
+        if payout_line and payout_line not in claim_text:
+            claim_text = f"{claim_text}\n\n{payout_line}"
+        try:
+            comment = gh.comment_on_issue(token, repo, number, claim_text, api_base)
+        except Exception as e:
+            result["errors"].append(f"{op.id}: claim comment failed: {e}")
+            continue
+        entry = {
+            "id": op.id,
+            "repo": repo,
+            "number": number,
+            "title": op.title,
+            "url": op.url,
+            "claim": True,
+            "at": utc_now_iso(),
+            "claim_url": str(comment.get("html_url") or ""),
+            "status": "claimed",
+            "skill_tags": list(op.skill_tags),
+            "retry_count": 0,
+            "bounty_amount_usd": op.bounty_amount_usd,
+            "currency": op.currency,
+            "source": op.source,
+            "payout_line": payout_line,
+            "fast_claim": True,
+        }
+        _record_action(state, entry)
+        state.mark_notified(op.to_dict())
+        result["claimed"] += 1
+        result.setdefault("actions", []).append(
+            {"id": op.id, "status": "claimed", "claim_url": entry["claim_url"]}
+        )
+        log.info("Fast claim: reserved %s (%s)", op.id, entry["claim_url"] or "no url")
     return result

@@ -153,6 +153,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "honeypot_open_prs": 20,   # >= this many open PRs and zero merged -> trap
         "no_merge_open_prs": 5,    # >= this many open PRs and zero merged -> weak signal
         "trust_merge_min": 3,      # >= this many merged outside PRs -> trust bonus
+        "trust_merge_bonus": 6,    # score bonus for repos that merge outside PRs
     },
     "arbitrage": {
         # Cross-lane: same task on several boards -> boost the best-paying lane.
@@ -176,6 +177,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_retries": 1,
         "max_tasks_per_market": 50,
         "claim_ttl_seconds": 2700,
+        # Telegram reminder once when an accepted cash delivery stays unpaid.
+        "unpaid_reminder_hours": 24,
         # Fetch URLs mentioned in a task brief so deliverables cite real page content.
         "fetch_task_urls": True,
         "max_fetch_urls": 3,
@@ -271,6 +274,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_actions_per_run": 1,
         "max_claims_per_day": 3,
         "min_score_auto": 60,
+        # Merge first: work on existing open PRs (monitor, CI fix, follow-up)
+        # before spending AI time on new PRs. New claims pause while this many
+        # of our PRs are still open (retries of claimed issues continue).
+        "focus_on_open_prs": True,
+        "max_open_prs": 3,
         # Compete automatically on listings platforms mark as human-only
         # (e.g. Superteam HUMAN_ONLY). Default True per operator decision;
         # set False to keep those notify-only (safer w.r.t. platform rules).
@@ -297,6 +305,21 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # explicit amount, or a paid-platform source). Blocks unfunded
         # "[BOUNTY Proposal]" issues whose PRs never get paid.
         "require_funded_evidence": True,
+    },
+    "fast_claim": {
+        # Lightweight 5-minute scan: reserve high-score funded issues with a
+        # claim comment before the full 15-minute run writes the PR.
+        "enabled": True,
+        "min_score": 72,
+        "max_per_run": 1,
+    },
+    "alerts": {
+        # Telegram watchdog for stalled runs and repeated failures.
+        "enabled": True,
+        "zero_actions_hours": 24,
+        "repeat_failure_threshold": 3,
+        "window_hours": 24,
+        "repeat_alert_hours": 12,
     },
     "learning": {
         "enabled": True,
@@ -525,4 +548,37 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         tm_cfg["cli_path"] = os.environ["TASKMARKET_CLI"].strip()
     if os.getenv("DAILY_REPORT_ENABLED"):
         config["app"]["send_daily_report"] = os.getenv("DAILY_REPORT_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("MARKET_UNPAID_REMINDER_HOURS"):
+        try:
+            market_cfg["unpaid_reminder_hours"] = int(os.environ["MARKET_UNPAID_REMINDER_HOURS"])
+        except ValueError:
+            pass
+    if os.getenv("AUTO_FOCUS_ON_OPEN_PRS"):
+        config["auto"]["focus_on_open_prs"] = os.getenv("AUTO_FOCUS_ON_OPEN_PRS", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("AUTO_MAX_OPEN_PRS"):
+        try:
+            config["auto"]["max_open_prs"] = int(os.environ["AUTO_MAX_OPEN_PRS"])
+        except ValueError:
+            pass
+    fc_cfg = config.setdefault("fast_claim", {})
+    if os.getenv("FAST_CLAIM_ENABLED"):
+        fc_cfg["enabled"] = os.getenv("FAST_CLAIM_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    for env_name, key in (("FAST_CLAIM_MIN_SCORE", "min_score"), ("FAST_CLAIM_MAX_PER_RUN", "max_per_run")):
+        if os.getenv(env_name):
+            try:
+                fc_cfg[key] = int(os.environ[env_name])
+            except ValueError:
+                pass
+    al_cfg = config.setdefault("alerts", {})
+    if os.getenv("ALERTS_ENABLED"):
+        al_cfg["enabled"] = os.getenv("ALERTS_ENABLED", "").lower() in {"1", "true", "yes", "on"}
+    for env_name, key in (
+        ("ALERTS_ZERO_ACTIONS_HOURS", "zero_actions_hours"),
+        ("ALERTS_REPEAT_FAILURE_THRESHOLD", "repeat_failure_threshold"),
+    ):
+        if os.getenv(env_name):
+            try:
+                al_cfg[key] = int(os.environ[env_name])
+            except ValueError:
+                pass
     return config

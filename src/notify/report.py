@@ -85,6 +85,36 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
     if failed_today_cats:
         breakdown = ", ".join(f"{k} {v}" for k, v in sorted(failed_today_cats.items(), key=lambda x: -x[1]))
         lines.append(f"Failed attempts today: {sum(failed_today_cats.values())} ({breakdown})")
+    # Merge rate per source and skill-tag outcomes: shows where PRs actually land.
+    actions_all = [a for a in actions if isinstance(a, dict)]
+    by_source: dict[str, list[int]] = {}
+    for a in actions_all:
+        src = str(a.get("source") or "unknown").split("+")[0] or "unknown"
+        row = by_source.setdefault(src, [0, 0])
+        if a.get("status") in {"submitted", "merged", "closed"}:
+            row[0] += 1
+            if a.get("status") == "merged":
+                row[1] += 1
+    if by_source:
+        parts = []
+        for src, (total, merged) in sorted(by_source.items(), key=lambda x: -x[1][0]):
+            rate = f"{merged * 100 // total}%" if total else "0%"
+            parts.append(f"{src} {merged}/{total} ({rate})")
+        lines.append("Merge rate by source: " + " | ".join(parts[:6]))
+    tag_outcomes = state.data.get("tag_stats") or {}
+    if isinstance(tag_outcomes, dict) and tag_outcomes:
+        parts = []
+        for tag, stat in sorted(
+            tag_outcomes.items(),
+            key=lambda x: -(int((x[1] or {}).get("merged", 0)) if isinstance(x[1], dict) else 0),
+        )[:6]:
+            if not isinstance(stat, dict):
+                continue
+            parts.append(
+                f"{tag} merged {int(stat.get('merged', 0))}/closed {int(stat.get('closed', 0))}"
+            )
+        if parts:
+            lines.append("Skill-tag outcomes: " + " | ".join(parts))
     payouts = state.data.get("expected_payouts") or []
     if payouts:
         pending = [p for p in payouts if not p.get("paid_confirmed")]

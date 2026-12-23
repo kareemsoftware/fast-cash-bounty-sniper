@@ -83,6 +83,8 @@ def apply_repo_health(items: list[Opportunity], config: dict[str, Any], state: A
     max_lookups = int(cfg.get("max_lookups_per_run", 8))
     honeypot_open = int(cfg.get("honeypot_open_prs", 20))
     no_merge_open = int(cfg.get("no_merge_open_prs", 5))
+    trust_min = int(cfg.get("trust_merge_min", 3))
+    trust_bonus = int(cfg.get("trust_merge_bonus", 6))
     cache = state.data.setdefault("repo_health_cache", {})
 
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "fast-cash-bounty-sniper"}
@@ -136,8 +138,10 @@ def apply_repo_health(items: list[Opportunity], config: dict[str, Any], state: A
             op.risks.insert(0, f"No merged PRs ever; {open_prs} open PRs waiting on the maintainer.")
             op.risks = op.risks[:4]
             result["flagged"] += 1
-        elif merged >= 3:
-            op.score_breakdown.maintainer_trust += 3
+        elif merged >= trust_min:
+            # A repo that merges outside PRs is the strongest signal that a PR
+            # can actually be accepted (and paid). Weight it above a fresh repo.
+            op.score_breakdown.maintainer_trust += trust_bonus
             op.score = op.score_breakdown.total
             op.why_now.insert(0, f"Repo has merged {merged} outside PRs before — contributions land here.")
             op.why_now = op.why_now[:4]

@@ -1,0 +1,86 @@
+name: Fast Claim
+
+on:
+  schedule:
+    # Every 5 minutes: reserve high-score funded issues before the 15-min run.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bounty-sniper-fast-claim
+  cancel-in-progress: false
+
+jobs:
+  fast-claim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fast claim scan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_WRITE_TOKEN: ${{ secrets.AUTO_GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AUTO_ENABLED: "true"
+          AUTO_MAX_CLAIMS_PER_DAY: ${{ vars.AUTO_MAX_CLAIMS_PER_DAY || '3' }}
+          AUTO_REQUIRE_FUNDED_EVIDENCE: ${{ vars.AUTO_REQUIRE_FUNDED_EVIDENCE || 'true' }}
+          AUTO_ALLOWED_REPOS: ${{ vars.AUTO_ALLOWED_REPOS || '' }}
+          FAST_CLAIM_ENABLED: ${{ vars.FAST_CLAIM_ENABLED || 'true' }}
+          FAST_CLAIM_MIN_SCORE: ${{ vars.FAST_CLAIM_MIN_SCORE || '72' }}
+          FAST_CLAIM_MAX_PER_RUN: ${{ vars.FAST_CLAIM_MAX_PER_RUN || '1' }}
+          PAYOUT_WALLET: ${{ vars.PAYOUT_WALLET || '0x336B69ce5708b83c388F9d41F1D2fA8CEB409551' }}
+          PAYOUT_WALLET_TRON: ${{ vars.PAYOUT_WALLET_TRON || 'TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD' }}
+          PAYOUT_WALLET_SOL: ${{ vars.PAYOUT_WALLET_SOL || 'EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB' }}
+          PAYOUT_WALLET_BTC: ${{ vars.PAYOUT_WALLET_BTC || 'bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy' }}
+          PAYOUT_WALLET_LTC: ${{ vars.PAYOUT_WALLET_LTC || 'ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs' }}
+          PAYOUT_WALLET_DOGE: ${{ vars.PAYOUT_WALLET_DOGE || 'D5WSn58Sv6febiQiMhagz59vitALix7HfD' }}
+          LOG_LEVEL: INFO
+        run: python -m src.main --config config/config.example.toml --auto --fast-claim
+
+      - name: Commit state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/ 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(state): fast claim state [skip ci]"
+          pushed=0
+          for i in 1 2 3; do
+            if git pull --rebase --autostash origin main; then
+              if git push origin HEAD:main; then
+                pushed=1
+                break
+              fi
+            else
+              python scripts/merge_state.py
+              git add data/ 2>/dev/null || true
+              if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; then
+                GIT_EDITOR=true git rebase --continue || true
+              fi
+              if [ -z "$(git ls-files -u)" ] && git push origin HEAD:main; then
+                pushed=1
+                break
+              fi
+            fi
+            sleep 5
+          done
+          git rebase --abort 2>/dev/null || true
+          if [ "$pushed" != "1" ]; then
+            echo "ERROR: could not push state" >&2
+            exit 1
+          fi

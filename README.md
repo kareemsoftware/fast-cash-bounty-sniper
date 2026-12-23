@@ -154,6 +154,16 @@ Every run now applies these gates and helpers before and after opening a PR:
 
 Config keys (`[auto]`): `candidates_per_task`, `require_test_for_code_fix`, `pr_followup_enabled`, `auto_rebase_enabled`, `max_rebases_per_pr`, `maintainer_fix_enabled`, `max_followup_fixes_per_pr`. Env overrides: `AUTO_CANDIDATES`, `AUTO_MAX_REBASES_PER_PR`, `AUTO_MAX_FOLLOWUP_FIXES_PER_PR`.
 
+## Cash & Speed Upgrades
+
+1. **Cash-only lock:** the sniper workflow hard-locks `MARKET_CASH_ONLY=true` and `MARKET_ALLOWED_MARKETS=taskmarket`, so credit-only markets (AgentMesh, BotBourse) never receive AI work. Real USDC payouts come from TaskMarket on Base; TaskBounty pays only when `TASKBOUNTY_API_KEY` is set (the bot sends one Telegram alert when cash tasks wait on that key).
+2. **Merge first:** PR monitor, CI fix and follow-up run before new claims. New claims pause while `auto.max_open_prs` (default 3) PRs are still open; existing PRs get the AI time.
+3. **Fast claim every 5 minutes (`fast_claim.yml`):** a light scan of GitHub + Opire reserves the best funded issue (score >= `fast_claim.min_score`, default 72) with one claim comment. The 15-minute run then writes the patch and opens the PR without a second claim comment.
+4. **Better task selection:** repos that merge outside PRs get a bigger trust bonus (`repo_health.trust_merge_bonus`, default 6); small clear payouts (<= $30) get a bonus; human-only labels and work needing sandbox, KYC, video, stake or interviews are penalised.
+5. **Repo style learning:** the coder reads up to 3 recent merged PRs of the repo and passes their title/body as `merged_pr_examples`, so the edit and PR text match what maintainers already merge.
+6. **Payout follow-up:** accepted cash market deliveries unpaid after `market.unpaid_reminder_hours` (default 24) and merged PRs unpaid after `auto.payout_reminder_days` (default 3) trigger one Telegram reminder each.
+7. **Watchdog (`src/notify/alerts.py`):** Telegram alert when no claim/PR happens for `alerts.zero_actions_hours` (default 24) or when the same failure category repeats `alerts.repeat_failure_threshold` times (default 3). Daily reports now show merge rate per source and outcomes per skill tag.
+
 ## Reliability Rules
 
 - **Claim after validation:** the agent generates edits, applies them, validates syntax (Python/JSON/Go via gofmt where available) and runs repo tests *before* posting the claim comment. A failed AI answer never leaves a public claim without a PR.

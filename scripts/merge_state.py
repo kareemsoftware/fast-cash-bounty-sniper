@@ -15,6 +15,27 @@ import sys
 from pathlib import Path
 from typing import Any
 
+# Progression of market/payout statuses. When two concurrent runs tracked the
+# same entry id, keep the more advanced one — never regress paid→submitted.
+_STATUS_RANK = {"submitted": 1, "entered": 2, "rejected": 3, "paid": 4}
+
+
+def _merge_entry(old: dict, new: dict) -> dict:
+    """Field-level merge of two same-id entries; monotonic fields never regress."""
+    out = dict(old)
+    for key, val in new.items():
+        cur = out.get(key)
+        if key == "status" and "status" in out:
+            if _STATUS_RANK.get(str(val), 0) >= _STATUS_RANK.get(str(cur), 0):
+                out[key] = val
+            continue
+        if key == "paid_confirmed" and cur is True:
+            continue  # a confirmed payment is never un-confirmed
+        if val is None and cur is not None:
+            continue  # keep existing non-null data over an absent value
+        out[key] = val
+    return out
+
 
 def _merge(a: Any, b: Any) -> Any:
     if isinstance(a, dict) and isinstance(b, dict):
@@ -31,7 +52,8 @@ def _merge(a: Any, b: Any) -> Any:
         if a and b and all(isinstance(x, dict) and "id" in x for x in [*a, *b]):
             by_id: dict[Any, Any] = {}
             for item in [*a, *b]:
-                by_id[item["id"]] = item
+                prev = by_id.get(item["id"])
+                by_id[item["id"]] = _merge_entry(prev, item) if prev else item
             return list(by_id.values())
         out_list = list(a)
         seen = {json.dumps(x, sort_keys=True) for x in a}
