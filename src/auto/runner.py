@@ -20,8 +20,10 @@ from src.ai.client import AiClient, AiError
 from src.auto import github_api as gh
 from src.auto.coder import EditPlan, generate_edit_plan, write_edits
 from src.auto.review import review_plan
+from src.auto.scope import requires_confirmation
 from src.auto.taskbounty_client import TaskBountyClient
-from src.core.learning import record_outcome
+from src.auto.testgate import verify_reproduction_tests
+from src.core.learning import categorize_failure, record_failure, record_outcome
 from src.core.models import Opportunity, utc_now_iso
 from src.notify.telegram import send_telegram_text
 from src.payments.wallet import format_payout_line
@@ -38,6 +40,39 @@ def _claims_today(state: StateStore) -> int:
     today = _today_prefix()
     actions = state.data.get("auto_actions") or []
     return sum(1 for a in actions if str(a.get("at", "")).startswith(today) and a.get("claim"))
+
+
+# Sources that always carry a real payout (platform-managed escrow/rewards).
+_PAID_SOURCES = {"opire", "taskbounty", "agentics", "taskmarket", "superteam"}
+# Labels that prove money is attached to the issue.
+_FUNDED_LABEL_RE = re.compile(r"\b(funded|reward|paid|usdc|usdt|sponsor|escrow)\b", re.IGNORECASE)
+# An actual amount ($250, 0.01 ETH, "50 USDC") — not just the word "bounty".
+_AMOUNT_RE = re.compile(
+    r"(\$\s?\d[\d,.]*"                      # $250 / $1,200
+    r"|\b\d[\d,.]*\s?(?:usdc|usdt|eur|dollars?|USD\b)"  # 50 USDC / 20 dollars
+    r"|(?:eth|sol|btc|doge|ltc)\b[^\n]{0,20}\d)"          # 0.01 ETH
+    , re.IGNORECASE,
+)
+
+
+def _issue_looks_funded(op: Opportunity) -> bool:
+    """True when there is concrete evidence the issue carries a real payout.
+
+    Unfunded ``[BOUNTY Proposal]``-style issues produce contested PRs that
+    never get paid; the funding gate keeps the auto lane away from them
+    unless the platform itself guarantees the reward or a real amount is
+    stated. The word "bounty" alone does NOT count — that is precisely what
+    unfunded proposal issues contain.
+    """
+    if (op.source or "").lower() in _PAID_SOURCES:
+        return True
+    if op.bounty_amount_usd and float(op.bounty_amount_usd) > 0:
+        return True
+    for label in op.labels or []:
+        if _FUNDED_LABEL_RE.search(str(label)):
+            return True
+    haystack = f"{op.title or ''}\n{op.body_excerpt or ''}"
+    return bool(_AMOUNT_RE.search(haystack))
 
 
 def _find_action(state: StateStore, op_id: str) -> dict[str, Any] | None:
@@ -57,6 +92,10 @@ def _already_acted(state: StateStore, op_id: str, max_retries: int = 2) -> bool:
     if status == "claimed":
         # Claimed but no PR yet: allow retries until max_retries.
         return int(entry.get("retry_count", 0)) >= max_retries
+    if status == "awaiting_reply":
+        # Asked the maintainer to confirm scope; only the retry path may continue
+        # once monitor_pending_prs marks the entry confirmed.
+        return not entry.get("confirmed")
     if status == "failed":
         # Failed attempts (AI/review/CI) are capped too, otherwise one hard
         # opportunity burns the single action slot of every run forever.
@@ -546,21 +585,7 @@ def _baseline_outcomes(repo_dir: Path, written: list[str], timeout: int) -> set[
         shutil.rmtree(backup, ignore_errors=True)
 
 
-def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) -> None:
-    """Run the repo's Python tests before pushing, when configured and safe.
-
-    Uses a baseline diff so a PR is blocked only when the change introduces NEW
-    test failures -- not when the repo already had failing or broken tests (e.g.
-    per-feature harnesses for unimplemented features, or collection errors in
-    unrelated files). Fast path: if the suite is fully green after the change we
-    never run the baseline. Fails open when the baseline cannot be measured,
-    since the AI review gate is the primary quality filter.
-    """
-    auto_cfg = config.get("auto", {})
-    if not auto_cfg.get("test_before_pr", True):
-        return
-    if not any(p.lower().endswith(".py") for p in written):
-        return
+def _run_python_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> None:
     has_tests = any((repo_dir / d).is_dir() for d in ("tests", "test")) or any(repo_dir.glob("test_*.py"))
     if not has_tests:
         return
@@ -569,7 +594,6 @@ def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) 
     except ImportError:
         log.info("pytest not installed; skipping repo tests")
         return
-    timeout = int(auto_cfg.get("test_timeout_seconds", 240))
     per_run = max(60, timeout // 2)  # with-change + baseline runs fit the budget
     after = _pytest_outcomes(repo_dir, per_run)
     if after is None:
@@ -592,6 +616,203 @@ def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) 
         len(after),
         len(before),
     )
+
+
+def _capture_baseline_generic(
+    repo_dir: Path, written: list[str], keep_files: list[str], run_fn: Any
+) -> Any:
+    """Back up edits, reset to HEAD, re-apply only `keep_files`, run, restore."""
+    backup = Path(tempfile.mkdtemp(prefix="sniper-baseline-"))
+    try:
+        for rel in written:
+            src = repo_dir / rel
+            if src.is_file():
+                dst = backup / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+        _git(["checkout", "--", "."], cwd=repo_dir)
+        _git(["clean", "-fdq"], cwd=repo_dir)
+        for rel in keep_files:
+            saved = backup / rel
+            if saved.is_file():
+                dst = repo_dir / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(saved, dst)
+        return run_fn(repo_dir)
+    except Exception:
+        log.warning("Could not capture a test baseline; not blocking the PR on tests", exc_info=True)
+        return None
+    finally:
+        for rel in written:
+            saved = backup / rel
+            if saved.is_file():
+                dst = repo_dir / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(saved, dst)
+        shutil.rmtree(backup, ignore_errors=True)
+
+
+def _go_test_outcomes(repo_dir: Path, dirs: list[str], timeout: int) -> set[str] | None:
+    """Run `go test` on the packages touched by the change. None when unmeasurable."""
+    if not shutil.which("go"):
+        return None
+    failures: set[str] = set()
+    for d in dirs:
+        clean = d.replace("\\", "/").strip("/")
+        target = "./" if clean in ("", ".") else f"./{clean}/"
+        try:
+            proc = subprocess.run(
+                ["go", "test", target], cwd=str(repo_dir), capture_output=True, text=True, timeout=timeout
+            )
+        except Exception:
+            return None
+        out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        found = False
+        for line in out.splitlines():
+            m = re.match(r"\s*--- FAIL: (\S+)", line)
+            if m:
+                failures.add(f"{clean or '.'}::{m.group(1)}")
+                found = True
+        if proc.returncode != 0 and not found:
+            failures.add(f"{clean or '.'}::build-or-test")
+    return failures
+
+
+def _run_go_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> None:
+    dirs = sorted({str(Path(p).parent) for p in written if str(p).lower().endswith(".go")})
+    if not dirs:
+        return
+    per_run = max(60, min(timeout // 2, 180))
+    after = _go_test_outcomes(repo_dir, dirs, per_run)
+    if after is None:
+        log.info("Go tests could not run; not blocking the PR")
+        return
+    if not after:
+        log.info("Go tests passed: no failures after the change")
+        return
+    before = _capture_baseline_generic(repo_dir, written, written, lambda root: _go_test_outcomes(root, dirs, per_run))
+    if before is None:
+        return
+    new_failures = after - before
+    if new_failures:
+        raise ValueError(
+            f"change introduced {len(new_failures)} new Go test failure(s): " + ", ".join(sorted(new_failures)[:8])
+        )
+
+
+def _node_test_outcomes(repo_dir: Path, timeout: int) -> set[str] | None:
+    if not shutil.which("npm"):
+        return None
+    pkg = repo_dir / "package.json"
+    if not pkg.is_file() or not (repo_dir / "node_modules").is_dir():
+        return None
+    try:
+        scripts = json.loads(pkg.read_text(encoding="utf-8")).get("scripts") or {}
+    except Exception:
+        return None
+    if not isinstance(scripts, dict) or not scripts.get("test"):
+        return None
+    try:
+        proc = subprocess.run(
+            ["npm", "test", "--silent"], cwd=str(repo_dir), capture_output=True, text=True, timeout=timeout
+        )
+    except Exception:
+        return None
+    if proc.returncode == 0:
+        return set()
+    failures: set[str] = set()
+    out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    for line in out.splitlines():
+        for pat in (r"✕\s+(.+)", r"not ok \d+ (.+)", r"FAIL\s+(\S+)"):
+            m = re.search(pat, line)
+            if m:
+                failures.add(f"node::{m.group(1).strip()[:120]}")
+    if not failures:
+        failures.add("node::test-suite-failed")
+    return failures
+
+
+def _run_node_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> None:
+    per_run = max(60, min(timeout // 2, 180))
+    after = _node_test_outcomes(repo_dir, per_run)
+    if after is None:
+        log.info("Node tests unavailable (no node_modules/test script); skipping")
+        return
+    if not after:
+        return
+    before = _capture_baseline_generic(repo_dir, written, written, lambda root: _node_test_outcomes(root, per_run))
+    if before is None:
+        return
+    new_failures = after - before
+    if new_failures:
+        raise ValueError(
+            f"change introduced {len(new_failures)} new JS/TS test failure(s): "
+            + ", ".join(sorted(new_failures)[:8])
+        )
+
+
+def _cargo_test_outcomes(repo_dir: Path, timeout: int) -> set[str] | None:
+    if not shutil.which("cargo") or not (repo_dir / "Cargo.toml").is_file():
+        return None
+    try:
+        proc = subprocess.run(
+            ["cargo", "test", "--quiet"], cwd=str(repo_dir), capture_output=True, text=True, timeout=timeout
+        )
+    except Exception:
+        return None
+    out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    failures: set[str] = set()
+    for line in out.splitlines():
+        if line.startswith("test ") and line.rstrip().endswith("FAILED"):
+            failures.add("cargo::" + line.split()[1])
+    if proc.returncode != 0 and not failures:
+        failures.add("cargo::build-or-test")
+    return failures
+
+
+def _run_rust_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> None:
+    per_run = max(60, min(timeout // 2, 120))
+    after = _cargo_test_outcomes(repo_dir, per_run)
+    if after is None:
+        log.info("cargo unavailable; skipping Rust tests")
+        return
+    if not after:
+        return
+    before = _capture_baseline_generic(repo_dir, written, written, lambda root: _cargo_test_outcomes(root, per_run))
+    if before is None:
+        return
+    new_failures = after - before
+    if new_failures:
+        raise ValueError(
+            f"change introduced {len(new_failures)} new Rust test failure(s): "
+            + ", ".join(sorted(new_failures)[:8])
+        )
+
+
+def _run_repo_tests(repo_dir: Path, written: list[str], config: dict[str, Any]) -> None:
+    """Run the repo's tests before pushing, when configured and safe.
+
+    Supports Python (pytest), Go, Node (npm test when deps are installed) and
+    Rust (cargo). Uses a baseline diff so a PR is blocked only when the change
+    introduces NEW test failures -- never on pre-existing broken tests. Fails
+    open when a baseline cannot be measured.
+    """
+    auto_cfg = config.get("auto", {})
+    if not auto_cfg.get("test_before_pr", True):
+        return
+    try:
+        timeout = int(auto_cfg.get("test_timeout_seconds", 240))
+    except (TypeError, ValueError):
+        timeout = 240
+    lows = [str(p).replace("\\", "/").lower() for p in written]
+    if any(p.endswith(".py") for p in lows):
+        _run_python_repo_tests(repo_dir, written, timeout)
+    if any(p.endswith(".go") for p in lows):
+        _run_go_repo_tests(repo_dir, written, timeout)
+    if any(p.endswith((".js", ".jsx", ".ts", ".tsx")) for p in lows):
+        _run_node_repo_tests(repo_dir, written, timeout)
+    if any(p.endswith(".rs") for p in lows):
+        _run_rust_repo_tests(repo_dir, written, timeout)
 
 
 def _record_expected_payout(state: StateStore, entry: dict[str, Any]) -> None:
@@ -801,6 +1022,55 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
                         result["comments_alerted"] += 1
                     entry["seen_comment_ids"] = sorted(seen_set | {int(c.get("id") or 0) for c in comments})[-40:]
 
+    # Awaiting-confirmation entries: wake the task when a maintainer replies.
+    me_login = ""
+    for entry in actions:
+        if entry.get("status") != "awaiting_reply":
+            continue
+        repo = str(entry.get("repo") or "")
+        number = int(entry.get("number") or 0)
+        if not repo or not number:
+            continue
+        try:
+            if not me_login:
+                try:
+                    me_login = str((gh.get_authenticated_user(token, api_base) or {}).get("login") or "")
+                except Exception:
+                    me_login = ""
+            comments = gh.list_issue_comments(token, repo, number, api_base, per_page=20)
+            seen = {int(x) for x in (entry.get("seen_comment_ids") or [])}
+            fresh_confirm: list[dict[str, Any]] = []
+            for c in comments or []:
+                if not isinstance(c, dict):
+                    continue
+                user = c.get("user") or {}
+                login = str(user.get("login") or "")
+                cid = int(c.get("id") or 0)
+                if cid in seen or not login or login == me_login:
+                    continue
+                if str(user.get("type") or "") == "Bot" or login.lower().endswith("[bot]"):
+                    continue
+                fresh_confirm.append(c)
+            if fresh_confirm:
+                fresh_confirm.sort(key=lambda c: int(c.get("id") or 0))
+                c = fresh_confirm[0]
+                author = str((c.get("user") or {}).get("login") or "?")
+                text = " ".join(str(c.get("body") or "").split())[:400]
+                entry["confirmed"] = True
+                entry["status"] = "claimed"
+                entry["confirmed_by"] = author
+                entry["confirmed_at"] = utc_now_iso()
+                entry["maintainer_reply"] = text
+                result["confirmed"] = int(result.get("confirmed", 0)) + 1
+                send_telegram_text(
+                    config,
+                    f"Maintainer {author} replied on {repo}#{number}: {text}\n"
+                    f"Continuing and opening a PR now.",
+                )
+            entry["seen_comment_ids"] = sorted(seen | {int(c.get("id") or 0) for c in comments or []})[-40:]
+        except Exception as e:
+            result["errors"].append(f"confirmation watch {repo}#{number}: {e}")
+
     # TaskBounty: poll verification status and retry failed submissions.
     tb_entries = [
         e
@@ -897,10 +1167,77 @@ def _prepare_and_push(
     repo = op.repo
     number = int(op.issue_number or 0)
     issue_body = ""
+    issue_data: dict[str, Any] = {}
     try:
-        issue_body = str((gh.get_issue(token, repo, number, api_base) or {}).get("body") or "")
+        issue_data = gh.get_issue(token, repo, number, api_base) or {}
+        issue_body = str(issue_data.get("body") or "")
     except Exception:
         pass
+
+    # 0) Respect maintainers who ask for scope confirmation BEFORE a PR.
+    #    Post a short scoped question and wait for a human reply (monitor_pending_prs
+    #    marks the entry confirmed; the retry path then continues to the PR).
+    comments_text = ""
+    try:
+        if int(issue_data.get("comments") or 0) > 0:
+            early_comments = gh.list_issue_comments(token, repo, number, api_base, per_page=20)
+            comments_text = "\n".join(
+                " ".join(str(c.get("body") or "").split())[:800]
+                for c in early_comments
+                if isinstance(c, dict) and str(c.get("body") or "").strip()
+            )
+    except Exception:
+        comments_text = ""
+    confirm_phrase = requires_confirmation(f"{issue_body}\n{comments_text}")
+    if confirm_phrase and not (entry is not None and entry.get("confirmed")):
+        if entry is not None:
+            return {
+                "id": op.id,
+                "status": "waiting",
+                "claimed": False,
+                "error": "awaiting maintainer confirmation before opening a PR",
+            }
+        ask = (
+            "Hi! I can implement this with a small scoped change. Before opening a PR, "
+            "could you please confirm the scope and that this is ready for a contribution?"
+        )
+        ask_payout = format_payout_line(config)
+        if ask_payout:
+            ask = f"{ask}\n\n{ask_payout}"
+        try:
+            ask_comment = gh.comment_on_issue(token, repo, number, ask, api_base)
+        except Exception as e:
+            return {"id": op.id, "status": "failed", "claimed": False, "error": f"confirmation comment failed: {e}"}
+        ask_id = int(ask_comment.get("id") or 0)
+        entry = {
+            "id": op.id,
+            "repo": repo,
+            "number": number,
+            "title": op.title,
+            "url": op.url,
+            "claim": True,
+            "at": utc_now_iso(),
+            "claim_url": str(ask_comment.get("html_url") or ""),
+            "status": "awaiting_reply",
+            "confirmed": False,
+            "ask_reason": confirm_phrase[:200],
+            "seen_comment_ids": [ask_id] if ask_id else [],
+            "skill_tags": list(op.skill_tags),
+            "retry_count": 0,
+            "bounty_amount_usd": op.bounty_amount_usd,
+            "currency": op.currency,
+            "source": op.source,
+            "payout_line": ask_payout,
+        }
+        _record_action(state, entry)
+        op.status = "claimed"
+        log.info("Asked maintainer to confirm scope before PR for %s: %s", op.id, confirm_phrase[:80])
+        return {
+            "id": op.id,
+            "status": "waiting",
+            "claimed": True,
+            "error": f"awaiting maintainer confirmation before opening a PR ({confirm_phrase[:80]})",
+        }
 
     # 1) Prepare a writable target (upstream if push allowed, otherwise a fork).
     try:
@@ -920,17 +1257,20 @@ def _prepare_and_push(
     set_git_identity(str(target.get("owner") or ""), str(github_cfg.get("commit_email") or ""))
 
     # 2) Generate the code change BEFORE posting any public comment.
-    #    A second AI pass reviews the edit; rejected edits are regenerated once with feedback.
+    #    Several independent candidates are proposed (rotating providers); a second
+    #    AI pass reviews each one and the highest-scoring approved plan wins.
     plan: EditPlan | None = None
-    last_err = ""
     feedback = ""
-    prior_review_err = ""
     review_enabled = bool(auto_cfg_enabled(config, "review_before_pr", True))
     auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
     try:
         min_score = int(auto_cfg.get("review_min_score", 70))
     except (TypeError, ValueError):
         min_score = 70
+    try:
+        candidates_n = max(1, min(4, int(auto_cfg.get("candidates_per_task", 2))))
+    except (TypeError, ValueError):
+        candidates_n = 2
     review_result: dict[str, Any] = {}
     # Hard per-opportunity budget: one slow/broken opportunity must never eat
     # the whole CI run (GitHub kills the job at timeout-minutes anyway).
@@ -939,68 +1279,76 @@ def _prepare_and_push(
     except (TypeError, ValueError):
         opp_budget = 600
     deadline = time.monotonic() + max(120, opp_budget)
-    for attempt in range(2):
-        if attempt and time.monotonic() > deadline:
-            last_err = f"{last_err} (time budget exhausted)"
+    approved_plans: list[tuple[int, EditPlan, dict[str, Any]]] = []
+    errors: list[str] = []
+    best_score: int | None = None
+    for idx in range(candidates_n):
+        if idx and time.monotonic() > deadline:
+            errors.append("time budget exhausted")
             break
         try:
             candidate = generate_edit_plan(
-                client, token, repo, base_branch, op, api_base=api_base, feedback=feedback, deadline=deadline
+                client, token, repo, base_branch, op,
+                api_base=api_base, feedback=feedback, deadline=deadline, rotate=idx,
             )
         except Exception as e:
-            err = str(e)
-            last_err = f"{prior_review_err}; retry failed: {err}" if prior_review_err else err
+            errors.append(str(e))
             continue
         if not (candidate.files or candidate.patches):
-            err = "AI returned no file changes"
-            last_err = f"{prior_review_err}; retry failed: {err}" if prior_review_err else err
+            errors.append("AI returned no file changes")
             continue
-        if review_enabled:
-            verdict = review_plan(client, op, candidate, issue_body)
-            review_result = dict(verdict or {})
-            score = verdict.get("score")
-            score_ok = True if score is None else int(score) >= min_score
-            checks = verdict.get("checks") if isinstance(verdict.get("checks"), dict) else {}
-            failed_checks = [
-                name
-                for name in ("requirements_complete", "pr_description_accurate")
-                if checks.get(name) is False
-            ]
-            approved = (
-                bool(verdict.get("approve", True))
-                and score_ok
-                and not failed_checks
-                and not verdict.get("unavailable")
-            )
-            if not approved:
-                issues = [str(i) for i in (verdict.get("issues") or []) if str(i).strip()]
-                if verdict.get("unavailable") and not issues:
-                    issues = ["reviewer unavailable"]
-                for name in failed_checks:
-                    issues.append(name.replace("_", " ") + " check failed")
-                reason = "; ".join(issues)[:600]
-                if not reason:
-                    reason = str(verdict.get("summary") or "quality below threshold")
-                score_txt = f"{score}/100" if score is not None else "unscored"
-                last_err = f"review rejected ({score_txt}): {reason}"
-                log.info("AI review rejected %s attempt %d (%s): %s", op.id, attempt + 1, score_txt, reason[:200])
-                if attempt == 0:
-                    prior_review_err = last_err
-                    feedback = reason
-                    continue
-                if prior_review_err:
-                    last_err = f"{prior_review_err}; retry: {last_err}"
-                return {
-                    "id": op.id,
-                    "status": "failed",
-                    "claimed": entry is not None,
-                    "error": f"AI code generation failed: {last_err}",
-                    "review": review_result,
-                }
-        plan = candidate
-        break
+        if not review_enabled:
+            plan = candidate
+            break
+        verdict = dict(review_plan(client, op, candidate, issue_body) or {})
+        score = verdict.get("score")
+        score_ok = True if score is None else int(score) >= min_score
+        checks = verdict.get("checks") if isinstance(verdict.get("checks"), dict) else {}
+        failed_checks = [
+            name
+            for name in ("requirements_complete", "pr_description_accurate")
+            if checks.get(name) is False
+        ]
+        approved = (
+            bool(verdict.get("approve", True))
+            and score_ok
+            and not failed_checks
+            and not verdict.get("unavailable")
+        )
+        if approved:
+            numeric = int(score) if score is not None else 100
+            approved_plans.append((numeric, candidate, verdict))
+            if numeric >= 90:
+                break  # good enough; skip the remaining candidates to save time
+            continue
+        issues = [str(i) for i in (verdict.get("issues") or []) if str(i).strip()]
+        if verdict.get("unavailable") and not issues:
+            issues = ["reviewer unavailable"]
+        for name in failed_checks:
+            issues.append(name.replace("_", " ") + " check failed")
+        reason = "; ".join(issues)[:600]
+        if not reason:
+            reason = str(verdict.get("summary") or "quality below threshold")
+        score_txt = f"{score}/100" if score is not None else "unscored"
+        errors.append(f"review rejected ({score_txt}): {reason}")
+        log.info("AI review rejected %s candidate %d (%s): %s", op.id, idx + 1, score_txt, reason[:200])
+        feedback = reason
+        numeric = int(score) if score is not None else -1
+        if best_score is None or numeric > best_score:
+            best_score = numeric
+            review_result = verdict
+    if approved_plans:
+        approved_plans.sort(key=lambda item: -item[0])
+        _, plan, best_verdict = approved_plans[0]
+        review_result = best_verdict
     if plan is None:
-        result = {"id": op.id, "status": "failed", "claimed": False, "error": f"AI code generation failed: {last_err}"}
+        last_err = "; ".join(dict.fromkeys(errors))[:900] or "AI returned no file changes"
+        result: dict[str, Any] = {
+            "id": op.id,
+            "status": "failed",
+            "claimed": entry is not None,
+            "error": f"AI code generation failed: {last_err}",
+        }
         if review_result:
             result["review"] = review_result
         return result
@@ -1022,6 +1370,7 @@ def _prepare_and_push(
         _validate_markdown_links(repo_dir, written)
         _validate_pr_body_accuracy(plan, written)
         _check_diff_scope(repo_dir, written, config)
+        verify_reproduction_tests(repo_dir, written, config)
         _run_repo_tests(repo_dir, written, config)
     except Exception as e:
         shutil.rmtree(repo_dir, ignore_errors=True)
@@ -1032,10 +1381,18 @@ def _prepare_and_push(
 
     try:
         # 4) Claim the issue now that a validated change exists.
+        is_opire = "opire" in (op.source or "").lower()
         if entry is None:
-            claim_text = op.claim_draft or (
-                "Hi! I'd like to take this issue. I can deliver a small scoped fix now and open a PR shortly."
-            )
+            if is_opire:
+                # Opire payout workflow: `/try` reserves the issue for you,
+                # and the PR must carry `/claim #<n>` for the bot to pay out.
+                claim_text = op.claim_draft or "/try"
+                if "/try" not in claim_text:
+                    claim_text = f"{claim_text}\n\n/try"
+            else:
+                claim_text = op.claim_draft or (
+                    "Hi! I'd like to take this issue. I can deliver a small scoped fix now and open a PR shortly."
+                )
             if payout_line and payout_line not in claim_text:
                 claim_text = f"{claim_text}\n\n{payout_line}"
             try:
@@ -1077,6 +1434,9 @@ def _prepare_and_push(
         pr_body = plan.pr_body
         if f"#{number}" not in pr_body:
             pr_body = f"{pr_body}\n\nFixes #{number}"
+        if is_opire and f"/claim #{number}" not in pr_body:
+            # Opire pays only when the PR carries the /claim command.
+            pr_body = f"{pr_body}\n\n/claim #{number}"
         if payout_line and payout_line not in pr_body:
             pr_body = f"{pr_body}\n\n{payout_line}"
         head = f"{target['owner']}:{branch}" if target["is_fork"] else branch
@@ -1236,6 +1596,10 @@ def run_automation(
     # 1) Retry claimed issues whose PR step failed earlier (no new claim comment).
     claimed_retries: list[dict[str, Any]] = []
     for entry in state.data.get("auto_actions") or []:
+        if entry.get("status") == "awaiting_reply":
+            if not entry.get("confirmed"):
+                continue
+            entry["status"] = "claimed"
         if entry.get("status") != "claimed":
             continue
         if int(entry.get("retry_count", 0)) >= max_retries:
@@ -1273,20 +1637,39 @@ def run_automation(
             len(skipped_tb),
         )
 
-    fresh_candidates = [
-        op
-        for op in opportunities
-        if op.recommended_action == "claim_now"
+    # Funding gate: only auto-work issues with concrete payout evidence.
+    # Unfunded "[BOUNTY Proposal]" issues burn AI work on PRs that never pay.
+    require_funded = bool(auto_cfg.get("require_funded_evidence", True))
+    unfunded_skipped = 0
+
+    fresh_candidates = []
+    for op in opportunities:
+        if op.recommended_action != "claim_now":
+            continue
         # Operator setting: compete on listings platforms mark human-only
         # (Superteam HUMAN_ONLY) or keep them notify-only. Default: compete.
-        and (compete_human_only or not op.human_required)
-        and op.score >= min_score
-        and op.issue_number
-        and (not allowed_repos or op.repo.lower() in allowed_repos)
-        and not _already_acted(state, op.id, max_retries)
-        and not risky.intersection(op.skill_tags)
-        and _taskbounty_ready(op)
-    ]
+        if not (compete_human_only or not op.human_required):
+            continue
+        if op.score < min_score or not op.issue_number:
+            continue
+        if allowed_repos and op.repo.lower() not in allowed_repos:
+            continue
+        if _already_acted(state, op.id, max_retries):
+            continue
+        if risky.intersection(op.skill_tags):
+            continue
+        if not _taskbounty_ready(op):
+            continue
+        if require_funded and not _issue_looks_funded(op):
+            unfunded_skipped += 1
+            log.info("Auto: skipping unfunded issue %s (%s) — no payout evidence", op.repo, op.title[:60])
+            continue
+        fresh_candidates.append(op)
+    if unfunded_skipped:
+        log.info(
+            "Auto: %s unfunded candidate(s) gated out (set auto.require_funded_evidence=false to allow)",
+            unfunded_skipped,
+        )
     work: list[tuple[Opportunity, dict[str, Any] | None]] = [
         (item["op"], item["entry"]) for item in claimed_retries
     ] + [(op, None) for op in fresh_candidates]
@@ -1310,6 +1693,11 @@ def run_automation(
             result["submitted"] += 1
             result["claimed"] += 1
             state.mark_notified(op.to_dict())
+        elif outcome.get("status") == "waiting":
+            result["waiting"] = int(result.get("waiting", 0)) + 1
+            if outcome.get("claimed"):
+                result["claimed"] += 1
+                state.mark_notified(op.to_dict())
         elif outcome.get("claimed"):
             result["claimed"] += 1
             state.mark_notified(op.to_dict())
@@ -1318,6 +1706,7 @@ def run_automation(
             result["errors"].append(msg)
             log.warning("Auto action failed: %s", msg)
             record_outcome(state, op.repo, op.skill_tags, "failed")
+            category = record_failure(state, op.repo, op.skill_tags, str(outcome.get("error") or ""))
             # Persist the failure so _already_acted caps retries (max_retries)
             # instead of retrying the same opportunity every single run.
             entry = _find_action(state, op.id)
@@ -1331,6 +1720,7 @@ def run_automation(
                         "status": "failed",
                         "retry_count": 1,
                         "error": str(outcome.get("error", ""))[:500],
+                        "failure_category": category,
                     },
                 )
             elif not outcome.get("claimed"):
@@ -1339,6 +1729,7 @@ def run_automation(
                 entry["retry_count"] = int(entry.get("retry_count", 0)) + 1
                 entry["at"] = utc_now_iso()
                 entry["error"] = str(outcome.get("error", ""))[:500]
+                entry["failure_category"] = category
         try:
             state.save()
         except Exception as e:

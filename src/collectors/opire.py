@@ -49,6 +49,33 @@ def _epoch_ms_to_iso(value: Any) -> str | None:
     return None
 
 
+def _issue_state_live(repo: str, number: int | None, config: dict[str, Any]) -> str | None:
+    """Live GitHub issue state ('open'/'closed'/None=unknown).
+
+    The Opire rewards feed lags reality: rewards for closed/merged issues keep
+    appearing. One cheap API call per candidate filters those out before any
+    scoring or AI work is spent on them. Fails open (None) on errors.
+    """
+    if not repo or number is None:
+        return None
+    gh_cfg = config.get("github", {}) if isinstance(config.get("github"), dict) else {}
+    token = str(gh_cfg.get("token") or gh_cfg.get("write_token") or "").strip()
+    api_base = str(gh_cfg.get("api_base", "https://api.github.com")).rstrip("/")
+    headers = dict(_HEADERS)
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        resp = http_get_json(f"{api_base}/repos/{repo}/issues/{number}", headers=headers, timeout=15)
+        data = resp.data
+        if isinstance(data, dict):
+            state = str(data.get("state") or "").lower()
+            if state in {"open", "closed"}:
+                return state
+    except Exception as e:
+        log.debug("Opire live state check failed for %s#%s: %s", repo, number, e)
+    return None
+
+
 def _price_to_usd(price: Any) -> float | None:
     """Opire pendingPrice: {"value": 10000, "unit": "USD_CENT"} -> 100.0."""
     if not isinstance(price, dict):
@@ -96,6 +123,13 @@ def collect_opire_bounties(config: dict[str, Any]) -> list[Opportunity]:
         return []
 
     results: list[Opportunity] = []
+    closed_skipped = 0
+    # Guard the GitHub rate limit: at most this many live state checks per run.
+    try:
+        max_state_checks = int(cfg.get("max_state_checks", 25))
+    except (TypeError, ValueError):
+        max_state_checks = 25
+    state_checks = 0
     for item in data[:max_items]:
         if not isinstance(item, dict):
             continue
@@ -112,6 +146,14 @@ def collect_opire_bounties(config: dict[str, Any]) -> list[Opportunity]:
             oid = f"opire:{reward_id}"
         else:
             continue
+
+        # The feed lags: skip rewards whose GitHub issue is already closed.
+        if state_checks < max_state_checks:
+            state_checks += 1
+            state = _issue_state_live(repo, number, config)
+            if state == "closed":
+                closed_skipped += 1
+                continue
 
         claimers = item.get("claimerUsers") or []
         triers = item.get("tryingUsers") or []
@@ -140,5 +182,5 @@ def collect_opire_bounties(config: dict[str, Any]) -> list[Opportunity]:
             )
         )
 
-    log.info("Opire: %s rewards parsed", len(results))
+    log.info("Opire: %s rewards parsed (%s skipped: issue already closed)", len(results), closed_skipped)
     return results

@@ -141,6 +141,19 @@ def _to_usd(task: dict[str, Any]) -> float | None:
         return None
 
 
+def _task_reward_usd(task: dict[str, Any]) -> float | None:
+    """Per-entry reward. Campaigns pay one unit price per entry (not the
+    whole budget), so prefer campaign.unitPrice when present."""
+    if str(task.get("mode") or "").lower() == "campaign":
+        campaign = task.get("campaign")
+        if isinstance(campaign, dict):
+            try:
+                return float(campaign.get("unitPrice")) / _DECIMALS
+            except (TypeError, ValueError):
+                pass
+    return _to_usd(task)
+
+
 def _has_stake(task: dict[str, Any]) -> bool:
     if task.get("stakeRequired"):
         return True
@@ -425,6 +438,18 @@ class TaskMarketAdapter(MarketAdapter):
         except (TypeError, ValueError):
             return 5.0
 
+    @property
+    def reward_floor_usd(self) -> float | None:
+        """Executor-side floor: campaigns pay ~$2/entry, below the global min."""
+        try:
+            campaign_floor = max(0.0, float(self.cfg.get("min_campaign_reward_usd", 1)))
+        except (TypeError, ValueError):
+            campaign_floor = 1.0
+        modes = [str(m).lower() for m in (self.cfg.get("modes") or ["bounty"]) if str(m).strip()]
+        if "campaign" in modes or "*" in modes:
+            return min(self._min_reward_usd(), campaign_floor)
+        return None
+
     # -- task list ---------------------------------------------------------
     def _is_suitable(self, task: dict[str, Any], *, now: datetime, min_reward: float) -> tuple[bool, str]:
         if str(task.get("status") or "").lower() != "open":
@@ -437,9 +462,16 @@ class TaskMarketAdapter(MarketAdapter):
         mode = str(task.get("mode") or "").lower()
         if modes and "*" not in modes and mode not in modes:
             return False, f"mode {mode or '?'} filtered"
-        reward = _to_usd(task)
-        if reward is None or reward < min_reward:
-            return False, f"reward below minimum (${min_reward:g})"
+        # Campaigns pay a small per-entry unit price; use a lower floor for them.
+        floor = min_reward
+        if mode == "campaign":
+            try:
+                floor = max(0.0, float(self.cfg.get("min_campaign_reward_usd", 1)))
+            except (TypeError, ValueError):
+                floor = 1.0
+        reward = _task_reward_usd(task)
+        if reward is None or reward < floor:
+            return False, f"reward below minimum (${floor:g})"
         max_reward_raw = self.cfg.get("max_reward_usd", 0)
         try:
             max_reward = float(max_reward_raw or 0)
@@ -498,6 +530,16 @@ class TaskMarketAdapter(MarketAdapter):
             max_items = int(self.cfg.get("max_tasks") or self.market_cfg.get("max_tasks_per_market", 50))
         except (TypeError, ValueError):
             max_items = 50
+        # Campaigns pay a small per-entry unit price; use the lower of the two
+        # floors for the server-side --reward-min so $2 campaigns survive the
+        # CLI filter (the exact per-mode floor is applied in _is_suitable).
+        cli_min = min_reward
+        if "campaign" in modes:
+            try:
+                campaign_floor = max(0.0, float(self.cfg.get("min_campaign_reward_usd", 1)))
+            except (TypeError, ValueError):
+                campaign_floor = 1.0
+            cli_min = min(cli_min, campaign_floor)
         args = [
             "task", "list",
             "--status", "open",
@@ -505,8 +547,8 @@ class TaskMarketAdapter(MarketAdapter):
             "--accepts", "file",
             "--limit", str(max(1, min(max_items, 100))),
         ]
-        if min_reward > 0:
-            args += ["--reward-min", f"{min_reward:g}"]
+        if cli_min > 0:
+            args += ["--reward-min", f"{cli_min:g}"]
         if len(modes) == 1 and modes[0] not in {"", "*"}:
             args += ["--mode", modes[0]]
         try:
@@ -547,7 +589,7 @@ class TaskMarketAdapter(MarketAdapter):
                     title=title,
                     description=description,
                     url=f"{_SITE}/tasks/{task_id}",
-                    reward_usd=_to_usd(task),
+                    reward_usd=_task_reward_usd(task),
                     reward_credits=None,
                     currency="USDC",
                     tags=[t for t in dict.fromkeys(tags) if t],
@@ -627,6 +669,10 @@ class TaskMarketAdapter(MarketAdapter):
         if not ok:
             raise TaskMarketSkip(f"TaskMarket task {task.task_id}: {reason}", code="artifact_not_accepted")
 
+        is_campaign = str(detail.get("mode") or task.raw.get("mode") or "").lower() == "campaign"
+        if is_campaign:
+            return self._enter_campaign(task, detail, work)
+
         pending = detail.get("pendingActions") if isinstance(detail.get("pendingActions"), list) else []
         submit_action = next(
             (
@@ -701,6 +747,98 @@ class TaskMarketAdapter(MarketAdapter):
                 "checks": data.get("checks"),
             }
 
+    def _enter_campaign(self, task: MarketTask, detail: dict[str, Any], work: WorkResult) -> dict[str, Any]:
+        """Enter a campaign task with a markdown file entry (free).
+
+        The CLI signs the entry with the keystore and binds the payout to
+        ``--payout`` (falling back to the registered withdrawal address, then
+        the keystore wallet). Payment happens when the requester/settler
+        settles the entry — poll() watches the entry state for that.
+        """
+        address = str(self.ensure_credential().get("address") or "")
+        if not address:
+            raise TaskMarketCLIError("TaskMarket wallet is not configured", code="no_wallet")
+
+        # Idempotency: skip if we already have an entry (entered or paid).
+        try:
+            if self._has_campaign_entry(task.task_id):
+                log.info("TaskMarket: campaign entry already exists for %s; reusing", task.task_id)
+                return {"submission_id": f"campaign-entry:{task.task_id}", "existing": True, "ok": True}
+        except Exception as e:
+            log.debug("TaskMarket: campaign entry check failed for %s: %s", task.task_id, e)
+
+        # The worker must be allowed to enter (open campaign, window open).
+        pending = detail.get("pendingActions") if isinstance(detail.get("pendingActions"), list) else []
+        enter_action = next(
+            (
+                a for a in pending
+                if isinstance(a, dict)
+                and a.get("role") == "worker"
+                and str(a.get("action") or a.get("type") or "").lower() in {"enter", "enter_campaign"}
+            ),
+            None,
+        )
+        if enter_action is not None and enter_action.get("requiresPayment") is True:
+            raise TaskMarketSkip(
+                f"TaskMarket campaign {task.task_id} requires a paid entry; skipping (free entries only)",
+                code="paid_entry_blocked",
+            )
+
+        text = (work.text or "").strip()
+        if not text:
+            raise RuntimeError("TaskMarket campaign entry is empty")
+        if len(text) > self.max_deliverable_chars:
+            text = text[: self.max_deliverable_chars]
+
+        payout = str(
+            self.config.get("payments", {}).get("addresses", {}).get("evm", "")
+            if isinstance(self.config.get("payments"), dict) else ""
+        ).strip()
+
+        with tempfile.TemporaryDirectory(prefix="taskmarket-campaign-") as td:
+            path = Path(td) / "entry.md"
+            path.write_text(text, encoding="utf-8")
+            args = ["campaign", "enter", str(task.task_id), "--file", str(path)]
+            if payout:
+                args += ["--payout", payout]
+            try:
+                envelope = self._run(args, timeout=120)
+            except TaskMarketCLIError as e:
+                if e.code in {"not_a_campaign", "campaign_task", "invalid_option"}:
+                    raise TaskMarketSkip(f"TaskMarket campaign enter rejected {task.task_id}: {e}", code=e.code)
+                raise
+            data = envelope.get("data") if isinstance(envelope.get("data"), dict) else {}
+            entry_hash = str(data.get("entryHash") or envelope.get("entryHash") or "")
+            bound_payout = str(data.get("payout") or envelope.get("payout") or payout)
+            log.info("TaskMarket: entered campaign %s (payout=%s)", task.task_id, bound_payout or "?")
+            return {
+                "submission_id": f"campaign-entry:{task.task_id}",
+                "entry_hash": entry_hash,
+                "payout_address": bound_payout,
+                "status": "entered",
+                "ok": True,
+            }
+
+    def _has_campaign_entry(self, task_id: str) -> bool:
+        """True when this wallet already has an entered/paid entry."""
+        address = str(self.ensure_credential().get("address") or "").lower()
+        if not address:
+            return False
+        for state in ("entered", "paid"):
+            try:
+                data = self._data(["campaign", "entries", str(task_id), "--state", state, "--limit", "100"], timeout=40)
+            except TaskMarketCLIError as e:
+                if e.non_retryable:
+                    return False
+                raise
+            rows = data.get("entries") if isinstance(data, dict) else data
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                if isinstance(row, dict) and str(row.get("workerAddress") or "").lower() == address:
+                    return True
+        return False
+
     # -- settlement --------------------------------------------------------
     def poll(self, task: MarketTask, action: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -711,6 +849,8 @@ class TaskMarketAdapter(MarketAdapter):
             return {"status": "submitted"}
         address = str(cred.get("address") or "").lower()
         status = str(detail.get("status") or "").lower()
+        if str(detail.get("mode") or task.raw.get("mode") or "").lower() == "campaign":
+            return self._poll_campaign(task, address)
         awards = detail.get("awards") if isinstance(detail.get("awards"), list) else []
         for award in awards:
             if not isinstance(award, dict):
@@ -756,6 +896,33 @@ class TaskMarketAdapter(MarketAdapter):
             if row.get("rejectedAt"):
                 return {"status": "rejected"}
         return {"status": "submitted"}
+
+    def _poll_campaign(self, task: MarketTask, address: str) -> dict[str, Any]:
+        """Campaign settlement: our entry moves entered -> paid|rejected."""
+        for state, result in (("paid", {"status": "paid"}), ("rejected", {"status": "rejected"})):
+            try:
+                data = self._data(
+                    ["campaign", "entries", str(task.task_id), "--state", state, "--limit", "100"],
+                    timeout=40,
+                )
+            except Exception as e:
+                log.debug("TaskMarket campaign poll failed for %s: %s", task.task_id, e)
+                return {"status": "entered"}
+            rows = data.get("entries") if isinstance(data, dict) else data
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                if str(row.get("workerAddress") or "").lower() != address:
+                    continue
+                if state == "paid":
+                    result["worker_payment_base_units"] = row.get("amount") or row.get("unitPrice")
+                    tx = row.get("settlementTxHash") or row.get("txHash")
+                    if tx:
+                        result["settlement_tx"] = tx
+                return result
+        return {"status": "entered"}
 
     def ledger(self) -> list[dict[str, Any]]:
         # TaskMarket does not expose a per-task ledger via CLI; payouts are

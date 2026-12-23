@@ -15,6 +15,15 @@ class MarketAdapter(ABC):
     supports_delivery: bool = False
     # True when a task must be claimed before delivery (BotBourse).
     requires_claim: bool = False
+    # What the market actually pays: "cash" (withdrawable USD/USDC) or
+    # "credits" (platform credits that cannot be withdrawn). With
+    # market.cash_only = true the executor skips credit-only markets so the
+    # bot never burns AI quota/work on non-withdrawable rewards.
+    payout_kind: str = "cash"
+    # Optional per-market floor for cash rewards (USD). When set, the
+    # executor ranks/filters this market against it instead of the global
+    # market.min_reward_usd (e.g. TaskMarket campaigns pay ~$2 per entry).
+    reward_floor_usd: float | None = None
     # Maximum deliverable length the platform accepts in one submission.
     max_deliverable_chars: int = 12000
 

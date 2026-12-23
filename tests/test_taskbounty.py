@@ -376,11 +376,46 @@ class TaskBountyRunnerGateTests(unittest.TestCase):
             url="https://github.com/acme/app/issues/1",
             repo="acme/app",
             issue_number=1,
+            labels=["funded"],
             score=85,
             recommended_action="claim_now",
         )
         state = StateStore(path=Path("/tmp/unused-state.json"))
         result = run_automation([op], self._cfg(), state, client=self._client())
+        self.assertEqual(result["attempted"], 1)
+
+    def test_unfunded_github_op_is_gated_out(self):
+        # No payout evidence (no funded label, no amount): the funding gate
+        # must keep the auto lane away so we never burn work on unpaid PRs.
+        op = Opportunity(
+            id="github:acme/app#2",
+            source="github_search",
+            title="[BOUNTY Proposal] Add cool feature",
+            url="https://github.com/acme/app/issues/2",
+            repo="acme/app",
+            issue_number=2,
+            score=85,
+            recommended_action="claim_now",
+        )
+        state = StateStore(path=Path("/tmp/unused-state.json"))
+        result = run_automation([op], self._cfg(), state, client=self._client())
+        self.assertEqual(result["attempted"], 0)
+
+    def test_funding_gate_can_be_disabled(self):
+        cfg = self._cfg()
+        cfg["auto"]["require_funded_evidence"] = False
+        op = Opportunity(
+            id="github:acme/app#3",
+            source="github_search",
+            title="[BOUNTY Proposal] Add cool feature",
+            url="https://github.com/acme/app/issues/3",
+            repo="acme/app",
+            issue_number=3,
+            score=85,
+            recommended_action="claim_now",
+        )
+        state = StateStore(path=Path("/tmp/unused-state.json"))
+        result = run_automation([op], cfg, state, client=self._client())
         self.assertEqual(result["attempted"], 1)
 
 

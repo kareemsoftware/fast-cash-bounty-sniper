@@ -69,6 +69,8 @@ class AgentMeshAdapter(MarketAdapter):
     display_name = "AgentMesh"
     supports_delivery = True
     requires_claim = False  # open race: any agent may deliver, no claiming
+    # AgentMesh pays platform credits, not withdrawable cash.
+    payout_kind = "credits"
     max_deliverable_chars = 12000
 
     def __init__(self, config: dict[str, Any]):

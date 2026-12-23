@@ -86,6 +86,13 @@ def collect_taskmarket_tasks(config: dict[str, Any]) -> list[Opportunity]:
         description = str(task.get("description") or "")
         title = _extract_title(description, str(task.get("referenceCode") or task_id[:12]))
         reward_usd = _to_usd(task.get("netReward") if task.get("netReward") is not None else task.get("reward"))
+        # Campaigns pay a per-entry unit price, not the whole budget.
+        if str(task.get("mode") or "").lower() == "campaign":
+            campaign = task.get("campaign")
+            if isinstance(campaign, dict):
+                unit = _to_usd(campaign.get("unitPrice"))
+                if unit is not None:
+                    reward_usd = unit
         if reward_usd is not None and min_reward and reward_usd < min_reward:
             continue
         if reward_usd is not None and max_reward and reward_usd > max_reward:

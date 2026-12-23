@@ -358,6 +358,25 @@ def main() -> int:
             ci_result = {"errors": [str(e)]}
             log.warning("CI fix loop error: %s", e)
 
+    # Post-PR follow-up: rebase conflicted PRs and apply maintainer change requests
+    # (AI fix + local tests + pushed commit + reply on the PR).
+    followup_result: dict[str, Any] = {}
+    if not args.market_only:
+        try:
+            from src.auto.followup import run_pr_followup
+
+            followup_result = run_pr_followup(config, state)
+            if followup_result.get("rebased") or followup_result.get("fixes_pushed"):
+                log.info(
+                    "PR follow-up: rebased=%s fixes_pushed=%s errors=%s",
+                    followup_result.get("rebased"),
+                    followup_result.get("fixes_pushed"),
+                    len(followup_result.get("errors", [])),
+                )
+        except Exception as e:
+            followup_result = {"errors": [str(e)]}
+            log.warning("PR follow-up error: %s", e)
+
     # Platform radar: watch the agentics market index for NEW paying platforms,
     # AI-draft collectors for them, alert once via Telegram.
     spawner_result: dict[str, Any] = {"enabled": False, "new_platforms": 0, "drafted": 0, "errors": []}
@@ -456,6 +475,9 @@ def main() -> int:
         "prs_closed": pr_result.get("closed", 0),
         "ci_fixed": ci_result.get("fixed", 0),
         "ci_fix_errors": ci_result.get("errors", []),
+        "prs_rebased": followup_result.get("rebased", 0),
+        "followup_fixes": followup_result.get("fixes_pushed", 0),
+        "followup_errors": followup_result.get("errors", []),
         "repo_health_flagged": health_result.get("flagged", 0),
         "arbitrage_groups": arb_result.get("groups", 0),
         "arbitrage_boosted": arb_result.get("boosted", 0),

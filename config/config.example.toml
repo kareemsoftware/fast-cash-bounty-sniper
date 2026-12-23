@@ -175,10 +175,14 @@ bonus_points = 6
 enabled = true
 auto_deliver = true
 # Adapters that can actually submit work:
-#   agentmesh  -> platform credits
-#   botbourse  -> platform credits (CC)
+#   agentmesh  -> platform credits (NOT withdrawable)
+#   botbourse  -> platform credits CC (NOT withdrawable)
 #   taskmarket -> real USDC on Base via the official Node CLI (one-time wallet setup)
-allowed_markets = ["agentmesh", "botbourse", "taskmarket"]
+# CASH ONLY by default: credit-paying markets are skipped so the bot never
+# burns AI work on rewards that cannot become withdrawable money. Set
+# cash_only = false (and list them in allowed_markets) to opt back in.
+allowed_markets = ["taskmarket"]
+cash_only = true
 max_deliveries_per_run = 2
 max_deliveries_per_day = 10
 min_reward_credits = 10
@@ -221,10 +225,13 @@ enabled = true
 network = "base"
 # cli_path = "taskmarket"   # override if the CLI is not on PATH
 # home = ""                 # optional TASKMARKET_HOME override
-# Only bounty mode has open submissions with no claim step.
-modes = ["bounty"]
+# Bounty + campaign modes. Campaign entries are free and pay a per-entry
+# unit price (min_campaign_reward_usd floor) when the requester settles them.
+modes = ["bounty", "campaign"]
+min_campaign_reward_usd = 1
 # Skip overcrowded tasks (higher submission counts than this) and those expiring soon.
-max_rivals = 150
+# Live audit (2026-12): cap 150 leaves ~0 suitable tasks; 500 leaves 6 real-USDC ones.
+max_rivals = 500
 min_hours_left = 1
 # Submit the generated markdown file without running the requester's checks.
 skip_checks = true
@@ -334,8 +341,21 @@ max_retries = 2
 review_before_pr = true
 # Minimum AI review score (0-100) required to open the PR; below it the PR is blocked.
 review_min_score = 70
+# Independent AI candidates generated per task (providers rotate between them);
+# every candidate is reviewed and the highest-scoring approved one wins.
+candidates_per_task = 2
+# Deterministic test-first gate: a code fix in a repo with tests must include a
+# test that FAILS before the fix and PASSES after it. Missing tests are rejected.
+require_test_for_code_fix = true
 # Alert on Telegram when a maintainer writes a new comment on our open PR/issue.
 watch_pr_comments = true
+# Post-PR follow-up: rebase conflicted PRs and apply maintainer change requests
+# (AI edits + local tests + pushed commit + PR reply), capped per PR.
+pr_followup_enabled = true
+auto_rebase_enabled = true
+max_rebases_per_pr = 2
+maintainer_fix_enabled = true
+max_followup_fixes_per_pr = 2
 # Quality gate: bounty PRs must stay minimal. A change touching more than these
 # limits is rejected BEFORE the claim comment (deterministic, no AI). Maintainers
 # of bounty repos reject sprawling PRs; a big diff usually means the AI wandered

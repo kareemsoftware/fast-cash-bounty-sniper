@@ -77,6 +77,14 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
         f"All-time: PRs opened {total_submitted} | merged {total_merged}",
         f"Review quality (avg score): {_avg_review_score(state.data.get('auto_actions') or [])}",
     ]
+    failed_today_cats: dict[str, int] = {}
+    for a in actions_today:
+        cat = str(a.get("failure_category") or "")
+        if cat:
+            failed_today_cats[cat] = failed_today_cats.get(cat, 0) + 1
+    if failed_today_cats:
+        breakdown = ", ".join(f"{k} {v}" for k, v in sorted(failed_today_cats.items(), key=lambda x: -x[1]))
+        lines.append(f"Failed attempts today: {sum(failed_today_cats.values())} ({breakdown})")
     payouts = state.data.get("expected_payouts") or []
     if payouts:
         pending = [p for p in payouts if not p.get("paid_confirmed")]
@@ -148,6 +156,18 @@ def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any
         f"All-time: PRs opened {total_submitted} | merged {total_merged}",
         f"Review quality (avg score): {_avg_review_score(state.data.get('auto_actions') or [])}",
     ]
+    month_fail_cats: dict[str, int] = {}
+    for a in month_actions:
+        cat = str(a.get("failure_category") or "")
+        if cat:
+            month_fail_cats[cat] = month_fail_cats.get(cat, 0) + 1
+    if month_fail_cats:
+        breakdown = ", ".join(f"{k} {v}" for k, v in sorted(month_fail_cats.items(), key=lambda x: -x[1]))
+        lines.append(f"Failed attempts this month: {sum(month_fail_cats.values())} ({breakdown})")
+    all_fail = state.data.get("failure_stats") or {}
+    if isinstance(all_fail, dict) and all_fail:
+        top = sorted(all_fail.items(), key=lambda x: -int(x[1] or 0))[:6]
+        lines.append("Failure reasons (all-time): " + ", ".join(f"{k} {v}" for k, v in top))
     month_market = [
         a for a in (state.data.get("market_actions") or [])
         if str(a.get("submitted_at") or a.get("at") or "").startswith(month)

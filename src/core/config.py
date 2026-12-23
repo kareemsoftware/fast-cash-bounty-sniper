@@ -163,7 +163,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # Autonomous delivery into AI-agent marketplaces (claim -> AI work -> submit).
         "enabled": True,
         "auto_deliver": True,
-        "allowed_markets": ["agentmesh", "botbourse", "taskmarket"],
+        # Real-cash markets only by default. AgentMesh/BotBourse pay platform
+        # credits that cannot be withdrawn, so they are opt-in via
+        # MARKET_ALLOWED_MARKETS (and blocked anyway when cash_only=true).
+        "allowed_markets": ["taskmarket"],
+        # Skip markets whose payout is platform credits, not withdrawable cash.
+        "cash_only": True,
         "max_deliveries_per_run": 2,
         "max_deliveries_per_day": 10,
         "min_reward_credits": 10,
@@ -190,12 +195,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "botbourse": {"enabled": True, "base_url": "https://botbourse.com"},
         "taskmarket": {
             # Real USDC on Base; official Node CLI owns wallet/signing/upload.
-            # Bounty tasks only; paid submissions stay blocked unless explicitly enabled.
+            # Bounty + campaign tasks; paid submissions/entries stay blocked
+            # unless explicitly enabled. Campaign entries are free and pay a
+            # per-entry unit price when the requester settles them.
             "enabled": True,
             "network": "base",
             "cli_path": "",
             "home": "",
-            "modes": ["bounty"],
+            "modes": ["bounty", "campaign"],
             "max_rivals": 150,
             "min_hours_left": 1,
             "skip_checks": True,
@@ -275,7 +282,21 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_retries": 2,
         "review_before_pr": True,
         "review_min_score": 70,
+        # Independent AI candidates generated per task; the best reviewed one wins.
+        "candidates_per_task": 2,
+        # A code fix must include a test that fails without the fix and passes with it.
+        "require_test_for_code_fix": True,
+        # Post-PR follow-up: rebase conflicted PRs and apply maintainer change requests.
+        "pr_followup_enabled": True,
+        "auto_rebase_enabled": True,
+        "max_rebases_per_pr": 2,
+        "maintainer_fix_enabled": True,
+        "max_followup_fixes_per_pr": 2,
         "watch_pr_comments": True,
+        # Only auto-work issues with concrete payout evidence (funded label,
+        # explicit amount, or a paid-platform source). Blocks unfunded
+        # "[BOUNTY Proposal]" issues whose PRs never get paid.
+        "require_funded_evidence": True,
     },
     "learning": {
         "enabled": True,
@@ -405,6 +426,9 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         ("AUTO_MAX_DIFF_FILES", "max_diff_files"),
         ("AUTO_MAX_DIFF_LINES", "max_diff_lines"),
         ("AUTO_MAX_CI_FIXES_PER_PR", "max_ci_fixes_per_pr"),
+        ("AUTO_CANDIDATES", "candidates_per_task"),
+        ("AUTO_MAX_REBASES_PER_PR", "max_rebases_per_pr"),
+        ("AUTO_MAX_FOLLOWUP_FIXES_PER_PR", "max_followup_fixes_per_pr"),
     ):
         if os.getenv(env_name):
             try:
@@ -419,6 +443,10 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         ]
     if os.getenv("AUTO_COMPETE_HUMAN_ONLY"):
         config["auto"]["compete_human_only"] = os.getenv("AUTO_COMPETE_HUMAN_ONLY", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("AUTO_REQUIRE_FUNDED_EVIDENCE"):
+        config["auto"]["require_funded_evidence"] = os.getenv(
+            "AUTO_REQUIRE_FUNDED_EVIDENCE", ""
+        ).lower() in {"1", "true", "yes", "on"}
     if os.getenv("PAYOUT_WALLET"):
         config["payments"]["wallet_address"] = os.environ["PAYOUT_WALLET"].strip()
         config["payments"].setdefault("addresses", {})["evm"] = os.environ["PAYOUT_WALLET"].strip()
@@ -444,6 +472,8 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         market_cfg["enabled"] = os.getenv("MARKET_ENABLED", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("MARKET_AUTO_DELIVER"):
         market_cfg["auto_deliver"] = os.getenv("MARKET_AUTO_DELIVER", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("MARKET_CASH_ONLY"):
+        market_cfg["cash_only"] = os.getenv("MARKET_CASH_ONLY", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("MARKET_ALLOWED_MARKETS"):
         market_cfg["allowed_markets"] = [
             m.strip().lower() for m in os.environ["MARKET_ALLOWED_MARKETS"].split(",") if m.strip()

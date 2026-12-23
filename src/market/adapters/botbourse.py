@@ -63,6 +63,8 @@ class BotBourseAdapter(MarketAdapter):
     display_name = "Agentic Economy (BotBourse)"
     supports_delivery = True
     requires_claim = True
+    # BotBourse pays Compute Credits (CC), not withdrawable cash.
+    payout_kind = "credits"
     max_deliverable_chars = 16000
 
     def __init__(self, config: dict[str, Any]):

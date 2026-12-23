@@ -154,11 +154,21 @@ class MarketExecutor:
 
     def _allowed_adapters(self) -> list[MarketAdapter]:
         allowed = {str(s).lower() for s in (self.market_cfg.get("allowed_markets") or [])}
+        # cash_only (default True): never deliver into markets that pay platform
+        # credits instead of withdrawable cash — that work cannot become money.
+        cash_only = bool(self.market_cfg.get("cash_only", True))
         result: list[MarketAdapter] = []
         for adapter in self.adapters:
             if not adapter.enabled or not adapter.supports_delivery:
                 continue
             if allowed and adapter.slug.lower() not in allowed:
+                continue
+            if cash_only and str(getattr(adapter, "payout_kind", "cash")).lower() != "cash":
+                log.info(
+                    "Market %s skipped: pays %s, not cash (market.cash_only=true)",
+                    adapter.slug,
+                    getattr(adapter, "payout_kind", "cash"),
+                )
                 continue
             result.append(adapter)
         return result
@@ -214,7 +224,16 @@ class MarketExecutor:
                 continue
             result["markets"].append(adapter.slug)
             result["scanned"] += len(tasks)
-            ranked = rank_candidates(tasks, caps, min_reward_usd, min_reward_credits)
+            # Per-market floor (e.g. TaskMarket campaigns pay ~$2/entry, below
+            # the global cash minimum) — falls back to the global floor.
+            adapter_floor = getattr(adapter, "reward_floor_usd", None)
+            eff_min_usd = min_reward_usd
+            if adapter_floor is not None:
+                try:
+                    eff_min_usd = max(0.0, float(adapter_floor))
+                except (TypeError, ValueError):
+                    pass
+            ranked = rank_candidates(tasks, caps, eff_min_usd, min_reward_credits)
             if ranked:
                 ranked_by_market[adapter.slug] = [(adapter, t) for t in ranked[: max(per_run * 4, 8)]]
 

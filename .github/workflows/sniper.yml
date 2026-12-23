@@ -86,12 +86,17 @@ jobs:
           PAYOUT_WALLET_LTC: ${{ vars.PAYOUT_WALLET_LTC || 'ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs' }}
           PAYOUT_WALLET_DOGE: ${{ vars.PAYOUT_WALLET_DOGE || 'D5WSn58Sv6febiQiMhagz59vitALix7HfD' }}
           # Agent marketplaces lane (runs automatically inside this job).
+          # CASH ONLY: TaskMarket pays real USDC on Base. AgentMesh/BotBourse
+          # pay platform credits that cannot be withdrawn, so they are opt-in.
           MARKET_ENABLED: ${{ vars.MARKET_ENABLED || 'true' }}
           MARKET_AUTO_REGISTER: ${{ vars.MARKET_AUTO_REGISTER || 'false' }}
-          MARKET_ALLOWED_MARKETS: ${{ vars.MARKET_ALLOWED_MARKETS || 'agentmesh,botbourse,taskmarket' }}
+          MARKET_CASH_ONLY: ${{ vars.MARKET_CASH_ONLY || 'true' }}
+          MARKET_ALLOWED_MARKETS: ${{ vars.MARKET_ALLOWED_MARKETS || 'taskmarket' }}
           MARKET_MAX_PER_RUN: ${{ vars.MARKET_MAX_PER_RUN || '2' }}
           MARKET_MAX_PER_DAY: ${{ vars.MARKET_MAX_PER_DAY || '10' }}
           MARKET_MIN_CREDITS: ${{ vars.MARKET_MIN_CREDITS || '10' }}
+          # Small real-cash tasks still pay; $1 floor matches the live feed.
+          MARKET_MIN_USD: ${{ vars.MARKET_MIN_USD || '1' }}
           MARKET_PUBLISH_GIST: ${{ vars.MARKET_PUBLISH_GIST || 'false' }}
           AGENTMESH_API_KEY: ${{ secrets.AGENTMESH_API_KEY }}
           AGENTMESH_AGENT_ID: ${{ secrets.AGENTMESH_AGENT_ID }}
@@ -102,7 +107,11 @@ jobs:
           TASKMARKET_KEYSTORE_B64: ${{ secrets.TASKMARKET_KEYSTORE_B64 }}
           TASKMARKET_HOME: ${{ github.workspace }}/data/secrets/taskmarket
           MARKET_TASKMARKET_ALLOW_PAID: ${{ vars.MARKET_TASKMARKET_ALLOW_PAID || 'false' }}
-          MARKET_TASKMARKET_MAX_RIVALS: ${{ vars.MARKET_TASKMARKET_MAX_RIVALS || '150' }}
+          # Live audit: cap 150 leaves ~0 suitable tasks; 500 leaves 6 (real USDC).
+          MARKET_TASKMARKET_MAX_RIVALS: ${{ vars.MARKET_TASKMARKET_MAX_RIVALS || '500' }}
+          # Funding gate for the GitHub auto lane: only issue with payout
+          # evidence get claimed+PR'd (blocks unfunded [BOUNTY Proposal] spam).
+          AUTO_REQUIRE_FUNDED_EVIDENCE: ${{ vars.AUTO_REQUIRE_FUNDED_EVIDENCE || 'true' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           LOG_LEVEL: INFO
         run: |

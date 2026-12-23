@@ -4,6 +4,56 @@ from typing import Any
 
 from src.core.models import Opportunity
 
+FAILURE_CATEGORIES = (
+    "no_changes",
+    "review_rejected",
+    "tests_failed",
+    "no_test_repro",
+    "scope_needs_confirmation",
+    "timeout",
+    "api_error",
+    "duplicate",
+    "other",
+)
+
+
+def categorize_failure(error: str) -> str:
+    """Map an auto-mode failure message to one stable reason category."""
+    low = str(error or "").lower()
+    if "no file changes" in low or "no files written" in low or "no edit" in low:
+        return "no_changes"
+    if "review rejected" in low:
+        return "review_rejected"
+    if "no test reproducing" in low or "do not reproduce" in low:
+        return "no_test_repro"
+    if "test failure" in low or "tests fail" in low or "test(s) fail" in low:
+        return "tests_failed"
+    if "deadline" in low or "time budget" in low:
+        return "timeout"
+    if "already exists" in low or "already claimed" in low or "already labelled" in low:
+        return "duplicate"
+    if "ai " in low or "providers failed" in low or "json" in low or "reviewer unavailable" in low:
+        return "api_error"
+    return "other"
+
+
+def record_failure(
+    state: Any,
+    repo: str,
+    skill_tags: list[str] | None,
+    error: str,
+    category: str | None = None,
+) -> str:
+    """Count a failed attempt by reason (globally and per repo). Returns the category."""
+    cat = category if category in FAILURE_CATEGORIES else categorize_failure(error)
+    stats = state.data.setdefault("failure_stats", {})
+    stats[cat] = int(stats.get(cat, 0)) + 1
+    per_repo = state.data.setdefault("repo_failure_stats", {})
+    entry = per_repo.setdefault(repo, {}) if repo else {}
+    if repo:
+        entry[cat] = int(entry.get(cat, 0)) + 1
+    return cat
+
 
 def record_outcome(state: Any, repo: str, skill_tags: list[str] | None, outcome: str) -> None:
     """Update per-repo and per-tag success stats. outcome: merged|closed|failed."""

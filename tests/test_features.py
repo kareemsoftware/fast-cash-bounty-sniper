@@ -283,7 +283,7 @@ class ReviewGateTests(unittest.TestCase):
         good = EditPlan(pr_title="docs: fix typo", pr_body="Fixes #1", files={"README.md": "ok\n"}, summary="typo")
         feedback_seen = {}
 
-        def fake_gen(client, token, repo, ref, op, api_base="", feedback="", deadline=None):
+        def fake_gen(client, token, repo, ref, op, api_base="", feedback="", deadline=None, rotate=0, **kwargs):
             feedback_seen.setdefault("calls", []).append(feedback)
             return good
 

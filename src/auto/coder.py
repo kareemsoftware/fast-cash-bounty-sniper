@@ -23,10 +23,10 @@ SKIP_PARTS = {
     "node_modules", ".git", "dist", "build", "vendor", ".venv", "venv", "__pycache__",
     "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Cargo.lock",
 }
-MAX_TREE_FILES = 400
-MAX_CONTEXT_FILES = 5
+MAX_TREE_FILES = 600
+MAX_CONTEXT_FILES = 7
 MAX_FILE_BYTES = 24_000
-MAX_TOTAL_CONTEXT_CHARS = 36_000
+MAX_TOTAL_CONTEXT_CHARS = 52_000
 
 
 @dataclass
@@ -71,6 +71,35 @@ def _mentioned_paths(text: str) -> list[str]:
     return found
 
 
+def _related_test_paths(mentioned: list[str], candidates: list[str]) -> set[str]:
+    """Test files that belong to the source files named in the issue.
+
+    A source file `pkg/foo.go` needs `pkg/foo_test.go`; `pkg/foo.py` needs
+    `tests/test_foo.py` or `pkg/test_foo.py`. Giving the model the existing
+    tests next to the code is what makes it add a working regression test.
+    """
+    out: set[str] = set()
+    for raw in mentioned:
+        low = raw.lower().replace("\\", "/")
+        stem = Path(low).stem
+        if not stem:
+            continue
+        for cand in candidates:
+            cl = cand.lower().replace("\\", "/")
+            name = Path(cl).name
+            testish = (
+                name.startswith("test_")
+                or "_test." in name
+                or ".test." in name
+                or ".spec." in name
+                or "/tests/" in "/" + cl
+                or "/test/" in "/" + cl
+            )
+            if testish and stem in name:
+                out.add(cand)
+    return out
+
+
 def select_context_files(
     token: str,
     repo: str,
@@ -93,12 +122,17 @@ def select_context_files(
     full_text = f"{op.title} {op.body_excerpt} {issue_body} {' '.join(op.labels)}"
     kw = _keywords(full_text)
     mentioned = _mentioned_paths(full_text)
+    candidate_paths = [path for path, _size in candidates]
+    related_tests = {p.lower() for p in _related_test_paths(mentioned, candidate_paths)}
+    mentioned_low = [m.lower() for m in mentioned]
     scored: list[tuple[int, str]] = []
     for path, _size in candidates:
         low = path.lower()
         score = 0
-        if any(low == m.lower() or low.endswith("/" + m.lower()) or m.lower().endswith("/" + low) for m in mentioned):
+        if any(low == m or low.endswith("/" + m) or m.endswith("/" + low) for m in mentioned_low):
             score += 100  # Files explicitly named in the issue are the best context.
+        if low in related_tests:
+            score += 60  # Existing tests for those files show the expected behavior.
         if low in {"readme.md", "readme.rst", "readme.txt"} or low.endswith("/readme.md"):
             score += 3
         for word in kw:
@@ -142,8 +176,14 @@ def build_edit_messages(op: Opportunity, issue_body: str, tree_paths: list[str],
         '"files" (array of edit objects). Each edit object has "path" plus ONE of: '
         '{"search": string, "replace": string} to patch an existing file (preferred: small, exact match, small output), '
         'or {"content": string} with the COMPLETE new file text (use for new files or big rewrites). '
-        "Only change files needed for the issue. Keep existing code style. Do not invent unrelated changes. "
-        "If the issue cannot be fixed safely from the provided context, return files as an empty array and explain in summary."
+        "Rules: (1) Always return at least one edit in \"files\" when a fix is possible from the provided "
+        "file_contents; never return an empty \"files\" array if you can locate the relevant code. "
+        "(2) If the repository has tests (or you add a new test file), add or update a test that FAILS "
+        "without your fix and PASSES with it (test_*.py for Python, *_test.go for Go, *.test.ts for JS/TS). "
+        "Copy the style and imports of the existing tests shown in file_contents. "
+        "(3) Only change files needed for the issue. Keep existing code style. Do not invent unrelated changes. "
+        "If the issue truly cannot be fixed safely from the provided context, return files as an empty array "
+        "and explain in summary."
     )
     user = {
         "issue": {
@@ -155,7 +195,7 @@ def build_edit_messages(op: Opportunity, issue_body: str, tree_paths: list[str],
         },
         "repository_files": tree_paths[:300],
         "file_contents": context,
-        "instructions": "Provide the complete updated content for every file you change.",
+        "instructions": "Patch the relevant file(s) with exact search/replace blocks and add or update a regression test when the repo has tests.",
     }
     return [
         {"role": "system", "content": system},
@@ -209,6 +249,7 @@ def generate_edit_plan(
     api_base: str = "https://api.github.com",
     feedback: str = "",
     deadline: float | None = None,
+    rotate: int = 0,
 ) -> EditPlan:
     issue = None
     try:
@@ -258,10 +299,9 @@ def generate_edit_plan(
             break
         try:
             # Rotate providers on each attempt and allow slow free endpoints time.
-            attempt_client = client.copy_with(timeout=max(client.timeout, 240), rotate=attempt)
+            attempt_client = client.copy_with(timeout=max(client.timeout, 240), rotate=attempt + rotate)
             reply = attempt_client.chat(messages, max_tokens=token_budget)
-            data = _extract_json(reply.text)
-            break
+            parsed = _extract_json(reply.text)
         except (AiError, ValueError, json.JSONDecodeError) as e:
             last_error = e
             log.warning("AI code reply attempt %s failed for %s: %s", attempt + 1, op.id, e)
@@ -271,6 +311,28 @@ def generate_edit_plan(
                     *messages,
                     {"role": "user", "content": "Return ONLY one valid JSON object. No prose, no markdown."},
                 ]
+            continue
+        has_edits = False
+        for entry in parsed.get("files") or []:
+            if isinstance(entry, dict) and _safe_rel_path(str(entry.get("path") or "")):
+                has_edits = True
+                break
+        data = parsed
+        if not has_edits and attempt == 0:
+            # Models sometimes answer with an empty files array: force an edit.
+            log.warning("AI code reply for %s had no edits; asking again", op.id)
+            messages = [
+                *messages,
+                {
+                    "role": "user",
+                    "content": (
+                        "Your previous JSON contained no file edits. Inspect file_contents again and return "
+                        "at least one edit using an exact search/replace block or a complete new file. Return ONLY JSON."
+                    ),
+                },
+            ]
+            continue
+        break
     if data is None:
         raise ValueError(f"AI did not return valid edit JSON: {last_error}")
     files: dict[str, str] = {}

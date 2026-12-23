@@ -116,6 +116,32 @@ class OpireCollectorTests(unittest.TestCase):
         self.assertTrue(items[1].has_assignee)  # claimerUsers present
         self.assertIsNone(items[2].bounty_amount_usd)  # unknown unit -> no guess
 
+    def test_skips_rewards_whose_issue_is_closed(self):
+        # The Opire feed lags: issue #42 is closed on GitHub, #43/#44 stay open.
+        def fake_get(url, **kwargs):
+            if "/repos/" in url:
+                if url.endswith("/issues/42"):
+                    return _resp({"state": "closed"})
+                return _resp({"state": "open"})
+            return _resp(OPIRE_PAYLOAD)
+
+        cfg = {"opire": {"enabled": True}}
+        with patch("src.collectors.opire.http_get_json", side_effect=fake_get):
+            items = collect_opire_bounties(cfg)
+        self.assertEqual([i.id for i in items], ["github:acme/app#43", "github:acme/app#44"])
+
+    def test_state_check_fails_open_on_error(self):
+        # A broken state check must never drop valid rewards.
+        def fake_get(url, **kwargs):
+            if "/repos/" in url:
+                raise RuntimeError("github down")
+            return _resp(OPIRE_PAYLOAD)
+
+        cfg = {"opire": {"enabled": True}}
+        with patch("src.collectors.opire.http_get_json", side_effect=fake_get):
+            items = collect_opire_bounties(cfg)
+        self.assertEqual(len(items), 3)
+
     def test_disabled_returns_empty(self):
         self.assertEqual(collect_opire_bounties({"opire": {"enabled": False}}), [])
 

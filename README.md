@@ -124,7 +124,7 @@ Before a PR is opened, a second AI pass grades the change against the issue:
 - Output: score 0-100, verdict (complete/partial/incorrect), summary, required fixes.
 - Below `auto.review_min_score` (default 70) or not approved: regenerate once with feedback; still below -> no PR and no public claim.
 - Score, verdict, checklist and issues are saved in `data/state.json` per action and shown in reports.
-- If the reviewer is unavailable, the edit is not blocked.
+- If the reviewer is unavailable, the PR is blocked and retried on the next run (fail closed).
 
 ## Reports & CLI
 
@@ -138,6 +138,21 @@ Maintainers often send clarifications by email, but the bot can only read GitHub
 - Recent issue comments are added to the AI context before generating/editing code.
 - New comments from maintainers on our open PRs/issues trigger a Telegram alert with the text and link (`auto.watch_pr_comments = true`).
 - If someone emails you important details, copy them into the GitHub issue comments or forward the email to a Gmail connected to your assistant.
+
+## Accuracy Upgrades
+
+Every run now applies these gates and helpers before and after opening a PR:
+
+1. **Better context:** when the issue names a source file, its sibling test file is added to the AI context, so the model sees existing tests and coding style.
+2. **Empty answers are retried:** a reply with an empty `files` array gets one forced retry asking explicitly for edit blocks.
+3. **Multiple candidates (voting):** `auto.candidates_per_task` (default 2) independent edits are proposed with rotating AI providers; each is reviewed and the highest-scoring approved plan wins (a 90+ score stops early to save time).
+4. **Test-first gate:** a code fix in a repo with tests must include a test change (`auto.require_test_for_code_fix = true`). The new tests are run on the original code and on the fixed code; they must FAIL before and PASS after, otherwise the fix is rejected before any public claim.
+5. **Scope confirmation:** if the issue asks contributors to confirm scope/payout before a PR, the bot posts one short question and waits. When a maintainer replies, `monitor_pending_prs` marks the task confirmed and the retry path opens the PR.
+6. **Multi-language tests:** baseline-diff test runs now cover Python (pytest), Go (`go test`), Node (`npm test` when `node_modules` exists) and Rust (`cargo test`), blocking only NEW failures.
+7. **Failure learning:** every failed attempt is tagged by reason (`no_changes`, `review_rejected`, `no_test_repro`, `tests_failed`, `api_error`, ...) in `state.failure_stats` and shown in daily/monthly reports.
+8. **Post-PR follow-up (`src/auto/followup.py`):** conflicted PRs are rebased and force-pushed with lease; new human maintainer comments trigger an AI fix (validated with repo tests), pushed to the same branch with a PR reply and Telegram alert (both capped per PR).
+
+Config keys (`[auto]`): `candidates_per_task`, `require_test_for_code_fix`, `pr_followup_enabled`, `auto_rebase_enabled`, `max_rebases_per_pr`, `maintainer_fix_enabled`, `max_followup_fixes_per_pr`. Env overrides: `AUTO_CANDIDATES`, `AUTO_MAX_REBASES_PER_PR`, `AUTO_MAX_FOLLOWUP_FIXES_PER_PR`.
 
 ## Reliability Rules
 

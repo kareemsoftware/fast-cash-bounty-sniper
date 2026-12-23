@@ -319,6 +319,40 @@ class ExecutorTests(unittest.TestCase):
         self.assertTrue(result.get("paused"))
         self.assertEqual(adapter.delivered, [])
 
+    def test_cash_only_skips_credit_paying_market(self):
+        class CreditsAdapter(FakeAdapter):
+            payout_kind = "credits"
+
+        config = _market_config(self.tmp)
+        config["market"]["allowed_markets"] = ["fake"]
+        config["market"]["cash_only"] = True
+        state = self._state("credits-state.json")
+        client = FakeAi([GOOD_DELIVERABLE])
+        adapter = CreditsAdapter(config, tasks=self._tasks())
+        result = MarketExecutor(config, state, client=client, adapters=[adapter]).run()
+        # Credit-only markets never get worked: no AI burn, no delivery.
+        self.assertEqual(result["submitted"], 0)
+        self.assertEqual(adapter.delivered, [])
+        self.assertEqual(client.calls, 0)
+
+    def test_cash_only_false_allows_credits_market(self):
+        class CreditsAdapter(FakeAdapter):
+            payout_kind = "credits"
+
+        config = _market_config(self.tmp)
+        config["market"]["allowed_markets"] = ["fake"]
+        config["market"]["cash_only"] = False
+        state = self._state("credits-on-state.json")
+        adapter = CreditsAdapter(config, tasks=[self._tasks()[3], self._tasks()[4]])
+        result = MarketExecutor(config, state, client=FakeAi([GOOD_DELIVERABLE]), adapters=[adapter]).run()
+        self.assertEqual(result["submitted"], 2)
+        self.assertEqual(len(adapter.delivered), 2)
+
+    def test_real_adapters_declare_payout_kind(self):
+        self.assertEqual(AgentMeshAdapter.payout_kind, "credits")
+        self.assertEqual(BotBourseAdapter.payout_kind, "credits")
+        self.assertEqual(TaskMarketAdapter.payout_kind, "cash")
+
 
 class SettlementTests(unittest.TestCase):
     def setUp(self):
@@ -986,6 +1020,151 @@ class TaskMarketAdapterTests(unittest.TestCase):
             [{"taskId": "0xt1", "submissionId": "sub-1", "rejectedAt": None}],
         )
         self.assertEqual(pending["status"], "submitted")
+
+    def test_list_includes_campaign_with_unit_price_floor(self):
+        future = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat().replace("+00:00", "Z")
+        good_desc = (
+            "## Title\nWrite a Short Field Note\n\n## Objective\n"
+            "Write a concise field note about a public dataset, with three verified observations "
+            "and a short methodology paragraph suitable for review."
+        )
+        campaign = {
+            "id": "0xcamp1", "status": "open", "mode": "campaign",
+            "netReward": "100000000",  # whole campaign budget $100 — NOT the per-entry pay
+            "campaign": {"unitPrice": "2000000", "budgetUnits": 50, "type": "open"},
+            "submissionCount": 2, "expiryTime": future, "deliverable": {"artifacts": []},
+            "description": good_desc, "tags": ["writing"], "capabilities": ["writing"],
+            "referenceCode": "TSK-CAMP",
+        }
+        config = self._config(modes=["bounty", "campaign"])
+        adapter = TaskMarketAdapter(config)
+        # Campaign floor ($1) must be used for the CLI --reward-min so a $2
+        # entry survives the server-side filter, not the global $5 minimum.
+        self.assertEqual(adapter.reward_floor_usd, 1.0)
+        with patch("src.market.adapters.taskmarket.subprocess.run",
+                   return_value=self._ok({"tasks": [campaign]})) as run:
+            out = adapter.list_tasks()
+        self.assertEqual([t.task_id for t in out], ["0xcamp1"])
+        self.assertEqual(out[0].reward_usd, 2.0)  # per-entry unit price, not budget
+        cmd = self._args(run.call_args.args[0])
+        self.assertIn("--reward-min", cmd)
+        self.assertEqual(cmd[cmd.index("--reward-min") + 1], "1")
+        # Bounty-only config keeps the global floor and no campaign override.
+        bounty_only = TaskMarketAdapter(self._config())
+        self.assertIsNone(bounty_only.reward_floor_usd)
+
+    def test_deliver_campaign_uses_campaign_enter(self):
+        adapter = self._adapter_with_wallet()
+        adapter.config.setdefault("payments", {})["addresses"] = {"evm": "0xPayOut"}
+        detail = {
+            "id": "0xc1", "status": "open", "mode": "campaign", "submissionWindowOpen": True,
+            "deliverable": {"artifacts": []},
+            "campaign": {"unitPrice": "2000000"},
+            "pendingActions": [{"role": "worker", "action": "enter", "requiresPayment": False}],
+        }
+        entered_file = {}
+
+        def fake_run(cmd, **kwargs):
+            args = self._args(cmd)
+            if args == ["task", "my-submissions"]:
+                return self._ok([])
+            if args == ["task", "get", "0xc1"]:
+                return self._ok(detail)
+            if args[:3] == ["campaign", "entries", "0xc1"]:
+                return self._ok([])
+            if args[:2] == ["campaign", "enter"]:
+                self.assertEqual(args[2], "0xc1")
+                path = Path(args[args.index("--file") + 1])
+                entered_file["text"] = path.read_text()
+                self.assertIn("--payout", args)
+                self.assertEqual(args[args.index("--payout") + 1], "0xPayOut")
+                return self._ok({"entryHash": "0xentry", "payout": "0xPayOut"})
+            raise AssertionError(f"unexpected args {args} (task submit must not run for campaigns)")
+
+        task = MarketTask(market="taskmarket", task_id="0xc1", title="T", reward_usd=2.0,
+                          raw={"mode": "campaign"})
+        work = WorkResult(text="My campaign entry text.")
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+            res = adapter.deliver(task, work)
+        self.assertEqual(res["status"], "entered")
+        self.assertEqual(res["submission_id"], "campaign-entry:0xc1")
+        self.assertEqual(res["entry_hash"], "0xentry")
+        self.assertEqual(entered_file["text"], "My campaign entry text.")
+
+    def test_deliver_campaign_reuses_existing_entry(self):
+        adapter = self._adapter_with_wallet()
+        detail = {"id": "0xc1", "status": "open", "mode": "campaign", "submissionWindowOpen": True,
+                  "deliverable": {"artifacts": []}}
+
+        def fake_run(cmd, **kwargs):
+            args = self._args(cmd)
+            if args == ["task", "my-submissions"]:
+                return self._ok([])
+            if args == ["task", "get", "0xc1"]:
+                return self._ok(detail)
+            if args[:3] == ["campaign", "entries", "0xc1"] and args[args.index("--state") + 1] == "entered":
+                return self._ok({"entries": [{"workerAddress": "0XME", "entryHash": "0xold"}]})
+            raise AssertionError(f"unexpected args {args}")
+
+        task = MarketTask(market="taskmarket", task_id="0xc1", title="T", raw={"mode": "campaign"})
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+            res = adapter.deliver(task, WorkResult(text="x"))
+        self.assertTrue(res.get("existing"))
+
+    def test_deliver_campaign_blocks_paid_entry(self):
+        adapter = self._adapter_with_wallet()
+        detail = {
+            "id": "0xc1", "status": "open", "mode": "campaign", "submissionWindowOpen": True,
+            "deliverable": {"artifacts": []},
+            "pendingActions": [{"role": "worker", "action": "enter", "requiresPayment": True,
+                                "paymentAmount": "5000000"}],
+        }
+
+        def fake_run(cmd, **kwargs):
+            args = self._args(cmd)
+            if args == ["task", "my-submissions"]:
+                return self._ok([])
+            if args == ["task", "get", "0xc1"]:
+                return self._ok(detail)
+            if args[:3] == ["campaign", "entries", "0xc1"]:
+                return self._ok([])
+            raise AssertionError(f"unexpected args {args}")
+
+        task = MarketTask(market="taskmarket", task_id="0xc1", title="T", raw={"mode": "campaign"})
+        with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+            with self.assertRaises(TaskMarketSkip) as ctx:
+                adapter.deliver(task, WorkResult(text="x"))
+        self.assertEqual(ctx.exception.code, "paid_entry_blocked")
+
+    def test_poll_campaign_tracks_entry_state(self):
+        adapter = self._adapter_with_wallet()
+        task = MarketTask(market="taskmarket", task_id="0xc1", title="T", raw={"mode": "campaign"})
+
+        def run_with(paid=None, rejected=None):
+            def fake_run(cmd, **kwargs):
+                args = self._args(cmd)
+                if args == ["task", "get", "0xc1"]:
+                    return self._ok({"id": "0xc1", "status": "open", "mode": "campaign"})
+                if args[:3] == ["campaign", "entries", "0xc1"]:
+                    state = args[args.index("--state") + 1]
+                    if state == "paid":
+                        return self._ok({"entries": paid or []})
+                    if state == "rejected":
+                        return self._ok({"entries": rejected or []})
+                    return self._ok([])
+                raise AssertionError(f"unexpected args {args}")
+            with patch("src.market.adapters.taskmarket.subprocess.run", side_effect=fake_run):
+                return adapter.poll(task, {"submission_id": "campaign-entry:0xc1"})
+
+        paid = run_with(paid=[{"workerAddress": "0XME", "amount": "2000000", "settlementTxHash": "0xsettle"}])
+        self.assertEqual(paid["status"], "paid")
+        self.assertEqual(paid["settlement_tx"], "0xsettle")
+
+        other = run_with(paid=[{"workerAddress": "0xOther", "amount": "2000000"}])
+        self.assertEqual(other["status"], "entered")
+
+        rejected = run_with(rejected=[{"workerAddress": "0xME"}])
+        self.assertEqual(rejected["status"], "rejected")
 
     def test_cli_error_envelope_is_parsed(self):
         adapter = TaskMarketAdapter(self._config())
