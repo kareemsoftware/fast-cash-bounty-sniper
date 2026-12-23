@@ -41,7 +41,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "min_bounty_usd": 20,
         "max_bounty_usd": 300,
         "preferred_bounty_min_usd": 25,
-        "preferred_bounty_max_usd": 150,
+        "preferred_bounty_max_usd": 200,
     },
     "github": {
         "enabled": True,
@@ -321,13 +321,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # Fully automatic mode: claim -> AI implements -> PR. Off by default.
         "enabled": False,
         "max_actions_per_run": 1,
-        "max_claims_per_day": 3,
+        "max_claims_per_day": 6,
         "min_score_auto": 60,
         # Merge first: work on existing open PRs (monitor, CI fix, follow-up)
-        # before spending AI time on new PRs. New claims pause while this many
-        # of our PRs are still open (retries of claimed issues continue).
+        # before spending AI time on new PRs. New claims pause only while this
+        # many of our PRs are still open (retries of claimed issues continue).
+        # 6 lets new work start while older PRs wait for a maintainer review.
         "focus_on_open_prs": True,
-        "max_open_prs": 3,
+        "max_open_prs": 6,
         # Compete automatically on listings platforms mark as human-only
         # (e.g. Superteam HUMAN_ONLY). Default True per operator decision;
         # set False to keep those notify-only (safer w.r.t. platform rules).

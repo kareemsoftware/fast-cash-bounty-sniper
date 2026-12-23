@@ -53,6 +53,15 @@ PROVIDER_MIN_BUDGET: dict[str, int] = {
     "kilo": 32768,
 }
 
+# Per-provider request timeout ceiling (seconds). NVIDIA sometimes hangs until
+# the read timeout and starves the fallback providers; capping it early lets
+# Kilo/OpenRouter answer inside the same opportunity budget.
+PROVIDER_TIMEOUT_HINT: dict[str, int] = {
+    "nvidia": 70,
+    "kilo": 180,
+    "openrouter": 90,
+}
+
 
 class AiError(RuntimeError):
     pass
@@ -322,12 +331,15 @@ class AiClient:
         errors: list[str] = []
         for target in self.targets:
             timeout = self.timeout
+            hint = PROVIDER_TIMEOUT_HINT.get(target.name)
+            if hint:
+                timeout = min(timeout, hint)
             if deadline is not None:
                 remaining = deadline - time.monotonic()
                 if remaining <= 5:
                     errors.append(f"{target.name}: skipped (deadline)")
                     continue
-                timeout = max(10, min(self.timeout, int(remaining)))
+                timeout = max(10, min(timeout, int(remaining)))
             budget = max_tokens or self.max_tokens
             cap = PROVIDER_MAX_OUTPUT.get(target.name)
             if cap:

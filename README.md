@@ -157,11 +157,12 @@ Config keys (`[auto]`): `candidates_per_task`, `require_test_for_code_fix`, `pr_
 ## Cash & Speed Upgrades
 
 1. **Cash-only lock:** the sniper workflow hard-locks `MARKET_CASH_ONLY=true` and `MARKET_ALLOWED_MARKETS=taskmarket`, so credit-only markets (AgentMesh, BotBourse) never receive AI work. Real USDC payouts come from TaskMarket on Base; TaskBounty pays only when `TASKBOUNTY_API_KEY` is set (the bot sends one Telegram alert when cash tasks wait on that key).
-2. **Merge first:** PR monitor, CI fix and follow-up run before new claims. New claims pause while `auto.max_open_prs` (default 3) PRs are still open; existing PRs get the AI time.
+2. **Merge first:** PR monitor, CI fix and follow-up run before new claims. New claims pause while `auto.max_open_prs` (default 6) PRs are still open, so new work starts while older PRs wait for a maintainer; existing PRs get the AI time. `auto.max_claims_per_day` defaults to 6.
+2b. **Faster AI failover:** each free provider has a timeout ceiling (`nvidia` 70s, `openrouter` 90s, `kilo` 180s) so a hanging NVIDIA call no longer starves Kilo/OpenRouter inside the same opportunity budget.
 3. **Fast claim every 5 minutes (`fast_claim.yml`):** a light scan of GitHub + Opire reserves the best funded issue (score >= `fast_claim.min_score`, default 72) with one claim comment. The 15-minute run then writes the patch and opens the PR without a second claim comment.
 4. **Better task selection:** repos that merge outside PRs get a bigger trust bonus (`repo_health.trust_merge_bonus`, default 6); small clear payouts (<= $30) get a bonus; human-only labels and work needing sandbox, KYC, video, stake or interviews are penalised.
 5. **Repo style learning:** the coder reads up to 3 recent merged PRs of the repo and passes their title/body as `merged_pr_examples`, so the edit and PR text match what maintainers already merge.
-6. **Payout follow-up:** accepted cash market deliveries unpaid after `market.unpaid_reminder_hours` (default 24) and merged PRs unpaid after `auto.payout_reminder_days` (default 3) trigger one Telegram reminder each.
+6. **Payout follow-up and instant money alerts:** a merged bounty PR immediately sends the amount, issue link, PR link and payout-comment status to Telegram; accepted/paid market deliveries include the reward and task URL. Unpaid accepted deliveries after `market.unpaid_reminder_hours` (default 24) and merged PRs after `auto.payout_reminder_days` (default 3) trigger one Telegram reminder each. Preferred reward band is $25–$200, and bounties of $50+ in that band get a small extra score bonus.
 7. **Watchdog (`src/notify/alerts.py`):** Telegram alert when no claim/PR happens for `alerts.zero_actions_hours` (default 24) or when the same failure category repeats `alerts.repeat_failure_threshold` times (default 3). Daily reports now show merge rate per source and outcomes per skill tag.
 
 ## Expansion Lanes (Jobbi, BaseBounty, Frantic, BasedAgents, MoltJobs, x402)

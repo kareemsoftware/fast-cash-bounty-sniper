@@ -25,11 +25,13 @@ def _is_cash_action(action: dict[str, Any]) -> bool:
 
 def _payout_confirmed_message(action: dict[str, Any], slug: str, *, suffix: str = "") -> str:
     title = str(action.get("title", ""))[:140]
+    url = str(action.get("url") or "")
+    link = f"\n{url}" if url else ""
     if _is_cash_action(action):
-        return f"Market cash payout confirmed{suffix}: {action.get('reward')} {action.get('reward_unit')} on {slug}\n{title}"
+        return f"Market cash payout confirmed{suffix}: {action.get('reward')} {action.get('reward_unit')} on {slug}\n{title}{link}"
     return (
         f"Market delivery confirmed{suffix}: {action.get('reward')} {action.get('reward_unit')} on {slug}\n"
-        f"{title}\nNote: platform credits are non-withdrawable and have no cash value."
+        f"{title}{link}\nNote: platform credits are non-withdrawable and have no cash value."
     )
 
 
@@ -162,10 +164,14 @@ def poll_market_settlements(config: dict[str, Any], state: StateStore) -> dict[s
                 send_telegram_text(config, _payout_confirmed_message(action, slug))
             else:
                 result["accepted"] += 1
-                send_telegram_text(
-                    config,
-                    f"Market delivery accepted: {slug}\n{action.get('title', '')[:140]}",
-                )
+                task_url = str(action.get("url") or "")
+                accepted_lines = [
+                    f"Market delivery accepted: {slug} — {action.get('reward')} {action.get('reward_unit')}",
+                    str(action.get("title", ""))[:140],
+                ]
+                if task_url:
+                    accepted_lines.append(task_url)
+                send_telegram_text(config, "\n".join(accepted_lines))
         elif new_status == "rejected":
             action["status"] = "rejected"
             action["settled_at"] = _now()

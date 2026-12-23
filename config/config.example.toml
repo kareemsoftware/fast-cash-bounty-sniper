@@ -29,7 +29,7 @@ max_issue_age_days = 45
 min_bounty_usd = 20
 max_bounty_usd = 300
 preferred_bounty_min_usd = 25
-preferred_bounty_max_usd = 150
+preferred_bounty_max_usd = 200
 
 [github]
 enabled = true
@@ -371,12 +371,12 @@ doge = "D5WSn58Sv6febiQiMhagz59vitALix7HfD"
 # Limit it to repos you trust with allowed_repos = ["owner/repo"].
 enabled = false
 max_actions_per_run = 1
-max_claims_per_day = 3
+max_claims_per_day = 6
 min_score_auto = 60
 # Merge first: monitor/fix/follow up on open PRs before opening new ones.
 # New claims pause while this many of our PRs are still open.
 focus_on_open_prs = true
-max_open_prs = 3
+max_open_prs = 6
 # Hard per-opportunity AI time budget in seconds. A slow/broken opportunity is
 # abandoned so the run can keep going (protects the CI job from timeouts).
 # Env: AUTO_OPPORTUNITY_TIME_BUDGET.

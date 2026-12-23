@@ -961,12 +961,12 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
             result["merged"] += 1
             record_outcome(state, repo, entry.get("skill_tags") or [], "merged")
             _record_expected_payout(state, entry)
-            send_telegram_text(config, f"Bounty PR merged: {entry.get('pr_url')}")
             if "payout_line" in entry:
                 payout_line = str(entry.get("payout_line") or "")
             else:
                 payout_line = format_payout_line(config)
             issue_number = entry.get("number")
+            payout_comment = "not requested"
             if payout_line and issue_number and not entry.get("payout_requested"):
                 try:
                     gh.comment_on_issue(
@@ -977,8 +977,25 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
                         api_base,
                     )
                     entry["payout_requested"] = True
+                    payout_comment = "requested in the issue thread"
                 except Exception as e:
                     result["errors"].append(f"payout comment {repo}#{issue_number}: {e}")
+                    payout_comment = f"comment failed: {str(e)[:120]}"
+            elif entry.get("payout_requested"):
+                payout_comment = "already requested earlier"
+            # Instant money alert: amount, issue link and payout status in one message.
+            amount = entry.get("bounty_amount_usd")
+            amount_txt = f"${float(amount):g} " if amount else ""
+            source_txt = f" ({entry.get('source')})" if entry.get("source") else ""
+            issue_url = str(entry.get("url") or "")
+            lines = [
+                f"Money incoming: bounty PR merged — {amount_txt}{entry.get('title') or entry.get('id')}{source_txt}",
+            ]
+            if issue_url:
+                lines.append(f"Issue: {issue_url}")
+            lines.append(f"PR: {entry.get('pr_url') or ''}")
+            lines.append(f"Payout: {payout_comment}")
+            send_telegram_text(config, "\n".join(lines))
         elif str(pr.get("state") or "").lower() == "closed":
             entry["status"] = "closed"
             entry["closed_at"] = utc_now_iso()

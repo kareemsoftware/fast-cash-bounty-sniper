@@ -167,6 +167,10 @@ def score_opportunity(op: Opportunity, config: dict[str, Any]) -> Opportunity:
     elif pref_min <= amount <= pref_max:
         breakdown.cash_speed = 30
         op.why_now.append(f"Sweet-spot bounty size (${amount:g}) for fast turnaround.")
+        if amount >= 50:
+            # Same effort as a $10 docs task but several times the payout.
+            breakdown.solvability += 3
+            op.why_now.append(f"Higher-value bounty (${amount:g}) — same effort, bigger payout.")
         if amount <= 30:
             # Small, clear payouts get less competition and are accepted faster.
             breakdown.solvability += 4
