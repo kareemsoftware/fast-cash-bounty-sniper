@@ -276,14 +276,30 @@ base_url = "https://openrouter.ai/api/v1"
 model = "nvidia/nemotron-3.5-lightning:free"
 
 [payments]
-# Payout wallet is added to claim comments and PR bodies, and watched for ETH/USDC deposits.
+# Public payout addresses copied into claim/PR comments and watched for incoming deposits.
+# The EVM address receives ETH, USDT and USDC on Ethereum, BNB Chain, Polygon, Arbitrum,
+# Optimism, Base and Avalanche C-Chain. Other addresses cover native Tron, Solana, BTC,
+# LTC and DOGE rails (including USDT-TRC20 and USDT-SPL).
 enabled = true
 wallet_address = "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551"
 chain = "ethereum"
 monitor = true
+# Networks polled by the payment monitor (public endpoints; no API key needed).
+monitor_networks = ["ethereum", "base", "polygon", "arbitrum", "optimism", "bsc", "avalanche", "tron", "solana", "bitcoin"]
 # Empty = built-in public RPC list (no API key needed).
 rpc_urls = []
-payout_note = "ETH / USDC"
+payout_note = "USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX"
+
+[payments.addresses]
+evm = "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551"
+tron = "TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD"
+sol = "EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB"
+btc = "bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy"
+btc_legacy = "1QJ3UzhkjBNmkNT8hd7Kkaxt6dsHLaesQd"
+btc_taproot = "bc1p566sjuu3qejyg6nxdvtryhhm8wxre5gvwtvxe8mmsw27gpmvlkds3d8m7m"
+ltc = "ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs"
+ltc_legacy = "LRrmYJykQ5jmBbUS4rJSLECwk8tG8qktYu"
+doge = "D5WSn58Sv6febiQiMhagz59vitALix7HfD"
 
 [auto]
 # Fully automatic mode: claim issue -> AI writes the fix -> push branch -> open PR.

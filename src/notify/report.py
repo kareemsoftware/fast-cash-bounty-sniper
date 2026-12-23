@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from src.notify.telegram import send_telegram_text
+from src.payments.wallet import get_primary_payment_address
 
 
 def _avg_review_score(entries: list[dict[str, Any]]) -> str:
@@ -11,6 +12,43 @@ def _avg_review_score(entries: list[dict[str, Any]]) -> str:
     if not scores:
         return "n/a"
     return f"{sum(scores) / len(scores):.0f}/100 ({len(scores)} reviewed)"
+
+
+def _is_credit_payout(payout: dict[str, Any]) -> bool:
+    currency = str(payout.get("currency") or "").lower()
+    if currency in {"credits", "credit", "cc"}:
+        return True
+    if payout.get("amount_usd") is None and payout.get("credits") is not None:
+        return True
+    return False
+
+
+def _format_wallet_balances(data: dict[str, Any]) -> str:
+    """Human-readable multi-rail balance summary; zeros are compressed."""
+    networks = data.get("networks") if isinstance(data.get("networks"), dict) else {}
+    positive: list[str] = []
+    if networks:
+        for network in sorted(networks):
+            balances = networks.get(network) or {}
+            if not isinstance(balances, dict):
+                continue
+            for asset in sorted(balances):
+                try:
+                    value = float(balances.get(asset) or 0)
+                except (TypeError, ValueError):
+                    continue
+                if value > 0:
+                    positive.append(f"{value:g} {asset} ({network})")
+    else:
+        eth = float(data.get("eth") or 0)
+        usdc = float(data.get("usdc") or 0)
+        if eth > 0:
+            positive.append(f"{eth:.6f} ETH (ethereum)")
+        if usdc > 0:
+            positive.append(f"{usdc:.2f} USDC (ethereum)")
+    if positive:
+        return "Wallet balance: " + " | ".join(positive)
+    return "Wallet balance: 0 across all tracked payout rails (EVM/Tron/Solana/Bitcoin)"
 
 
 def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any = None) -> str:
@@ -42,27 +80,36 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
     payouts = state.data.get("expected_payouts") or []
     if payouts:
         pending = [p for p in payouts if not p.get("paid_confirmed")]
-        pending_total = sum(float(p.get("amount_usd") or 0) for p in pending)
-        pending_credits = sum(float(p.get("credits") or 0) for p in pending if p.get("credits"))
-        credits_text = f" + {pending_credits:g} credits" if pending_credits else ""
-        lines.append(
-            f"Expected payouts: {len(pending)} pending ≈ ${pending_total:.0f}{credits_text}"
-            f" | {len(payouts)} recorded total"
+        cash_pending = [p for p in pending if not _is_credit_payout(p)]
+        pending_usd = sum(float(p.get("amount_usd") or 0) for p in cash_pending)
+        pending_credits = sum(
+            float(p.get("credits") or p.get("amount_usd") or 0)
+            for p in pending
+            if _is_credit_payout(p)
         )
+        parts = [f"Expected payouts: {len(pending)} pending"]
+        if cash_pending or not pending_credits:
+            parts.append(f"cash ≈ ${pending_usd:.0f}")
+        if pending_credits:
+            parts.append(f"{pending_credits:g} credits (platform credits, non-withdrawable, no cash value)")
+        lines.append(" | ".join(parts) + f" ({len(payouts)} recorded total)")
     if payments_state is not None:
-        wallet = str((config.get("payments") or {}).get("wallet_address") or "")
+        wallet = get_primary_payment_address(config)
         data = (payments_state.data.get("payments") or {}).get(wallet) or {}
         received_today = []
         for item in data.get("history") or []:
             if str(item.get("at", "")).startswith(today):
                 received_today.append(item)
         if received_today:
-            total_text = ", ".join(f"{i.get('amount')} {i.get('asset')}" for i in received_today)
+            total_text = ", ".join(
+                f"{i.get('amount')} {i.get('asset')}" + (f" ({i.get('network')})" if i.get("network") else "")
+                for i in received_today
+            )
             lines.append(f"Payments received today: {total_text}")
         else:
             lines.append("Payments received today: none")
         if data:
-            lines.append(f"Wallet balance: {float(data.get('eth') or 0):.6f} ETH | {float(data.get('usdc') or 0):.2f} USDC")
+            lines.append(_format_wallet_balances(data))
     return "\n".join(lines)
 
 
@@ -98,14 +145,22 @@ def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any
         p for p in (state.data.get("expected_payouts") or []) if str(p.get("merged_at") or "").startswith(month)
     ]
     if month_payouts:
-        pending_usd = sum(float(p.get("amount_usd") or 0) for p in month_payouts if not p.get("paid_confirmed"))
-        confirmed_usd = sum(float(p.get("amount_usd") or 0) for p in month_payouts if p.get("paid_confirmed"))
+        cash_payouts = [p for p in month_payouts if not _is_credit_payout(p)]
+        pending_usd = sum(float(p.get("amount_usd") or 0) for p in cash_payouts if not p.get("paid_confirmed"))
+        confirmed_usd = sum(float(p.get("amount_usd") or 0) for p in cash_payouts if p.get("paid_confirmed"))
         lines.append(
             f"Merged-PR payouts: ${pending_usd:.0f} pending payment, "
             f"${confirmed_usd:.0f} confirmed ({len(month_payouts)} PRs this month)"
         )
+        credits = sum(
+            float(p.get("credits") or p.get("amount_usd") or 0)
+            for p in month_payouts
+            if _is_credit_payout(p)
+        )
+        if credits:
+            lines.append(f"Platform credits this month: {credits:g} credits (non-withdrawable, no cash value)")
     if payments_state is not None:
-        wallet = str((config.get("payments") or {}).get("wallet_address") or "")
+        wallet = get_primary_payment_address(config)
         data = (payments_state.data.get("payments") or {}).get(wallet) or {}
         totals: dict[str, float] = {}
         for item in data.get("history") or []:
@@ -117,7 +172,7 @@ def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any
         else:
             lines.append("Income this month: none yet")
         if data:
-            lines.append(f"Wallet balance: {float(data.get('eth') or 0):.6f} ETH | {float(data.get('usdc') or 0):.2f} USDC")
+            lines.append(_format_wallet_balances(data))
     return "\n".join(lines)
 
 

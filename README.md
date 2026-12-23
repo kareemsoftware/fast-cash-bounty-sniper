@@ -162,7 +162,7 @@ Maintainers often send clarifications by email, but the bot can only read GitHub
 
 ## 24/7 in the Cloud (PC off)
 
-The GitHub Actions workflow runs every 30 minutes on GitHub servers, so it keeps working when your computer is off.
+The GitHub Actions workflow runs every 15 minutes on GitHub servers, so it keeps working when your computer is off.
 
 - Push this repo to GitHub (public repo = free unlimited Actions minutes).
 - Set repo secrets in **Settings → Secrets and variables → Actions**:
@@ -171,7 +171,7 @@ The GitHub Actions workflow runs every 30 minutes on GitHub servers, so it keeps
   - `NVIDIA_API_KEY` (optional; Kilo works without a key)
   - `AGENTMESH_API_KEY`, `BOTBOURSE_API_KEY` (or one `MARKET_CREDENTIALS_JSON`) for the market lane — run `python3 scripts/register_markets.py` locally once to create them
   - `TASKMARKET_KEYSTORE_B64` for TaskMarket real-USDC bounties — run `python3 scripts/taskmarket_wallet.py init` then `export` locally once, and save the one-time recovery code when setting the withdrawal address
-- Optional repo variables: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`, `PAYOUT_WALLET`, `MARKET_ENABLED`, `MARKET_MAX_PER_RUN`, `MARKET_MAX_PER_DAY`, `MARKET_PUBLISH_GIST`.
+- Optional repo variables: `AUTO_MAX_ACTIONS_PER_RUN`, `AUTO_MAX_CLAIMS_PER_DAY`, `AUTO_MIN_SCORE`, `AUTO_ALLOWED_REPOS`, `PAYOUT_WALLET`, `PAYOUT_WALLET_TRON`, `PAYOUT_WALLET_SOL`, `PAYOUT_WALLET_BTC`, `PAYOUT_WALLET_LTC`, `PAYOUT_WALLET_DOGE`, `MARKET_ENABLED`, `MARKET_MAX_PER_RUN`, `MARKET_MAX_PER_DAY`, `MARKET_PUBLISH_GIST`.
 - Or run one command: `python3 scripts/deploy_github.py` (pushes, sets secrets, triggers a run).
 - The workflow runs unit tests first, runs the agent, commits `data/state.json` back, and sends a Telegram alert if a run fails.
 
@@ -186,18 +186,33 @@ Checks GitHub token, Telegram bot, AI provider ping, wallet address, Ethereum RP
 ## PR Tracking
 
 Each run checks submitted PRs:
-- **merged:** marks it merged, sends a Telegram alert, and comments the payout address on the issue.
+- **merged:** marks it merged, sends a Telegram alert, and comments the rail-aware payout address block on the issue (skipped when the repo only pays via a non-crypto rail).
 - **closed without merge:** marks it closed and alerts you.
 - **open:** leaves it as submitted.
 
-Before any push, the AI edits are validated: there must be a real change, Python files must parse, and JSON files must be valid.
+Before any push, the AI edits are validated: there must be a real change, Python files must parse, JSON files must be valid, relative Markdown links/images must resolve, and PR-body file claims must match the actual diff. The AI reviewer runs fail-closed (an unavailable reviewer blocks PR creation), and explicit reviewer checks for complete requirements and accurate PR descriptions must pass.
 
 ## Payments (`[payments]`)
 
-- Wallet: `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551` (ETH / USDC on Ethereum).
-- The payout line is added automatically to the claim comment and to every PR body.
-- Every run checks the wallet balance (ETH and USDC) through public RPC endpoints and sends a Telegram alert when a new deposit arrives.
-- Config: `wallet_address`, `chain` (`ethereum` / `base` / `polygon`), `monitor`, `rpc_urls`; env overrides: `PAYOUT_WALLET`, `PAYMENTS_ENABLED`.
+Public payout addresses (safe to share; the wallet seed is never stored in this repo):
+
+| Rail | Supports | Address |
+| --- | --- | --- |
+| EVM | ETH on Ethereum/Base/Arbitrum/Optimism · BNB on BNB Chain · POL on Polygon · AVAX on Avalanche · USDT/USDC on supported EVM chains | `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551` |
+| Tron | TRX · USDT-TRC20 | `TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD` |
+| Solana | SOL · USDT-SPL · USDC-SPL | `EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB` |
+| Bitcoin (native SegWit) | BTC | `bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy` |
+| Bitcoin (legacy) | BTC | `1QJ3UzhkjBNmkNT8hd7Kkaxt6dsHLaesQd` |
+| Bitcoin (Taproot) | BTC | `bc1p566sjuu3qejyg6nxdvtryhhm8wxre5gvwtvxe8mm27gpmvlkds3d8m7m` |
+| Litecoin (native SegWit) | LTC | `ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs` |
+| Litecoin (legacy) | LTC | `LRrmYJykQ5jmBbUS4rJSLECwk8tG8qktYu` |
+| Dogecoin | DOGE | `D5WSn58Sv6febiQiMhagz59vitALix7HfD` |
+
+- **USDT is supported**: TRC20 on Tron, ERC20/BEP20/Polygon/Arbitrum/Optimism on the EVM address, and SPL on Solana. The monitor tracks native balances plus USDT and USDC.
+- Payout instructions are chosen per repo/issue from `BOUNTIES.md`, `CONTRIBUTING.md` and the issue body. Explicit crypto rails receive only the matching addresses; non-crypto/unsupported rails (GitHub Sponsors, Ko-fi, PayPal, Lightning-only, etc.) receive no crypto address; unspecified repos get the full multi-rail block. Configured addresses are syntax-validated before they can be published.
+- The payment monitor (`--payments-only`, `payments.yml`) polls public endpoints every 10 minutes across Ethereum, Base, Polygon, Arbitrum, Optimism, BNB Chain, Avalanche C-Chain, Tron, Solana and Bitcoin, records per-network/asset balance history, sends a Telegram alert on deposits, and reconciles matching USDT/USDC deposits against pending cash `expected_payouts`.
+- Platform credits (BotBourse CC, AgentMesh credits) are tracked separately as `platform_credits`, `withdrawable: false`, `cash_value_usd: 0` and are never summed into cash totals.
+- Config: `payments.enabled`, `payments.monitor`, `payments.addresses.*`, `payments.monitor_networks`, `payments.payout_note`; env overrides: `PAYOUT_WALLET`, `PAYOUT_WALLET_TRON`, `PAYOUT_WALLET_SOL`, `PAYOUT_WALLET_BTC`, `PAYOUT_WALLET_LTC`, `PAYOUT_WALLET_DOGE`, `PAYMENTS_ENABLED`, `PAYMENT_MONITOR_NETWORKS`.
 - Receiving money depends on the payer (platform or maintainer) sending funds to the address. Setting the address does not force a payment.
 - Sends top alerts to Telegram
 - Persists state (`data/state.json`) to avoid duplicate notifications

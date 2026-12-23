@@ -224,13 +224,39 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "providers": {},
     },
     "payments": {
-        # Payout wallet shown in claim comments and PR bodies, and watched for deposits.
+        # Public payout addresses used in claim/PR payout blocks and watched for deposits.
+        # EVM address receives ETH/USDT/USDC on Ethereum, BNB Chain, Polygon, Arbitrum,
+        # Optimism, Base and Avalanche C-Chain; Tron receives TRX + USDT-TRC20;
+        # Solana receives SOL + USDT/USDC-SPL; BTC/LTC/DOGE are native-chain addresses.
         "enabled": True,
         "wallet_address": "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551",
+        "addresses": {
+            "evm": "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551",
+            "tron": "TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD",
+            "sol": "EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB",
+            "btc": "bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy",
+            "btc_legacy": "1QJ3UzhkjBNmkNT8hd7Kkaxt6dsHLaesQd",
+            "btc_taproot": "bc1p566sjuu3qejyg6nxdvtryhhm8wxre5gvwtvxe8mmsw27gpmvlkds3d8m7m",
+            "ltc": "ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs",
+            "ltc_legacy": "LRrmYJykQ5jmBbUS4rJSLECwk8tG8qktYu",
+            "doge": "D5WSn58Sv6febiQiMhagz59vitALix7HfD",
+        },
         "chain": "ethereum",
         "monitor": True,
+        "monitor_networks": [
+            "ethereum",
+            "base",
+            "polygon",
+            "arbitrum",
+            "optimism",
+            "bsc",
+            "avalanche",
+            "tron",
+            "solana",
+            "bitcoin",
+        ],
         "rpc_urls": [],
-        "payout_note": "ETH / USDC",
+        "payout_note": "USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
     },
     "auto": {
         # Fully automatic mode: claim -> AI implements -> PR. Off by default.
@@ -293,6 +319,16 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
             break
 
     config = _deep_merge(DEFAULT_CONFIG, loaded)
+    # Sync the legacy single wallet_address with payments.addresses.evm so an
+    # old config that only sets wallet_address still controls the EVM rail.
+    loaded_payments = loaded.get("payments") if isinstance(loaded.get("payments"), dict) else {}
+    config_payments = config.setdefault("payments", {})
+    loaded_addresses = loaded_payments.get("addresses") if isinstance(loaded_payments.get("addresses"), dict) else {}
+    if "wallet_address" in loaded_payments and "evm" not in loaded_addresses:
+        config_payments.setdefault("addresses", {})["evm"] = config_payments.get("wallet_address", "")
+    elif "evm" in loaded_addresses and "wallet_address" not in loaded_payments:
+        config_payments["wallet_address"] = config_payments.get("addresses", {}).get("evm", "")
+    config["payments"].setdefault("addresses", {})
     config["_meta"] = {"config_path": str(used_path) if used_path else None}
 
     # Env overrides (secrets + common runtime toggles)
@@ -385,6 +421,20 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         config["auto"]["compete_human_only"] = os.getenv("AUTO_COMPETE_HUMAN_ONLY", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("PAYOUT_WALLET"):
         config["payments"]["wallet_address"] = os.environ["PAYOUT_WALLET"].strip()
+        config["payments"].setdefault("addresses", {})["evm"] = os.environ["PAYOUT_WALLET"].strip()
+    for env_name, key in (
+        ("PAYOUT_WALLET_TRON", "tron"),
+        ("PAYOUT_WALLET_SOL", "sol"),
+        ("PAYOUT_WALLET_BTC", "btc"),
+        ("PAYOUT_WALLET_LTC", "ltc"),
+        ("PAYOUT_WALLET_DOGE", "doge"),
+    ):
+        if os.getenv(env_name):
+            config["payments"].setdefault("addresses", {})[key] = os.environ[env_name].strip()
+    if os.getenv("PAYMENT_MONITOR_NETWORKS"):
+        config["payments"]["monitor_networks"] = [
+            n.strip().lower() for n in os.environ["PAYMENT_MONITOR_NETWORKS"].split(",") if n.strip()
+        ]
     if os.getenv("PAYMENTS_ENABLED"):
         config["payments"]["enabled"] = os.getenv("PAYMENTS_ENABLED", "").lower() in {"1", "true", "yes", "on"}
 

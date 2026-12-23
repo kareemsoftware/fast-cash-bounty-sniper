@@ -24,17 +24,25 @@ SYSTEM_PROMPT = (
     '    "edge_cases": true|false,\n'
     '    "tests": true|false,\n'
     '    "minimal_scope": true|false,\n'
-    '    "professional": true|false\n'
+    '    "professional": true|false,\n'
+    '    "requirements_complete": true|false,\n'
+    '    "pr_description_accurate": true|false\n'
     "  },\n"
     '  "summary": "one short sentence",\n'
     '  "issues": ["short required fixes"]\n'
     "}\n"
     "Scoring: 90-100 complete, clean, tested; 70-89 correct and acceptable; 40-69 partial or risky; 0-39 wrong or "
     "incomplete. Set approve=true only when score >= 70 and the change is safe to merge. Reject when it misses part "
-    "of the issue, has a bug, breaks existing behavior, or changes unrelated code."
+    "of the issue, has a bug, breaks existing behavior, or changes unrelated code.\n"
+    "Accuracy rules: treat every explicit requirement in the issue body as mandatory, including 'Done when' lines, "
+    "acceptance criteria, checkboxes, required file paths/names, README/export/language-link requirements, and "
+    "requested tests. Check that the PR body/summary describes only what the diff actually changes (no claimed file "
+    "or feature that is absent). Set requirements_complete=false when any explicit requirement is unmet, and "
+    "pr_description_accurate=false when the PR description overstates the diff."
 )
 
 CHECK_KEYS = ("solves_issue", "correct", "edge_cases", "tests", "minimal_scope", "professional")
+EXTRA_CHECK_KEYS = ("requirements_complete", "pr_description_accurate")
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -71,6 +79,11 @@ def _normalize_verdict(data: dict[str, Any]) -> dict[str, Any]:
     """Turn a raw AI review JSON into a strict, typed verdict with a 0-100 score."""
     checks_raw = data.get("checks") if isinstance(data.get("checks"), dict) else {}
     checks = {key: bool(checks_raw.get(key, False)) for key in CHECK_KEYS}
+    # New accuracy checks are only present when the model returns them, so
+    # legacy reviewer responses keep their original scoring behavior.
+    for key in EXTRA_CHECK_KEYS:
+        if key in checks_raw:
+            checks[key] = bool(checks_raw.get(key))
     has_checks = any(key in checks_raw for key in CHECK_KEYS)
 
     score_raw = data.get("score")
@@ -118,13 +131,13 @@ def review_plan(
     *,
     timeout: int = 120,
 ) -> dict[str, Any]:
-    """Review the AI edit before opening a PR. If the reviewer is unavailable, do not block the edit."""
+    """Review the AI edit before opening a PR. If the reviewer is unavailable, fail closed."""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {
             "role": "user",
             "content": (
-                f"Issue title: {op.title}\nIssue body:\n{(issue_body or op.body_excerpt)[:4000]}\n\n"
+                f"Issue title: {op.title}\nIssue body:\n{(issue_body or op.body_excerpt)[:6000]}\n\n"
                 f"Proposed change:\n{_plan_summary(plan)}\n\nReview it. Return JSON only."
             ),
         },
@@ -137,11 +150,11 @@ def review_plan(
     except (AiError, ValueError, json.JSONDecodeError, Exception) as e:
         log.warning("AI review unavailable for %s: %s", op.id, e)
         return {
-            "approve": True,
+            "approve": False,
             "score": None,
-            "verdict": "unknown",
+            "verdict": "unavailable",
             "checks": {},
             "summary": "reviewer unavailable",
-            "issues": [],
+            "issues": ["AI reviewer unavailable — retry before opening a PR"],
             "unavailable": True,
         }

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,295 @@ def _already_acted(state: StateStore, op_id: str, max_retries: int = 2) -> bool:
         # opportunity burns the single action slot of every run forever.
         return int(entry.get("retry_count", 0)) >= max_retries
     return False
+
+
+_CLAIM_LABEL_HINTS = {"claimed", "in-progress", "in progress", "taken", "working", "assigned"}
+_CLAIM_COMMENT_RE = re.compile(
+    r"(?:"
+    r"\b(?:i(?:'ll| will| can| would like to|'d like to|'m going to| am going to| plan to| intend to)|"
+    r"we(?:'ll| will| can))\s+(?:take(?!\s+(?:a\s+)?look\b)|work on|handle|fix|implement|claim|submit|pick up|open (?:a )?pr|contribute)\b"
+    r"|\b(?:i(?:'m| am)\s+)?working on (?:this|it)\b"
+    r"|\btaking (?:this|it)\b"
+    r"|\bclaiming (?:this|it)\b"
+    r"|\bplease assign (?:me|this)\b"
+    r"|\bassign (?:me|this)\b"
+    r"|\bcan i (?:take(?!\s+(?:a\s+)?look\b)|work on|claim|handle)\b"
+    r"|\bi(?:'m| am) (?:going to|about to) (?:fix|work on|take(?!\s+(?:a\s+)?look\b)|implement|claim)\b"
+    r"|\b(?:opening|will open) (?:a )?pr\b"
+    r"|\bpr incoming\b"
+    r"|\bi(?:'d| would) like to (?:work on|take(?!\s+(?:a\s+)?look\b)|claim|handle)\b"
+    r"|\bi(?:'m| am) on it\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _find_existing_claim(comments: list[dict[str, Any]], me_login: str = "") -> str | None:
+    """Return a description of the first existing claim comment by someone else."""
+    me = (me_login or "").strip().lower()
+    for comment in comments or []:
+        if not isinstance(comment, dict):
+            continue
+        user = comment.get("user") if isinstance(comment.get("user"), dict) else {}
+        login = str(user.get("login") or "").strip()
+        low_login = login.lower()
+        if not login or low_login == me or low_login.endswith("[bot]") or str(user.get("type") or "") == "Bot":
+            continue
+        body = " ".join(str(comment.get("body") or "").split())
+        if not body or len(body) > 4000:
+            continue
+        if _CLAIM_COMMENT_RE.search(body):
+            ref = str(comment.get("html_url") or comment.get("id") or "")
+            return f"already claimed by @{login}" + (f" ({ref})" if ref else "")
+    return None
+
+
+def _label_names(issue: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for label in issue.get("labels") or []:
+        if isinstance(label, dict):
+            name = str(label.get("name") or "")
+        else:
+            name = str(label or "")
+        if name.strip():
+            out.append(name.strip())
+    return out
+
+
+def _precheck_issue_claim(
+    token: str,
+    repo: str,
+    number: int,
+    issue: dict[str, Any],
+    api_base: str = "https://api.github.com",
+) -> str | None:
+    """Skip issues that are already claimed/labelled in progress before any work.
+
+    Checks issue labels and public comments for another user's claim. Returns a
+    skip reason string, or None when the issue is safe to work on. Never raises.
+    """
+    for label in _label_names(issue):
+        low = label.lower()
+        if low in _CLAIM_LABEL_HINTS or any(hint in low for hint in ("claimed", "in progress", "in-progress")):
+            return f"issue already labelled '{label}' (claimed/in progress)"
+    try:
+        comments = gh.list_issue_comments(token, repo, number, api_base, per_page=100)
+    except Exception as e:
+        log.warning("Claim pre-check comments failed for %s#%s: %s", repo, number, e)
+        return None
+    me = ""
+    try:
+        me = str((gh.get_authenticated_user(token, api_base) or {}).get("login") or "")
+    except Exception:
+        me = ""
+    return _find_existing_claim(comments if isinstance(comments, list) else [], me)
+
+
+_NONCRYPTO_PAYOUT_PHRASES = (
+    "github sponsors",
+    "sponsors",
+    "ko-fi",
+    "kofi",
+    "buy me a coffee",
+    "buymeacoffee",
+    "open collective",
+    "opencollective",
+    "patreon",
+    "liberapay",
+    "paypal",
+    "polar.sh",
+)
+_PAY_TRIGGER_RE = re.compile(
+    r"\b(?:pay|pays|paid|paying|payout|payouts|payment|payments|reward|rewards|rewarded|"
+    r"compensat\w*|tip|tips|tipping|donat\w*|sponsor\w*)\b"
+    r"|\bbount(?:y|ies)\s*[:=-]",
+    re.IGNORECASE,
+)
+
+
+def _word_in(text: str, *words: str) -> bool:
+    for word in words:
+        if re.search(r"(?<![a-z0-9])" + re.escape(word) + r"(?![a-z0-9])", text):
+            return True
+    return False
+
+
+def _phrase_in(text: str, phrase: str) -> bool:
+    if any(ch in phrase for ch in " .-/"):
+        return phrase in text
+    return _word_in(text, phrase)
+
+
+def _payout_context(text: str) -> str:
+    """Keep only paragraphs/lines near explicit payment wording.
+
+    Prevents a technical mention ("implement Solana support") from being mistaken
+    for a payout instruction while still catching bullets near a "Payouts" line.
+    """
+    lines = (text or "").splitlines()
+    keep: set[int] = set()
+    for i, line in enumerate(lines):
+        if _PAY_TRIGGER_RE.search(line):
+            for j in range(max(0, i - 3), min(len(lines), i + 4)):
+                keep.add(j)
+    return "\n".join(lines[j] for j in sorted(keep))
+
+
+def _detect_payout_rails(text: str) -> set[str] | None:
+    """Infer the payout rails a repo/issue explicitly asks for.
+
+    Returns a set of rail names when crypto rails are mentioned, an empty set
+    when the text specifies only non-crypto/unsupported payment platforms (so
+    we append no crypto address), or None when no payment method is specified
+    (use the full multi-rail payout block).
+    """
+    low = _payout_context((text or "").lower())
+    if not low.strip():
+        return None
+    # Lightning invoices cannot be paid to an on-chain address; omit the payout
+    # block unless another supported rail is also explicitly requested.
+    lightning_only = _word_in(low, "lightning", "lnurl", "lnurlp") and not _word_in(
+        low, "usdt", "usdc", "eth", "ethereum", "sol", "solana", "tron", "trx", "ltc", "litecoin", "doge", "dogecoin"
+    )
+    rails: set[str] = set()
+    if _word_in(low, "usdt", "tether"):
+        specific = False
+        if _word_in(low, "trc20", "tron"):
+            rails.add("usdt-trc20")
+            specific = True
+        if _word_in(low, "erc20", "ethereum", "base", "arbitrum", "optimism", "polygon", "matic", "avalanche", "avax"):
+            rails.add("usdt-erc20")
+            specific = True
+        if _word_in(low, "bep20", "bsc", "bnb"):
+            rails.add("usdt-bep20")
+            specific = True
+        if _word_in(low, "solana", "sol", "spl"):
+            rails.add("usdt-sol")
+            specific = True
+        if not specific:
+            rails.add("usdt")
+    if _word_in(low, "usdc"):
+        rails.add("usdc")
+    if _word_in(low, "eth", "ethereum"):
+        rails.add("eth")
+    if _word_in(low, "btc", "bitcoin"):
+        rails.add("btc")
+    if _word_in(low, "solana", "sol"):
+        rails.add("sol")
+    if _word_in(low, "tron", "trx"):
+        rails.add("tron")
+    if _word_in(low, "ltc", "litecoin"):
+        rails.add("ltc")
+    if _word_in(low, "doge", "dogecoin"):
+        rails.add("doge")
+    if _word_in(low, "bsc", "bnb", "bep20", "base", "polygon", "matic", "pol", "arbitrum", "optimism", "avalanche", "avax", "erc20"):
+        rails.add("evm")
+    if lightning_only:
+        return set() if not rails or rails <= {"btc"} else rails
+    if rails:
+        return rails
+    if any(_phrase_in(low, phrase) for phrase in _NONCRYPTO_PAYOUT_PHRASES):
+        return set()
+    return None
+
+
+def _repo_payout_rails(
+    token: str,
+    repo: str,
+    base_branch: str,
+    issue_body: str,
+    api_base: str = "https://api.github.com",
+) -> set[str] | None:
+    """Read repo payout instructions (BOUNTIES.md/CONTRIBUTING.md + issue body)."""
+    parts = [issue_body or ""]
+    for path in ("BOUNTIES.md", "CONTRIBUTING.md", ".github/CONTRIBUTING.md"):
+        try:
+            text = gh.get_file_text(token, repo, path, base_branch, api_base)
+        except Exception:
+            continue
+        if text:
+            parts.append(text)
+    return _detect_payout_rails("\n".join(parts))
+
+
+_MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+['\"][^)]*['\"])?\s*\)")
+_PR_CLAIMED_PATH_RE = re.compile(
+    r"\b(?:updates?|updated|adds?|added|changes?|changed|modif(?:y|ies|ied)|creates?|created|"
+    r"removes?|removed|deletes?|deleted|renames?|renamed|rewrites?|rewrote|fixes?|fixed|"
+    r"implements?|implemented|introduces?|introduced|edits?|edited|writes?|wrote)\b"
+    r"[^`\n]{0,80}`([^`\n]+)`",
+    re.IGNORECASE,
+)
+_PATH_EXT_RE = re.compile(
+    r"^[\w./-]+\.(?:md|mdx|markdown|py|js|jsx|ts|tsx|json|ya?ml|toml|go|rs|java|rb|php|html|css|scss|txt|sh|c|cpp|h|cs|kt|swift|vue|svelte)$",
+    re.IGNORECASE,
+)
+
+
+def _validate_markdown_links(repo_dir: Path, written: list[str]) -> None:
+    """Fail if any relative Markdown link/image in changed docs points nowhere.
+
+    Resolves each relative target against the edited file's directory inside the
+    cloned repo (new files are already written, so links between new files work).
+    External URLs, anchors, templates and fenced/inline code are ignored.
+    """
+    root = repo_dir.resolve()
+    broken: list[str] = []
+    for rel in written:
+        if not rel.lower().endswith((".md", ".mdx", ".markdown")):
+            continue
+        path = repo_dir / rel
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+        text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+        text = re.sub(r"`[^`\n]*`", "", text)
+        for match in _MD_LINK_RE.finditer(text):
+            target = match.group(1).strip()
+            if not target or target.startswith(("#", "//", "http://", "https://", "mailto:", "tel:", "data:")):
+                continue
+            if "{{" in target or "<" in target or ">" in target or "{%" in target:
+                continue
+            target_path = urllib.parse.unquote(target.split("#", 1)[0].split("?", 1)[0])
+            if not target_path:
+                continue
+            if target_path.startswith("/"):
+                resolved = (repo_dir / target_path.lstrip("/")).resolve()
+            else:
+                resolved = (path.parent / target_path).resolve()
+            try:
+                resolved.relative_to(root)
+            except ValueError:
+                broken.append(f"{rel}: {target} (outside repo)")
+                continue
+            if not resolved.exists():
+                broken.append(f"{rel}: {target}")
+    if broken:
+        raise ValueError("broken relative Markdown link(s): " + "; ".join(broken[:8]))
+
+
+def _validate_pr_body_accuracy(plan: EditPlan, written: list[str]) -> None:
+    """Reject PR descriptions that claim file changes absent from the diff."""
+    written_norm = {str(p).replace("\\", "/").lstrip("./") for p in written}
+    text = f"{plan.pr_body or ''}\n{plan.summary or ''}"
+    mismatches: list[str] = []
+    for match in _PR_CLAIMED_PATH_RE.finditer(text):
+        token = match.group(1).strip().strip("()[]")
+        if not token or "://" in token or " " in token:
+            continue
+        if not _PATH_EXT_RE.fullmatch(token):
+            continue
+        norm = token.replace("\\", "/").lstrip("./")
+        if norm not in written_norm and token not in written_norm:
+            mismatches.append(token)
+    if mismatches:
+        unique = list(dict.fromkeys(mismatches))[:8]
+        raise ValueError(
+            "PR description claims file change(s) not present in the diff: " + ", ".join(unique)
+        )
 
 
 # Commit identity must match a real GitHub account, otherwise CLA bots reject the PR.
@@ -323,6 +613,9 @@ def _record_expected_payout(state: StateStore, entry: dict[str, Any]) -> None:
             "title": entry.get("title"),
             "pr_url": entry.get("pr_url") or entry.get("url"),
             "amount_usd": entry.get("bounty_amount_usd"),
+            "cash_value_usd": entry.get("bounty_amount_usd"),
+            "withdrawable": True,
+            "rail": "github_bounty",
             "currency": entry.get("currency") or "USD",
             "source": entry.get("source") or "",
             "merged_at": entry.get("merged_at") or utc_now_iso(),
@@ -442,7 +735,10 @@ def monitor_pending_prs(config: dict[str, Any], state: StateStore) -> dict[str, 
             record_outcome(state, repo, entry.get("skill_tags") or [], "merged")
             _record_expected_payout(state, entry)
             send_telegram_text(config, f"Bounty PR merged: {entry.get('pr_url')}")
-            payout_line = format_payout_line(config)
+            if "payout_line" in entry:
+                payout_line = str(entry.get("payout_line") or "")
+            else:
+                payout_line = format_payout_line(config)
             issue_number = entry.get("number")
             if payout_line and issue_number and not entry.get("payout_requested"):
                 try:
@@ -600,7 +896,11 @@ def _prepare_and_push(
     api_base = str(config.get("github", {}).get("api_base", "https://api.github.com")).rstrip("/")
     repo = op.repo
     number = int(op.issue_number or 0)
-    payout_line = format_payout_line(config)
+    issue_body = ""
+    try:
+        issue_body = str((gh.get_issue(token, repo, number, api_base) or {}).get("body") or "")
+    except Exception:
+        pass
 
     # 1) Prepare a writable target (upstream if push allowed, otherwise a fork).
     try:
@@ -609,6 +909,12 @@ def _prepare_and_push(
     except Exception as e:
         return {"id": op.id, "status": "failed", "claimed": False, "error": f"repo setup failed: {e}"}
     base_branch = str(repo_info.get("default_branch") or "main")
+    try:
+        payout_rails = _repo_payout_rails(token, repo, base_branch, issue_body, api_base)
+    except Exception as e:
+        log.debug("Payout rail detection failed for %s: %s", repo, e)
+        payout_rails = None
+    payout_line = format_payout_line(config, rails=payout_rails)
     branch = f"bounty/issue-{number}-{_current_sha()}"
     github_cfg = config.get("github", {}) if isinstance(config.get("github"), dict) else {}
     set_git_identity(str(target.get("owner") or ""), str(github_cfg.get("commit_email") or ""))
@@ -618,6 +924,7 @@ def _prepare_and_push(
     plan: EditPlan | None = None
     last_err = ""
     feedback = ""
+    prior_review_err = ""
     review_enabled = bool(auto_cfg_enabled(config, "review_before_pr", True))
     auto_cfg = config.get("auto", {}) if isinstance(config.get("auto"), dict) else {}
     try:
@@ -641,32 +948,48 @@ def _prepare_and_push(
                 client, token, repo, base_branch, op, api_base=api_base, feedback=feedback, deadline=deadline
             )
         except Exception as e:
-            last_err = str(e)
+            err = str(e)
+            last_err = f"{prior_review_err}; retry failed: {err}" if prior_review_err else err
             continue
         if not (candidate.files or candidate.patches):
-            last_err = "AI returned no file changes"
+            err = "AI returned no file changes"
+            last_err = f"{prior_review_err}; retry failed: {err}" if prior_review_err else err
             continue
         if review_enabled:
-            issue_body = ""
-            try:
-                issue_body = str((gh.get_issue(token, repo, number, api_base) or {}).get("body") or "")
-            except Exception:
-                pass
             verdict = review_plan(client, op, candidate, issue_body)
             review_result = dict(verdict or {})
             score = verdict.get("score")
             score_ok = True if score is None else int(score) >= min_score
-            approved = bool(verdict.get("approve", True)) and score_ok
+            checks = verdict.get("checks") if isinstance(verdict.get("checks"), dict) else {}
+            failed_checks = [
+                name
+                for name in ("requirements_complete", "pr_description_accurate")
+                if checks.get(name) is False
+            ]
+            approved = (
+                bool(verdict.get("approve", True))
+                and score_ok
+                and not failed_checks
+                and not verdict.get("unavailable")
+            )
             if not approved:
-                reason = "; ".join(verdict.get("issues") or [])[:600]
+                issues = [str(i) for i in (verdict.get("issues") or []) if str(i).strip()]
+                if verdict.get("unavailable") and not issues:
+                    issues = ["reviewer unavailable"]
+                for name in failed_checks:
+                    issues.append(name.replace("_", " ") + " check failed")
+                reason = "; ".join(issues)[:600]
                 if not reason:
                     reason = str(verdict.get("summary") or "quality below threshold")
                 score_txt = f"{score}/100" if score is not None else "unscored"
                 last_err = f"review rejected ({score_txt}): {reason}"
                 log.info("AI review rejected %s attempt %d (%s): %s", op.id, attempt + 1, score_txt, reason[:200])
                 if attempt == 0:
+                    prior_review_err = last_err
                     feedback = reason
                     continue
+                if prior_review_err:
+                    last_err = f"{prior_review_err}; retry: {last_err}"
                 return {
                     "id": op.id,
                     "status": "failed",
@@ -696,6 +1019,8 @@ def _prepare_and_push(
         if not written:
             return {"id": op.id, "status": "failed", "claimed": False, "error": "no files written"}
         _validate_edits(repo_dir, written)
+        _validate_markdown_links(repo_dir, written)
+        _validate_pr_body_accuracy(plan, written)
         _check_diff_scope(repo_dir, written, config)
         _run_repo_tests(repo_dir, written, config)
     except Exception as e:
@@ -734,10 +1059,13 @@ def _prepare_and_push(
                 "bounty_amount_usd": op.bounty_amount_usd,
                 "currency": op.currency,
                 "source": op.source,
+                "payout_line": payout_line,
             }
             _record_action(state, entry)
             op.status = "claimed"
             log.info("Claimed %s (%s)", op.id, claim_url or "no comment url")
+        else:
+            entry["payout_line"] = payout_line
 
         # 5) Commit, push and open the PR.
         _git(["add", "-A"], cwd=repo_dir)
@@ -820,6 +1148,8 @@ def _execute_one(
     state: StateStore,
     client: AiClient,
     token: str,
+    *,
+    entry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     api_base = str(config.get("github", {}).get("api_base", "https://api.github.com")).rstrip("/")
     repo = op.repo
@@ -827,20 +1157,31 @@ def _execute_one(
     if not number or "/" not in repo:
         return {"id": op.id, "status": "skipped", "error": "missing repo or issue number"}
 
-    # Fresh safety checks via the API: issue still open, unassigned, no open PR.
+    def _skip(reason: str) -> dict[str, Any]:
+        if entry is not None:
+            entry["status"] = "skipped"
+            entry["error"] = reason[:500]
+            entry["at"] = utc_now_iso()
+        return {"id": op.id, "status": "skipped", "error": reason}
+
+    # Fresh safety checks via the API: issue still open, unassigned, no open PR,
+    # and nobody already claimed it (claim-first repos / competing agents).
     try:
         issue = gh.get_issue(token, repo, number, api_base)
     except Exception as e:
         return {"id": op.id, "status": "failed", "error": f"issue lookup failed: {e}"}
     if str(issue.get("state") or "").lower() != "open":
-        return {"id": op.id, "status": "skipped", "error": "issue is not open"}
+        return _skip("issue is not open")
     if issue.get("assignees") or issue.get("assignee"):
-        return {"id": op.id, "status": "skipped", "error": "issue is already assigned"}
+        return _skip("issue is already assigned")
     existing_pr = gh.find_open_pr_for_issue(token, repo, number, api_base)
     if existing_pr:
-        return {"id": op.id, "status": "skipped", "error": f"open PR already exists: {existing_pr}"}
+        return _skip(f"open PR already exists: {existing_pr}")
+    claim_reason = _precheck_issue_claim(token, repo, number, issue, api_base)
+    if claim_reason:
+        return _skip(claim_reason)
 
-    return _prepare_and_push(op, config, state, client, token, entry=None)
+    return _prepare_and_push(op, config, state, client, token, entry=entry)
 
 
 def run_automation(
@@ -961,10 +1302,7 @@ def run_automation(
             result["actions"].append({"id": op.id, "status": "dry_run", "would": "generate + validate + claim + PR"})
             continue
         try:
-            if retry_entry is not None:
-                outcome = _prepare_and_push(op, config, state, client, token, entry=retry_entry)
-            else:
-                outcome = _execute_one(op, config, state, client, token)
+            outcome = _execute_one(op, config, state, client, token, entry=retry_entry)
         except Exception as e:
             outcome = {"id": op.id, "status": "failed", "error": str(e)}
         result["actions"].append(outcome)

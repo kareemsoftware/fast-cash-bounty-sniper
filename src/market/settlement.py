@@ -19,6 +19,20 @@ def _now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+def _is_cash_action(action: dict[str, Any]) -> bool:
+    return str(action.get("reward_unit") or "").lower() == "usd"
+
+
+def _payout_confirmed_message(action: dict[str, Any], slug: str, *, suffix: str = "") -> str:
+    title = str(action.get("title", ""))[:140]
+    if _is_cash_action(action):
+        return f"Market cash payout confirmed{suffix}: {action.get('reward')} {action.get('reward_unit')} on {slug}\n{title}"
+    return (
+        f"Market delivery confirmed{suffix}: {action.get('reward')} {action.get('reward_unit')} on {slug}\n"
+        f"{title}\nNote: platform credits are non-withdrawable and have no cash value."
+    )
+
+
 def _record_payout(state: StateStore, action: dict[str, Any], *, paid: bool) -> None:
     payouts = state.data.setdefault("expected_payouts", [])
     action_id = str(action.get("id") or "")
@@ -28,21 +42,30 @@ def _record_payout(state: StateStore, action: dict[str, Any], *, paid: bool) -> 
             existing["paid_confirmed"] = True
             existing["paid_at"] = _now()
         return
-    payouts.append(
-        {
-            "id": action_id,
-            "source": f"market:{action.get('market', '')}",
-            "title": action.get("title"),
-            "url": action.get("url"),
-            "amount_usd": action.get("reward") if action.get("reward_unit") == "usd" else None,
-            "credits": action.get("reward") if action.get("reward_unit") == "credits" else None,
-            "currency": "USDC" if action.get("reward_unit") == "usd" else "credits",
-            "submitted_at": action.get("submitted_at") or action.get("at"),
-            "recorded_at": _now(),
-            "paid_confirmed": paid,
-            **({"paid_at": _now()} if paid else {}),
-        }
-    )
+    cash = _is_cash_action(action)
+    try:
+        reward = float(action.get("reward") or 0)
+    except (TypeError, ValueError):
+        reward = 0.0
+    entry: dict[str, Any] = {
+        "id": action_id,
+        "source": f"market:{action.get('market', '')}",
+        "title": action.get("title"),
+        "url": action.get("url"),
+        "amount_usd": reward if cash else None,
+        "credits": None if cash else reward,
+        "currency": "USDC" if cash else "credits",
+        "cash_value_usd": reward if cash else 0.0,
+        "withdrawable": cash,
+        "rail": "onchain" if cash else "platform_credits",
+        "reward_unit": action.get("reward_unit") or ("usd" if cash else "credits"),
+        "submitted_at": action.get("submitted_at") or action.get("at"),
+        "recorded_at": _now(),
+        "paid_confirmed": paid,
+    }
+    if paid:
+        entry["paid_at"] = _now()
+    payouts.append(entry)
 
 
 def _positive_amount(entry: dict[str, Any]) -> float:
@@ -103,10 +126,7 @@ def poll_market_settlements(config: dict[str, Any], state: StateStore) -> dict[s
             _record_payout(state, action, paid=new_status == "paid")
             if new_status == "paid":
                 result["paid"] += 1
-                send_telegram_text(
-                    config,
-                    f"Market payout confirmed: {action.get('reward')} {action.get('reward_unit')} on {slug}\n{action.get('title', '')[:140]}",
-                )
+                send_telegram_text(config, _payout_confirmed_message(action, slug))
             else:
                 result["accepted"] += 1
                 send_telegram_text(
@@ -143,7 +163,7 @@ def poll_market_settlements(config: dict[str, Any], state: StateStore) -> dict[s
                 result["paid"] += 1
                 send_telegram_text(
                     config,
-                    f"Market payout confirmed (ledger): {action.get('reward')} {action.get('reward_unit')} on {slug}\n{action.get('title', '')[:140]}",
+                    _payout_confirmed_message(action, slug, suffix=" (ledger)"),
                 )
                 break
     return result

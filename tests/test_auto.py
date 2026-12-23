@@ -11,6 +11,21 @@ from src.core.models import Opportunity
 from src.storage.state import StateStore
 
 
+def setUpModule():
+    global _NET_PATCHES
+    _NET_PATCHES = [
+        patch("src.auto.runner._precheck_issue_claim", return_value=None),
+        patch("src.auto.runner._repo_payout_rails", return_value=None),
+    ]
+    for p in _NET_PATCHES:
+        p.start()
+
+
+def tearDownModule():
+    for p in reversed(_NET_PATCHES):
+        p.stop()
+
+
 def _op(number: int = 7, score: int = 92) -> Opportunity:
     return Opportunity(
         id=f"github:example/repo#{number}",

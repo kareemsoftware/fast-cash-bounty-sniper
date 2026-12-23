@@ -72,7 +72,9 @@ def _already_acted(state: StateStore, action_id: str, max_retries: int) -> bool:
     if not entry:
         return False
     status = str(entry.get("status") or "")
-    if status in {"submitted", "accepted", "paid", "dry_run", "rejected", "skipped"}:
+    # "dry_run" is NOT terminal: tasks skipped while DRY_RUN=true must be
+    # pickable on the next live run instead of being blocked forever.
+    if status in {"submitted", "accepted", "paid", "rejected", "skipped"}:
         return True
     if int(entry.get("retry_count", 0)) > max_retries:
         return True

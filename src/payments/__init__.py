@@ -1,17 +1,31 @@
 from src.payments.wallet import (
+    EVM_CHAINS,
     USDC_CONTRACTS,
+    USDT_CONTRACTS,
     check_payments,
     format_payout_line,
     get_eth_balance,
+    get_payment_addresses,
+    get_primary_payment_address,
+    get_tron_balances,
     get_usdc_balance,
+    get_usdt_balance,
     is_valid_address,
+    is_valid_rail_address,
 )
 
 __all__ = [
+    "EVM_CHAINS",
     "USDC_CONTRACTS",
+    "USDT_CONTRACTS",
     "check_payments",
     "format_payout_line",
     "get_eth_balance",
+    "get_payment_addresses",
+    "get_primary_payment_address",
+    "get_tron_balances",
     "get_usdc_balance",
+    "get_usdt_balance",
     "is_valid_address",
+    "is_valid_rail_address",
 ]

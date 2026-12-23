@@ -15,6 +15,7 @@ from src.storage.state import StateStore
 class PaymentTests(unittest.TestCase):
     def setUp(self):
         self.config = load_config("config/config.example.toml")
+        self.config["payments"]["monitor_networks"] = ["ethereum"]
         self.wallet = "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551"
 
     def test_wallet_valid_and_in_config(self):
@@ -47,6 +48,7 @@ class PaymentTests(unittest.TestCase):
         with (
             patch("src.payments.wallet.get_eth_balance", return_value=1.5),
             patch("src.payments.wallet.get_usdc_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=0.0),
             patch("src.payments.wallet._notify") as notify,
         ):
             res = check_payments(self.config, state)
@@ -62,6 +64,7 @@ class PaymentTests(unittest.TestCase):
         with (
             patch("src.payments.wallet.get_eth_balance", return_value=2.0),
             patch("src.payments.wallet.get_usdc_balance", return_value=10.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=0.0),
             patch("src.payments.wallet._notify") as notify,
         ):
             res = check_payments(self.config, state)

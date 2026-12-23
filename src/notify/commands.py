@@ -5,6 +5,7 @@ from typing import Any
 
 from src.core.http import HttpError, http_get_json
 from src.notify.telegram import send_telegram_text
+from src.payments.wallet import get_payment_addresses, get_primary_payment_address
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +25,10 @@ def _status_text(config: dict[str, Any], state: Any) -> str:
     merged = sum(1 for a in actions if a.get("status") == "merged")
     runs = state.data.get("runs") or []
     last = runs[-1] if runs else {}
-    wallet = str((config.get("payments") or {}).get("wallet_address") or "")
+    addresses = get_payment_addresses(config)
+    wallet = get_primary_payment_address(config)
+    primary = ("evm", "tron", "sol", "btc", "ltc", "doge")
+    rails = ", ".join(("EVM" if k == "evm" else k.upper()) for k in primary if k in addresses)
     lines = [
         "Bounty Sniper status",
         f"Paused: {'yes' if state.data.get('paused') else 'no'}",
@@ -33,6 +37,8 @@ def _status_text(config: dict[str, Any], state: Any) -> str:
         f"Auto limit override: {state.data.get('auto_limit_override') or 'config'}",
         f"Wallet: {wallet}",
     ]
+    if rails:
+        lines.append(f"Payout rails: {rails}")
     return "\n".join(lines)
 
 

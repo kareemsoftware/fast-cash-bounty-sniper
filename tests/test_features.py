@@ -17,6 +17,21 @@ from src.payments.wallet import check_payments
 from src.storage.state import StateStore
 
 
+def setUpModule():
+    global _NET_PATCHES
+    _NET_PATCHES = [
+        patch("src.auto.runner._precheck_issue_claim", return_value=None),
+        patch("src.auto.runner._repo_payout_rails", return_value=None),
+    ]
+    for p in _NET_PATCHES:
+        p.start()
+
+
+def tearDownModule():
+    for p in reversed(_NET_PATCHES):
+        p.stop()
+
+
 def _op(number=1, score=80, repo="example/repo"):
     return Opportunity(
         id=f"github:{repo}#{number}",
@@ -164,12 +179,14 @@ class ReportAndCommandsTests(unittest.TestCase):
 class PaymentsHistoryTests(unittest.TestCase):
     def test_payment_increase_is_recorded_in_history(self):
         cfg = load_config("config/config.example.toml")
+        cfg["payments"]["monitor_networks"] = ["ethereum"]
         wallet = cfg["payments"]["wallet_address"]
         state = StateStore(path=Path("/tmp/unused-payhist.json"))
         state.data["payments"] = {wallet: {"eth": 1.0, "usdc": 0.0}}
         with (
             patch("src.payments.wallet.get_eth_balance", return_value=1.25),
             patch("src.payments.wallet.get_usdc_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=0.0),
             patch("src.payments.wallet._notify"),
         ):
             check_payments(cfg, state)

@@ -16,6 +16,21 @@ from src.main import merge_opportunities
 from src.storage.state import StateStore
 
 
+def setUpModule():
+    global _NET_PATCHES
+    _NET_PATCHES = [
+        patch("src.auto.runner._precheck_issue_claim", return_value=None),
+        patch("src.auto.runner._repo_payout_rails", return_value=None),
+    ]
+    for p in _NET_PATCHES:
+        p.start()
+
+
+def tearDownModule():
+    for p in reversed(_NET_PATCHES):
+        p.stop()
+
+
 def _resp(data):
     return HttpResponse(status=200, data=data, headers={}, url="https://example.test")
 
