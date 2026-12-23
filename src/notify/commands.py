@@ -29,8 +29,9 @@ def _status_text(config: dict[str, Any], state: Any) -> str:
     last = runs[-1] if runs else {}
     addresses = get_payment_addresses(config)
     wallet = get_primary_payment_address(config)
-    primary = ("evm", "tron", "sol", "btc", "ltc", "doge")
-    rails = ", ".join(("EVM" if k == "evm" else k.upper()) for k in primary if k in addresses)
+    primary = ("evm", "tron", "sol", "sol_extra", "btc", "ltc", "doge")
+    labels = {"evm": "EVM", "sol_extra": "SOL-EXTRA"}
+    rails = ", ".join(labels.get(k, k.upper()) for k in primary if k in addresses)
     lines = [
         "Bounty Sniper status",
         f"Paused: {'yes' if state.data.get('paused') else 'no'}",

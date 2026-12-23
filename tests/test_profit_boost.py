@@ -165,5 +165,54 @@ class InstantPayoutAlertTests(unittest.TestCase):
         self.assertIn("https://market.dev/tasks/9", text)
 
 
+EXTRA_SOL = "9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE"
+
+
+class ExtraSolanaAddressTests(unittest.TestCase):
+    def test_extra_address_kept_next_to_primary_in_payout_block(self):
+        from src.payments.wallet import format_payout_line, get_payment_addresses, is_valid_rail_address
+
+        cfg = load_config("config/config.example.toml")
+        self.assertTrue(is_valid_rail_address("sol", EXTRA_SOL))
+        addresses = get_payment_addresses(cfg)
+        self.assertEqual(addresses.get("sol"), "EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB")
+        self.assertEqual(addresses.get("sol_extra"), EXTRA_SOL)
+        block = format_payout_line(cfg)
+        self.assertIn(addresses["sol"], block)
+        self.assertIn(EXTRA_SOL, block)
+        sol_only = format_payout_line(cfg, rails={"sol"})
+        self.assertIn(addresses["sol"], sol_only)
+        self.assertIn(EXTRA_SOL, sol_only)
+        self.assertNotIn("EVM —", sol_only)
+
+    def test_extra_solana_deposit_is_detected(self):
+        from src.payments.wallet import check_payments
+
+        cfg = load_config("config/config.example.toml")
+        cfg["payments"]["monitor_networks"] = ["solana"]
+        old_sol = "EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB"
+        state = _state({
+            "payments": {
+                "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551": {"eth": 0.0, "usdc": 0.0},
+                EXTRA_SOL: {"networks": {"solana": {"SOL": 0.0}}},
+            }
+        })
+
+        def fake_sol(address):
+            return {"SOL": 3.0} if address == EXTRA_SOL else {"SOL": 0.0}
+
+        with (
+            patch("src.payments.wallet.get_solana_balances", side_effect=fake_sol),
+            patch("src.payments.wallet._notify", return_value=True),
+        ):
+            res = check_payments(cfg, state)
+        self.assertTrue(res["checked"])
+        msgs = " ".join(res["new_payments"])
+        self.assertIn("+3.000000 SOL", msgs)
+        receipt = res["confirmed_payments"][0]
+        self.assertEqual(receipt["address"], EXTRA_SOL)
+        self.assertNotIn(old_sol, msgs)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -293,6 +293,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "evm": "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551",
             "tron": "TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD",
             "sol": "EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB",
+            "sol_extra": "9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE",
             "btc": "bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy",
             "btc_legacy": "1QJ3UzhkjBNmkNT8hd7Kkaxt6dsHLaesQd",
             "btc_taproot": "bc1p566sjuu3qejyg6nxdvtryhhm8wxre5gvwtvxe8mmsw27gpmvlkds3d8m7m",
@@ -526,6 +527,7 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
     for env_name, key in (
         ("PAYOUT_WALLET_TRON", "tron"),
         ("PAYOUT_WALLET_SOL", "sol"),
+        ("PAYOUT_WALLET_SOL_EXTRA", "sol_extra"),
         ("PAYOUT_WALLET_BTC", "btc"),
         ("PAYOUT_WALLET_LTC", "ltc"),
         ("PAYOUT_WALLET_DOGE", "doge"),

@@ -42,6 +42,7 @@ jobs:
           PAYOUT_WALLET: ${{ vars.PAYOUT_WALLET || '0x336B69ce5708b83c388F9d41F1D2fA8CEB409551' }}
           PAYOUT_WALLET_TRON: ${{ vars.PAYOUT_WALLET_TRON || 'TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD' }}
           PAYOUT_WALLET_SOL: ${{ vars.PAYOUT_WALLET_SOL || 'EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB' }}
+          PAYOUT_WALLET_SOL_EXTRA: ${{ vars.PAYOUT_WALLET_SOL_EXTRA || '9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE' }}
           PAYOUT_WALLET_BTC: ${{ vars.PAYOUT_WALLET_BTC || 'bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy' }}
           PAYOUT_WALLET_LTC: ${{ vars.PAYOUT_WALLET_LTC || 'ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs' }}
           PAYOUT_WALLET_DOGE: ${{ vars.PAYOUT_WALLET_DOGE || 'D5WSn58Sv6febiQiMhagz59vitALix7HfD' }}

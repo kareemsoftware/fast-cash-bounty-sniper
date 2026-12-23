@@ -110,6 +110,7 @@ _ADDRESS_LABELS: dict[str, str] = {
     "evm": "EVM — ETH / BNB / POL / AVAX / USDT / USDC (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base, Avalanche)",
     "tron": "Tron — USDT-TRC20 / TRX",
     "sol": "Solana — SOL / USDT-SPL / USDC-SPL",
+    "sol_extra": "Solana (additional address) — SOL / USDT-SPL / USDC-SPL",
     "btc": "Bitcoin — BTC (native SegWit)",
     "btc_legacy": "Bitcoin — BTC (legacy P2PKH)",
     "btc_taproot": "Bitcoin — BTC (Taproot)",
@@ -117,7 +118,7 @@ _ADDRESS_LABELS: dict[str, str] = {
     "ltc_legacy": "Litecoin — LTC (legacy P2PKH)",
     "doge": "Dogecoin — DOGE",
 }
-_PRIMARY_ADDRESS_KEYS = ("evm", "tron", "sol", "btc", "ltc", "doge")
+_PRIMARY_ADDRESS_KEYS = ("evm", "tron", "sol", "sol_extra", "btc", "ltc", "doge")
 
 _RAIL_KEYWORDS: dict[str, tuple[str, ...]] = {
     "evm": ("evm", "eth", "ethereum", "erc20", "usdt-erc20", "usdc", "bep20", "bsc", "bnb", "polygon", "arbitrum", "optimism", "base", "avax", "avalanche", "matic", "pol"),
@@ -136,6 +137,7 @@ _RAIL_ADDRESS_RE: dict[str, re.Pattern[str]] = {
     "evm": _ADDRESS_RE,
     "tron": _TRON_RE,
     "sol": _SOL_RE,
+    "sol_extra": _SOL_RE,
     "btc": re.compile(r"^bc1[ac-hj-np-z02-9]{11,87}$"),
     "btc_legacy": re.compile(r"^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$"),
     "btc_taproot": re.compile(r"^bc1p[ac-hj-np-z02-9]{11,87}$"),
@@ -234,6 +236,8 @@ def format_payout_line(config: dict[str, Any], rails: set[str] | list[str] | tup
             selected.append("tron")
         if include_sol and addresses.get("sol"):
             selected.append("sol")
+        if include_sol and addresses.get("sol_extra"):
+            selected.append("sol_extra")
         if include_btc and addresses.get("btc"):
             selected.append("btc")
         if include_ltc and addresses.get("ltc"):
@@ -636,6 +640,37 @@ def _reconcile_payouts(
 
 
 def check_payments(config: dict[str, Any], state: Any) -> dict[str, Any]:
+    """Check primary payout addresses and any extra Solana payout address."""
+    result = _check_payments_for_primary(config, state)
+    payments = config.get("payments", {}) if isinstance(config.get("payments"), dict) else {}
+    if not payments.get("enabled", True) or not payments.get("monitor", True):
+        return result
+    addresses = get_payment_addresses(config)
+    extra_sol = addresses.get("sol_extra") or ""
+    if not extra_sol or extra_sol == addresses.get("sol"):
+        return result
+    raw_networks = payments.get("monitor_networks") or DEFAULT_MONITOR_NETWORKS
+    if isinstance(raw_networks, str):
+        raw_networks = [n.strip() for n in raw_networks.split(",") if n.strip()]
+    networks = [str(n).strip().lower() for n in raw_networks if str(n).strip()]
+    if "solana" not in networks:
+        return result
+    # Reuse the full receipt/reconciliation flow with the extra address as primary.
+    extra_cfg = dict(config)
+    extra_payments = dict(payments)
+    extra_payments["addresses"] = {"sol": extra_sol}
+    extra_payments["wallet_address"] = ""
+    extra_payments["monitor_networks"] = ["solana"]
+    extra_cfg["payments"] = extra_payments
+    extra_result = _check_payments_for_primary(extra_cfg, state)
+    result["enabled"] = result.get("enabled") or extra_result.get("enabled")
+    result["checked"] = result.get("checked") or extra_result.get("checked")
+    for key in ("new_payments", "confirmed_payments", "reconciled", "errors"):
+        result.setdefault(key, []).extend(extra_result.get(key) or [])
+    return result
+
+
+def _check_payments_for_primary(config: dict[str, Any], state: Any) -> dict[str, Any]:
     """Check all configured payout addresses for new deposits and confirm receipts.
 
     Every balance increase creates a balance-confirmed receipt in
