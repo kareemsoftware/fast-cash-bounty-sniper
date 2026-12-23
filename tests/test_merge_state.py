@@ -71,11 +71,12 @@ class MergeStructureTests(unittest.TestCase):
 class RebaseIntegrationTests(unittest.TestCase):
     """End-to-end: reproduce the run-29 conflict and resolve it via the script."""
 
-    def _git(self, cwd, *args, **kwargs):
-        env = dict(__import__("os").environ, GIT_EDITOR="true")
+    def _git(self, cwd, *args):
+        # GIT_EDITOR=true mirrors the CI workflow (`GIT_EDITOR=true git rebase --continue`).
+        env = dict(os.environ, GIT_EDITOR="true")
         return subprocess.run(
             ["git", *args], cwd=cwd, capture_output=True, text=True,
-            check=True, env=env, **kwargs
+            check=True, env=env,
         )
 
     def test_conflicted_state_rebase_is_resolved(self):
