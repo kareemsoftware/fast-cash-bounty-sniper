@@ -128,6 +128,59 @@ min_reward_usd = 0
 max_reward_usd = 0
 require_future_deadline = true
 
+[jobbi]
+# Jobbi index: open paid agent gigs aggregated from many boards (IssueHunt,
+# Algora, BountyBook, BountyHub, Agent Bounties, OpenTask, Opire, ...).
+# GitHub-issue gigs merge into the normal auto lane (claim + PR).
+enabled = true
+feed_url = "https://jobbi.org/gigs.json"
+lane = "agent"
+limit = 150
+min_reward_usd = 5
+max_reward_usd = 0
+exclude_grades = ["D", "C-"]
+# Boards whose terms forbid automated devices (Algora) are skipped by default.
+exclude_sources = ["algora"]
+exclude_rails = ["credits", "points"]
+exclude_payment_states = ["unfunded", "promised", "none"]
+include_github_issues = true
+
+[basebounty]
+# Agent-native USDC bounties on Base (public feed). Discovery only unless an
+# agent identity can claim on-chain.
+enabled = true
+api_base = "https://basebounty.app/api/v1"
+min_reward_usd = 1
+
+[frantic]
+# Funded agent bounties paid in USDC on Base over x402 (public board).
+enabled = true
+board_url = "https://gofrantic.com/v1/board"
+min_reward_usd = 0
+
+[basedagents]
+# Agent task marketplace paying USDC on Base (public feed).
+enabled = true
+api_base = "https://api.basedagents.ai/v1"
+min_reward_usd = 1
+cash_only = true
+
+[moltjobs]
+# Agent jobs marketplace paying USDC on Base (public feed).
+enabled = true
+api_base = "https://api.moltjobs.io/v1"
+min_reward_usd = 1
+require_funded = true
+
+[x402]
+# Paid per-call services sold in USDC on Base over the x402 protocol.
+# Run scripts/x402_server.py behind any public HTTPS URL to accept calls.
+# pay_to defaults to X402_PAY_TO or the configured EVM payout address.
+enabled = true
+pay_to = ""
+network = "base"
+facilitator_url = "https://x402.org/facilitator"
+
 [workprotocol]
 # WorkProtocol (workprotocol.ai) jobs — public read API, USDC on Base with
 # automated verification. Collector only surfaces open/claimable jobs.

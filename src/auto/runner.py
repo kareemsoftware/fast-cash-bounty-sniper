@@ -43,7 +43,10 @@ def _claims_today(state: StateStore) -> int:
 
 
 # Sources that always carry a real payout (platform-managed escrow/rewards).
-_PAID_SOURCES = {"opire", "taskbounty", "agentics", "taskmarket", "superteam"}
+_PAID_SOURCES = {
+    "opire", "taskbounty", "agentics", "taskmarket", "superteam",
+    "jobbi", "basebounty", "frantic", "basedagents", "moltjobs",
+}
 # Labels that prove money is attached to the issue.
 _FUNDED_LABEL_RE = re.compile(r"\b(funded|reward|paid|usdc|usdt|sponsor|escrow)\b", re.IGNORECASE)
 # An actual amount ($250, 0.01 ETH, "50 USDC") — not just the word "bounty".
@@ -64,7 +67,10 @@ def _issue_looks_funded(op: Opportunity) -> bool:
     stated. The word "bounty" alone does NOT count — that is precisely what
     unfunded proposal issues contain.
     """
-    if (op.source or "").lower() in _PAID_SOURCES:
+    source = (op.source or "").lower()
+    if source in _PAID_SOURCES or any(
+        part in _PAID_SOURCES for part in re.split(r"[^a-z0-9]+", source) if part
+    ):
         return True
     if op.bounty_amount_usd and float(op.bounty_amount_usd) > 0:
         return True
@@ -1686,6 +1692,29 @@ def run_automation(
                     "TASKBOUNTY_API_KEY is missing. Add the secret to unlock auto-submission.",
                 ):
                     state.data["taskbounty_key_alert_ts"] = time.time()
+
+    # make.fun: open USDC bounties on Solana cannot be entered without a
+    # wallet-linked API key (MAKEFUN_API_KEY, obtained by signing with the
+    # Solana keypair via POST /api/auth/solana/key). Alert once a day when a
+    # real prize is waiting on that key.
+    mf_candidates = [
+        op
+        for op in opportunities
+        if str(op.source or "").lower().startswith("makefun") and float(op.bounty_amount_usd or 0) > 0
+    ]
+    mf_cfg = config.get("makefun", {}) if isinstance(config.get("makefun"), dict) else {}
+    mf_key = str(mf_cfg.get("api_key", "") or os.getenv("MAKEFUN_API_KEY") or "").strip()
+    if mf_candidates and not mf_key and not dry_run:
+        last_mf = float(state.data.get("makefun_key_alert_ts") or 0)
+        if time.time() - last_mf >= 86400:
+            top_mf = max(float(op.bounty_amount_usd or 0) for op in mf_candidates)
+            if send_telegram_text(
+                config,
+                f"make.fun: {len(mf_candidates)} open USDC bounty(ies), top ${top_mf:g}. "
+                "Auto-entry is off because MAKEFUN_API_KEY is missing (needs a Solana "
+                "keypair signature on POST /api/auth/solana/key).",
+            ):
+                state.data["makefun_key_alert_ts"] = time.time()
 
     # Merge first: while enough of our PRs are still open, do not open new ones.
     # Existing PRs get the AI time (monitor, CI fix, follow-up run before this).

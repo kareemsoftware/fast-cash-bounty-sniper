@@ -15,7 +15,12 @@ from src.ai.enrich import enrich_opportunities
 from src.auto.runner import monitor_pending_prs, run_automation, run_fast_claim
 from src.collectors.agentics import collect_agentics_jobs
 from src.collectors.algora import collect_algora_bounties
+from src.collectors.basebounty import collect_basebounty_bounties
+from src.collectors.basedagents import collect_basedagents_tasks
+from src.collectors.frantic import collect_frantic_bounties
 from src.collectors.github_search import search_github_issues
+from src.collectors.jobbi import collect_jobbi_gigs
+from src.collectors.moltjobs import collect_moltjobs_jobs
 from src.collectors.issuehunt import collect_issuehunt_bounties
 from src.collectors.makefun import collect_makefun_bounties
 from src.collectors.opire import collect_opire_bounties
@@ -100,6 +105,11 @@ MARKET_COLLECTORS = (
     ("TaskMarket", collect_taskmarket_tasks),
     ("make.fun", collect_makefun_bounties),
     ("WorkProtocol", collect_workprotocol_jobs),
+    ("Jobbi", collect_jobbi_gigs),
+    ("BaseBounty", collect_basebounty_bounties),
+    ("Frantic", collect_frantic_bounties),
+    ("BasedAgents", collect_basedagents_tasks),
+    ("MoltJobs", collect_moltjobs_jobs),
 )
 
 
@@ -169,7 +179,11 @@ def _run_fast_claim_mode(config: dict[str, Any]) -> int:
     poll_commands(config, state)
     started_at = utc_now_iso()
     items: list[Opportunity] = []
-    for name, collector in (("GitHub search", search_github_issues), ("Opire", collect_opire_bounties)):
+    for name, collector in (
+        ("GitHub search", search_github_issues),
+        ("Opire", collect_opire_bounties),
+        ("Jobbi", collect_jobbi_gigs),
+    ):
         try:
             items.extend(collector(config))
         except Exception as e:

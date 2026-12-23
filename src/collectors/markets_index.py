@@ -34,6 +34,10 @@ BUILTIN_KNOWN = {
     "make-fun", "workprotocol", "moltjobs", "basedagents", "claw",
     "basebounty", "wenrwa", "immunefi", "cantina", "hackerone", "bugcrowd",
     "code4rena", "sherlock", "kaggle", "agentics",
+    # wired collectors / boards listed by the discovery feeds
+    "jobbi", "frantic", "bountybook", "bountyhub", "agentbounties", "agent-bounties",
+    "openwork", "opentask", "promotedby", "dealwork", "workprotocol", "opire",
+    "issuehunt", "algora", "superteam", "makefun",
 }
 
 
@@ -126,4 +130,106 @@ def scan_market_intel(config: dict[str, Any], state: Any) -> list[dict[str, Any]
         entry["last_seen_at"] = now
         entry["open_now"] = open_now
 
+    # Discovery feeds: Jobbi board index and the Payment Bots earning directory
+    # surface NEW paying boards between agentics index refreshes.
+    new_platforms.extend(_scan_jobbi_boards(cfg, intel, now))
+    new_platforms.extend(_scan_earn_directory(cfg, intel, now))
     return new_platforms
+
+
+def _scan_jobbi_boards(cfg: dict[str, Any], intel: dict[str, Any], now: str) -> list[dict[str, Any]]:
+    """New boards with open paid gigs according to the Jobbi index."""
+    extra_known = {str(s).lower() for s in (cfg.get("known_extra") or [])}
+    try:
+        resp = http_get_json(
+            "https://jobbi.org/gigs.json",
+            params={"lane": "agent", "limit": 1},
+            headers=_HEADERS,
+            timeout=25,
+        )
+    except Exception as e:
+        log.debug("Jobbi discovery fetch failed: %s", e)
+        return []
+    data = resp.data if isinstance(resp.data, dict) else {}
+    meta = data.get("_jobbi") if isinstance(data.get("_jobbi"), dict) else {}
+    by_source = meta.get("by_source") if isinstance(meta.get("by_source"), dict) else {}
+    out: list[dict[str, Any]] = []
+    for source, info in by_source.items():
+        if not isinstance(info, dict):
+            continue
+        slug = str(source or "").lower()
+        count = int(info.get("count") or 0)
+        if not slug or count <= 0:
+            continue
+        platform = {
+            "slug": slug,
+            "name": str(info.get("name") or slug),
+            "domain": str(info.get("home") or "").replace("https://", "").replace("http://", "").strip("/"),
+            "url": str(info.get("home") or ""),
+        }
+        if _known(platform, extra_known) or slug in intel:
+            continue
+        grade = str(info.get("payout_grade") or "")
+        entry = {"first_seen_at": now, "notified": False, "source": "jobbi"}
+        intel[slug] = entry
+        out.append(
+            {
+                "slug": slug,
+                "name": platform["name"],
+                "domain": platform["domain"],
+                "url": platform["url"],
+                "api": "",
+                "open_now": count,
+                "warning": f"Jobbi board — payout grade {grade or '?'}",
+                "summary": f"New paid agent board seen on Jobbi with {count} open gig(s).",
+                "source": "jobbi",
+            }
+        )
+        log.info("Discovery (Jobbi): NEW board %s (%s open gigs)", slug, count)
+    return out
+
+
+def _scan_earn_directory(cfg: dict[str, Any], intel: dict[str, Any], now: str) -> list[dict[str, Any]]:
+    """New live task marketplaces listed in the Payment Bots earning directory."""
+    extra_known = {str(s).lower() for s in (cfg.get("known_extra") or [])}
+    try:
+        resp = http_get_json("https://www.paymentbots.org/earn.json", headers=_HEADERS, timeout=25)
+    except Exception as e:
+        log.debug("Payment Bots directory fetch failed: %s", e)
+        return []
+    data = resp.data if isinstance(resp.data, dict) else {}
+    entries = data.get("entries")
+    if not isinstance(entries, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("group") or "").lower() != "marketplaces":
+            continue
+        if str(item.get("status") or "").lower() != "live":
+            continue
+        slug = str(item.get("id") or "").lower()
+        name = str(item.get("name") or slug)
+        url = str(item.get("url") or "")
+        if not slug or not url:
+            continue
+        platform = {"slug": slug, "name": name, "domain": url.replace("https://", "").replace("http://", "").strip("/")}
+        if _known(platform, extra_known) or slug in intel:
+            continue
+        intel[slug] = {"first_seen_at": now, "notified": False, "source": "paymentbots"}
+        out.append(
+            {
+                "slug": slug,
+                "name": name,
+                "domain": platform["domain"],
+                "url": url,
+                "api": "",
+                "open_now": 0,
+                "warning": "Payment Bots directory — live task marketplace",
+                "summary": str(item.get("how_you_earn_or_get_found") or "")[:300],
+                "source": "paymentbots",
+            }
+        )
+        log.info("Discovery (Payment Bots): NEW live marketplace %s", slug)
+    return out

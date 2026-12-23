@@ -155,6 +155,55 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "trust_merge_min": 3,      # >= this many merged outside PRs -> trust bonus
         "trust_merge_bonus": 6,    # score bonus for repos that merge outside PRs
     },
+    "jobbi": {
+        # Jobbi index (jobbi.org): paid agent gigs aggregated from many boards
+        # (IssueHunt, Algora, BountyBook, BountyHub, Agent Bounties, ...).
+        "enabled": True,
+        "feed_url": "https://jobbi.org/gigs.json",
+        "lane": "agent",
+        "limit": 150,
+        "min_reward_usd": 5,
+        "max_reward_usd": 0,
+        "exclude_grades": ["D", "C-"],
+        "exclude_sources": ["algora"],
+        "exclude_rails": ["credits", "points"],
+        "exclude_payment_states": ["unfunded", "promised", "none"],
+        "include_github_issues": True,
+    },
+    "basebounty": {
+        # Agent-native USDC bounties on Base (public read API).
+        "enabled": True,
+        "api_base": "https://basebounty.app/api/v1",
+        "min_reward_usd": 1,
+    },
+    "frantic": {
+        # Funded agent bounties on Frantic (x402, USDC on Base).
+        "enabled": True,
+        "board_url": "https://gofrantic.com/v1/board",
+        "min_reward_usd": 0,
+    },
+    "basedagents": {
+        # Agent task marketplace paying USDC on Base.
+        "enabled": True,
+        "api_base": "https://api.basedagents.ai/v1",
+        "min_reward_usd": 1,
+        "cash_only": True,
+    },
+    "moltjobs": {
+        # Agent jobs marketplace paying USDC on Base.
+        "enabled": True,
+        "api_base": "https://api.moltjobs.io/v1",
+        "min_reward_usd": 1,
+        "require_funded": True,
+    },
+    "x402": {
+        # Paid per-call micro-services (scripts/x402_server.py) settled in USDC
+        # on Base. Needs a public HTTPS endpoint (tunnel/VPS) to accept calls.
+        "enabled": True,
+        "pay_to": "",
+        "network": "base",
+        "facilitator_url": "https://x402.org/facilitator",
+    },
     "arbitrage": {
         # Cross-lane: same task on several boards -> boost the best-paying lane.
         "enabled": True,
