@@ -208,7 +208,7 @@ Public payout addresses (safe to share; the wallet seed is never stored in this 
 | Litecoin (legacy) | LTC | `LRrmYJykQ5jmBbUS4rJSLECwk8tG8qktYu` |
 | Dogecoin | DOGE | `D5WSn58Sv6febiQiMhagz59vitALix7HfD` |
 
-- **USDT is supported**: TRC20 on Tron, ERC20/BEP20/Polygon/Arbitrum/Optimism on the EVM address, and SPL on Solana. The monitor tracks native balances plus USDT and USDC.
+- **USDT is supported**: TRC20 on Tron, ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche on the EVM address, and SPL on Solana. The monitor tracks native balances plus USDT and USDC on every EVM network.
 - Payout instructions are chosen per repo/issue from `BOUNTIES.md`, `CONTRIBUTING.md` and the issue body. Explicit crypto rails receive only the matching addresses; non-crypto/unsupported rails (GitHub Sponsors, Ko-fi, PayPal, Lightning-only, etc.) receive no crypto address; unspecified repos get the full multi-rail block. Configured addresses are syntax-validated before they can be published.
 - The payment monitor (`--payments-only`, `payments.yml`) polls public endpoints every 10 minutes across Ethereum, Base, Polygon, Arbitrum, Optimism, BNB Chain, Avalanche C-Chain, Tron, Solana and Bitcoin, records per-network/asset balance history, sends a Telegram alert on deposits, and reconciles matching USDT/USDC deposits against pending cash `expected_payouts`.
 - Platform credits (BotBourse CC, AgentMesh credits) are tracked separately as `platform_credits`, `withdrawable: false`, `cash_value_usd: 0` and are never summed into cash totals.

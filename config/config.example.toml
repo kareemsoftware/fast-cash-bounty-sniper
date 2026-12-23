@@ -288,7 +288,7 @@ monitor = true
 monitor_networks = ["ethereum", "base", "polygon", "arbitrum", "optimism", "bsc", "avalanche", "tron", "solana", "bitcoin"]
 # Empty = built-in public RPC list (no API key needed).
 rpc_urls = []
-payout_note = "USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX"
+payout_note = "USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX"
 
 [payments.addresses]
 evm = "0x336B69ce5708b83c388F9d41F1D2fA8CEB409551"

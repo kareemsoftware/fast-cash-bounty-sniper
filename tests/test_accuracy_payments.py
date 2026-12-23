@@ -140,6 +140,21 @@ class MultiRailPaymentTests(unittest.TestCase):
         hist = state.data["payments"][self.wallet]["history"]
         self.assertEqual(hist[-1]["address"], self.addresses["sol"])
 
+    def test_usdt_contracts_cover_all_monitored_evm_chains(self):
+        from src.payments.wallet import EVM_CHAINS, USDT_CONTRACTS
+
+        self.assertEqual(set(USDT_CONTRACTS), set(EVM_CHAINS))
+        self.assertEqual(
+            USDT_CONTRACTS["base"]["address"].lower(),
+            "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2",
+        )
+        self.assertEqual(
+            USDT_CONTRACTS["avalanche"]["address"].lower(),
+            "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+        )
+        self.assertEqual(USDT_CONTRACTS["base"]["decimals"], 6)
+        self.assertEqual(USDT_CONTRACTS["avalanche"]["decimals"], 6)
+
     def test_partial_rpc_failure_preserves_last_known_balance(self):
         self.cfg["payments"]["monitor_networks"] = ["ethereum"]
         state = StateStore(path=Path(tempfile.mkdtemp()) / "state.json")

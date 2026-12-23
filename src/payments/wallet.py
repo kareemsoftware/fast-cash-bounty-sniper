@@ -32,6 +32,8 @@ EVM_CHAINS: dict[str, dict[str, Any]] = {
         "native": "ETH",
         "rpc_urls": ["https://base-rpc.publicnode.com", "https://mainnet.base.org"],
         "usdc": {"address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "decimals": 6},
+        # Bridged Tether USD on Base (BaseScan-verified, 6 decimals).
+        "usdt": {"address": "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", "decimals": 6},
     },
     "polygon": {
         "native": "POL",
@@ -61,6 +63,8 @@ EVM_CHAINS: dict[str, dict[str, Any]] = {
         "native": "AVAX",
         "rpc_urls": ["https://avalanche-c-chain-rpc.publicnode.com", "https://api.avax.network/ext/bc/C/rpc"],
         "usdc": {"address": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E", "decimals": 6},
+        # Native Tether USD on Avalanche C-Chain (Tether-published address, 6 decimals).
+        "usdt": {"address": "0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7", "decimals": 6},
     },
 }
 

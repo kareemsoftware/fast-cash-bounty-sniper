@@ -256,7 +256,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "bitcoin",
         ],
         "rpc_urls": [],
-        "payout_note": "USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
+        "payout_note": "USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
     },
     "auto": {
         # Fully automatic mode: claim -> AI implements -> PR. Off by default.
