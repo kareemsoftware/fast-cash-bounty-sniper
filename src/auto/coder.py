@@ -292,15 +292,22 @@ def generate_edit_plan(
     # minutes on free endpoints; unbounded retries here blew the CI job timeout.
     attempts = 2
     started = time.monotonic()
+    # One generate call (all providers + retry) must finish inside this window so
+    # a slow free endpoint can never consume the whole run.
+    call_deadline = None if deadline is None else min(deadline, started + 210)
     for attempt in range(attempts):
-        if deadline is not None and time.monotonic() > deadline:
+        now = time.monotonic()
+        if call_deadline is not None and now + 10 > call_deadline:
             last_error = AiError(f"AI code generation deadline exceeded ({op.id})")
             log.warning("AI code generation deadline hit for %s; moving on", op.id)
             break
         try:
             # Rotate providers on each attempt and allow slow free endpoints time.
-            attempt_client = client.copy_with(timeout=max(client.timeout, 240), rotate=attempt + rotate)
-            reply = attempt_client.chat(messages, max_tokens=token_budget)
+            timeout = max(client.timeout, 240)
+            if call_deadline is not None:
+                timeout = max(15, min(timeout, int(call_deadline - now)))
+            attempt_client = client.copy_with(timeout=timeout, rotate=attempt + rotate)
+            reply = attempt_client.chat(messages, max_tokens=token_budget, deadline=call_deadline)
             parsed = _extract_json(reply.text)
         except (AiError, ValueError, json.JSONDecodeError) as e:
             last_error = e

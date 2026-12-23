@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -308,12 +309,25 @@ class AiClient:
             temperature=self.temperature,
         )
 
-    def chat(self, messages: list[dict[str, str]], *, max_tokens: int | None = None) -> AiReply:
+    def chat(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int | None = None,
+        deadline: float | None = None,
+    ) -> AiReply:
         if not self.targets:
             raise AiError("No AI provider is configured with a usable key.")
 
         errors: list[str] = []
         for target in self.targets:
+            timeout = self.timeout
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 5:
+                    errors.append(f"{target.name}: skipped (deadline)")
+                    continue
+                timeout = max(10, min(self.timeout, int(remaining)))
             budget = max_tokens or self.max_tokens
             cap = PROVIDER_MAX_OUTPUT.get(target.name)
             if cap:
@@ -336,7 +350,7 @@ class AiClient:
                     f"{target.base_url}/chat/completions",
                     payload=payload,
                     headers={"Authorization": f"Bearer {target.api_key}"},
-                    timeout=self.timeout,
+                    timeout=timeout,
                 )
                 data = resp.data or {}
                 choices = data.get("choices") or []

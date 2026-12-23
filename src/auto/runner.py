@@ -594,7 +594,7 @@ def _run_python_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> 
     except ImportError:
         log.info("pytest not installed; skipping repo tests")
         return
-    per_run = max(60, timeout // 2)  # with-change + baseline runs fit the budget
+    per_run = max(45, min(timeout // 2, 120))  # with-change + baseline runs fit the budget
     after = _pytest_outcomes(repo_dir, per_run)
     if after is None:
         log.info("Repo tests could not run (crash/timeout); not blocking the PR")
@@ -682,7 +682,7 @@ def _run_go_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> None
     dirs = sorted({str(Path(p).parent) for p in written if str(p).lower().endswith(".go")})
     if not dirs:
         return
-    per_run = max(60, min(timeout // 2, 180))
+    per_run = max(45, min(timeout // 2, 90))
     after = _go_test_outcomes(repo_dir, dirs, per_run)
     if after is None:
         log.info("Go tests could not run; not blocking the PR")
@@ -733,7 +733,7 @@ def _node_test_outcomes(repo_dir: Path, timeout: int) -> set[str] | None:
 
 
 def _run_node_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> None:
-    per_run = max(60, min(timeout // 2, 180))
+    per_run = max(45, min(timeout // 2, 90))
     after = _node_test_outcomes(repo_dir, per_run)
     if after is None:
         log.info("Node tests unavailable (no node_modules/test script); skipping")
@@ -771,7 +771,7 @@ def _cargo_test_outcomes(repo_dir: Path, timeout: int) -> set[str] | None:
 
 
 def _run_rust_repo_tests(repo_dir: Path, written: list[str], timeout: int) -> None:
-    per_run = max(60, min(timeout // 2, 120))
+    per_run = max(45, min(timeout // 2, 90))
     after = _cargo_test_outcomes(repo_dir, per_run)
     if after is None:
         log.info("cargo unavailable; skipping Rust tests")
@@ -1279,17 +1279,22 @@ def _prepare_and_push(
     except (TypeError, ValueError):
         opp_budget = 600
     deadline = time.monotonic() + max(120, opp_budget)
+    # Cap the AI phase (generation + review): tests still need time after it.
+    gen_deadline = time.monotonic() + max(120, min(int(opp_budget * 0.65), 420))
     approved_plans: list[tuple[int, EditPlan, dict[str, Any]]] = []
     errors: list[str] = []
     best_score: int | None = None
     for idx in range(candidates_n):
-        if idx and time.monotonic() > deadline:
+        now = time.monotonic()
+        remaining = gen_deadline - now
+        if remaining < 45 or (idx > 0 and remaining < 120):
             errors.append("time budget exhausted")
             break
+        cand_deadline = min(gen_deadline, now + max(90, int(remaining / (candidates_n - idx))))
         try:
             candidate = generate_edit_plan(
                 client, token, repo, base_branch, op,
-                api_base=api_base, feedback=feedback, deadline=deadline, rotate=idx,
+                api_base=api_base, feedback=feedback, deadline=cand_deadline, rotate=idx,
             )
         except Exception as e:
             errors.append(str(e))
@@ -1300,7 +1305,7 @@ def _prepare_and_push(
         if not review_enabled:
             plan = candidate
             break
-        verdict = dict(review_plan(client, op, candidate, issue_body) or {})
+        verdict = dict(review_plan(client, op, candidate, issue_body, deadline=cand_deadline) or {})
         score = verdict.get("score")
         score_ok = True if score is None else int(score) >= min_score
         checks = verdict.get("checks") if isinstance(verdict.get("checks"), dict) else {}

@@ -250,7 +250,7 @@ def verify_reproduction_tests(repo_dir: Path, written: list[str], config: dict[s
         timeout = int(auto_cfg.get("test_timeout_seconds", 240))
     except (TypeError, ValueError):
         timeout = 240
-    per_run = max(60, timeout // 2)
+    per_run = max(45, min(timeout // 2, 90))
     result: dict[str, Any] = {"checked": False}
     py_tests = [p for p in test_files if p.lower().endswith(".py")]
     if py_tests:

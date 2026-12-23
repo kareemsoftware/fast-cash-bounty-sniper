@@ -130,6 +130,7 @@ def review_plan(
     issue_body: str = "",
     *,
     timeout: int = 120,
+    deadline: float | None = None,
 ) -> dict[str, Any]:
     """Review the AI edit before opening a PR. If the reviewer is unavailable, fail closed."""
     messages = [
@@ -143,8 +144,16 @@ def review_plan(
         },
     ]
     try:
-        c = client.copy_with(timeout=timeout)
-        reply = c.chat(messages, max_tokens=4096)
+        call_timeout = timeout
+        if deadline is not None:
+            import time
+
+            remaining = deadline - time.monotonic()
+            if remaining <= 5:
+                raise AiError("review deadline exceeded")
+            call_timeout = max(15, min(timeout, int(remaining)))
+        c = client.copy_with(timeout=call_timeout)
+        reply = c.chat(messages, max_tokens=4096, deadline=deadline)
         data = _extract_json(reply.text)
         return _normalize_verdict(data)
     except (AiError, ValueError, json.JSONDecodeError, Exception) as e:

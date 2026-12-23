@@ -156,14 +156,20 @@ def generate_ci_fix_plan(
     token_budget = max(client.max_tokens, 16384)
     data: dict[str, Any] | None = None
     last_error: Exception | None = None
+    started = time.monotonic()
+    call_deadline = None if deadline is None else min(deadline, started + 210)
     for attempt in range(2):
-        if deadline is not None and time.monotonic() > deadline:
+        now = time.monotonic()
+        if call_deadline is not None and now + 10 > call_deadline:
             last_error = RuntimeError(f"CI fix deadline exceeded ({op.id})")
             log.warning("CI fix deadline hit for %s; moving on", op.id)
             break
         try:
-            attempt_client = client.copy_with(timeout=max(client.timeout, 240), rotate=attempt)
-            reply = attempt_client.chat(messages, max_tokens=token_budget)
+            timeout = max(client.timeout, 240)
+            if call_deadline is not None:
+                timeout = max(15, min(timeout, int(call_deadline - now)))
+            attempt_client = client.copy_with(timeout=timeout, rotate=attempt)
+            reply = attempt_client.chat(messages, max_tokens=token_budget, deadline=call_deadline)
             data = _extract_json(reply.text)
             break
         except Exception as e:  # AiError, ValueError, JSONDecodeError, ...
