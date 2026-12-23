@@ -6,12 +6,14 @@ from typing import Any
 from src.core.http import HttpError, http_get_json
 from src.notify.telegram import send_telegram_text
 from src.payments.wallet import get_payment_addresses, get_primary_payment_address
+from src.storage.state import StateStore
 
 log = logging.getLogger(__name__)
 
 HELP_TEXT = (
     "Bounty Sniper commands:\n"
     "/status - current state and stats\n"
+    "/payments - confirmed wallet receipts and balances\n"
     "/pause - stop claiming/PRs\n"
     "/resume - continue claiming/PRs\n"
     "/limit N - max actions per run (0 = use config)\n"
@@ -42,6 +44,33 @@ def _status_text(config: dict[str, Any], state: Any) -> str:
     return "\n".join(lines)
 
 
+def _payments_text(config: dict[str, Any], state: Any) -> str:
+    path = str((config.get("app") or {}).get("payments_state_path") or "data/payments_state.json")
+    pstate = StateStore.load(path)
+    receipts = [
+        r for r in (pstate.data.get("received_payments") or []) if isinstance(r, dict)
+    ]
+    lines = ["Payment confirmations (balance-verified)"]
+    if receipts:
+        for r in list(reversed(receipts))[:5]:
+            matched = r.get("matched_payouts") or []
+            extra = " | payout(s): " + ", ".join(str(x) for x in matched) if matched else ""
+            lines.append(
+                f"✅ {r.get('received_at')} +{r.get('amount')} {r.get('asset')} on {r.get('network')}"
+                f" (balance {r.get('balance_after')}){extra}"
+            )
+        if len(receipts) > 5:
+            lines.append(f"... and {len(receipts) - 5} more confirmed receipt(s)")
+    else:
+        lines.append("No confirmed receipts yet.")
+    data = (pstate.data.get("payments") or {}).get(get_primary_payment_address(config)) or {}
+    if data:
+        from src.notify.report import _format_wallet_balances
+
+        lines.append(_format_wallet_balances(data))
+    return "\n".join(lines)
+
+
 def handle_command(text: str, config: dict[str, Any], state: Any) -> str | None:
     """Handle one bot command; returns the reply text, or None for unknown text."""
     parts = text.strip().split()
@@ -50,6 +79,8 @@ def handle_command(text: str, config: dict[str, Any], state: Any) -> str | None:
     cmd = parts[0].lower().split("@")[0]
     if cmd == "/status":
         return _status_text(config, state)
+    if cmd == "/payments":
+        return _payments_text(config, state)
     if cmd == "/pause":
         state.data["paused"] = True
         return "Paused. Auto claiming/PRs are stopped. Send /resume to continue."

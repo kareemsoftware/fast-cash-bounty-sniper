@@ -96,11 +96,26 @@ def build_daily_report(config: dict[str, Any], state: Any, payments_state: Any =
     if payments_state is not None:
         wallet = get_primary_payment_address(config)
         data = (payments_state.data.get("payments") or {}).get(wallet) or {}
-        received_today = []
-        for item in data.get("history") or []:
-            if str(item.get("at", "")).startswith(today):
-                received_today.append(item)
-        if received_today:
+        receipts_today = [
+            r for r in (payments_state.data.get("received_payments") or [])
+            if isinstance(r, dict) and str(r.get("received_at", "")).startswith(today)
+        ]
+        received_today = [
+            item for item in (data.get("history") or [])
+            if str(item.get("at", "")).startswith(today)
+        ]
+        if receipts_today:
+            total_text = ", ".join(
+                f"{r.get('amount')} {r.get('asset')} ({r.get('network')})"
+                + (
+                    " → " + ", ".join(str(x) for x in (r.get("matched_payouts") or []))
+                    if r.get("matched_payouts")
+                    else ""
+                )
+                for r in receipts_today
+            )
+            lines.append(f"Payments received today (balance-confirmed): {total_text}")
+        elif received_today:
             total_text = ", ".join(
                 f"{i.get('amount')} {i.get('asset')}" + (f" ({i.get('network')})" if i.get("network") else "")
                 for i in received_today
@@ -162,13 +177,23 @@ def build_monthly_report(config: dict[str, Any], state: Any, payments_state: Any
     if payments_state is not None:
         wallet = get_primary_payment_address(config)
         data = (payments_state.data.get("payments") or {}).get(wallet) or {}
+        receipts_month = [
+            r for r in (payments_state.data.get("received_payments") or [])
+            if isinstance(r, dict) and str(r.get("received_at", "")).startswith(month)
+        ]
         totals: dict[str, float] = {}
-        for item in data.get("history") or []:
-            if str(item.get("at", "")).startswith(month):
+        if receipts_month:
+            for item in receipts_month:
                 asset = str(item.get("asset") or "?")
                 totals[asset] = totals.get(asset, 0.0) + float(item.get("amount") or 0)
+        else:
+            for item in data.get("history") or []:
+                if str(item.get("at", "")).startswith(month):
+                    asset = str(item.get("asset") or "?")
+                    totals[asset] = totals.get(asset, 0.0) + float(item.get("amount") or 0)
         if totals:
-            lines.append("Income this month: " + ", ".join(f"{v:g} {k}" for k, v in sorted(totals.items())))
+            label = "Income this month (balance-confirmed)" if receipts_month else "Income this month"
+            lines.append(label + ": " + ", ".join(f"{v:g} {k}" for k, v in sorted(totals.items())))
         else:
             lines.append("Income this month: none yet")
         if data:

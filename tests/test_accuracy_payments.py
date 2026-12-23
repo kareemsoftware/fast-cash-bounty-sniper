@@ -227,6 +227,142 @@ class MultiRailPaymentTests(unittest.TestCase):
         self.assertEqual(state.data["payments"][self.wallet]["networks"]["tron"]["USDT"], 25.5)
 
 
+class PaymentConfirmationTests(unittest.TestCase):
+    def setUp(self):
+        self.cfg = load_config("config/config.example.toml")
+        self.cfg["payments"]["monitor_networks"] = ["ethereum"]
+        self.wallet = self.cfg["payments"]["wallet_address"]
+
+    def _state(self):
+        state = StateStore(path=Path(tempfile.mkdtemp()) / "payments.json")
+        state.data["payments"] = {
+            self.wallet: {
+                "eth": 0.0,
+                "usdc": 0.0,
+                "networks": {"ethereum": {"ETH": 0.0, "USDC": 0.0, "USDT": 0.0}},
+                "history": [],
+            }
+        }
+        return state
+
+    def test_deposit_creates_confirmed_receipt_and_marks_payout(self):
+        state = self._state()
+        state.data["expected_payouts"] = [
+            {"id": "cash1", "amount_usd": 25.0, "currency": "USDC", "paid_confirmed": False}
+        ]
+        with (
+            patch("src.payments.wallet.get_eth_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdc_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=25.0),
+            patch("src.payments.wallet._notify", return_value=True) as notify,
+        ):
+            res = check_payments(self.cfg, state)
+        self.assertEqual(res["reconciled"], ["cash1"])
+        receipts = state.data["received_payments"]
+        self.assertEqual(len(receipts), 1)
+        receipt = receipts[0]
+        self.assertEqual(receipt["status"], "confirmed")
+        self.assertTrue(receipt["confirmed"])
+        self.assertTrue(receipt["notified"])
+        self.assertEqual(receipt["asset"], "USDT")
+        self.assertAlmostEqual(receipt["amount"], 25.0)
+        self.assertEqual(receipt["network"], "ethereum")
+        self.assertEqual(receipt["address"], self.wallet)
+        self.assertAlmostEqual(receipt["balance_after"], 25.0)
+        self.assertEqual(receipt["matched_payouts"], ["cash1"])
+        self.assertIn("Payment confirmed", receipt["message"])
+        self.assertIn("Confirmed payout(s): cash1", receipt["message"])
+        payout = state.data["expected_payouts"][0]
+        self.assertTrue(payout["paid_confirmed"])
+        self.assertEqual(payout["payment_receipt_id"], receipt["id"])
+        self.assertEqual(res["confirmed_payments"][0]["id"], receipt["id"])
+        self.assertTrue(any("Payment confirmed" in m for m in res["new_payments"]))
+        self.assertEqual(notify.call_args[0][1], "Bounty Sniper: " + receipt["message"])
+        hist = state.data["payments"][self.wallet]["history"][-1]
+        self.assertEqual(hist["receipt_id"], receipt["id"])
+        self.assertTrue(hist["confirmed"])
+
+    def test_native_coin_receipt_confirmed_without_matching_payout(self):
+        state = self._state()
+        state.data["expected_payouts"] = [
+            {"id": "cash1", "amount_usd": 100.0, "currency": "USD", "paid_confirmed": False}
+        ]
+        with (
+            patch("src.payments.wallet.get_eth_balance", return_value=0.5),
+            patch("src.payments.wallet.get_usdc_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=0.0),
+            patch("src.payments.wallet._notify", return_value=True),
+        ):
+            res = check_payments(self.cfg, state)
+        receipt = state.data["received_payments"][0]
+        self.assertTrue(receipt["confirmed"])
+        self.assertEqual(receipt["asset"], "ETH")
+        self.assertEqual(receipt["matched_payouts"], [])
+        self.assertIn("No pending expected payout matched", receipt["message"])
+        self.assertFalse(state.data["expected_payouts"][0]["paid_confirmed"])
+        self.assertEqual(res["confirmed_payments"][0]["id"], receipt["id"])
+
+    def test_failed_confirmation_alert_is_retried_on_next_run(self):
+        state = self._state()
+        with (
+            patch("src.payments.wallet.get_eth_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdc_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=10.0),
+            patch("src.payments.wallet._notify", return_value=False) as notify1,
+        ):
+            res1 = check_payments(self.cfg, state)
+        self.assertEqual(len(res1["confirmed_payments"]), 1)
+        self.assertEqual(notify1.call_count, 1)
+        self.assertFalse(state.data["received_payments"][0]["notified"])
+        with (
+            patch("src.payments.wallet.get_eth_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdc_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=10.0),
+            patch("src.payments.wallet._notify", return_value=True) as notify2,
+        ):
+            res2 = check_payments(self.cfg, state)
+        self.assertEqual(res2["new_payments"], [])
+        self.assertEqual(res2.get("retried_notifications"), 1)
+        self.assertEqual(notify2.call_count, 1)
+        self.assertIn("Payment confirmed", notify2.call_args[0][1])
+        self.assertTrue(state.data["received_payments"][0]["notified"])
+        self.assertEqual(len(state.data["received_payments"]), 1)
+
+    def test_reports_and_payments_command_show_confirmed_receipt(self):
+        from src.notify.commands import handle_command
+        from src.notify.report import build_daily_report, build_monthly_report
+
+        state = self._state()
+        pstate = StateStore(path=Path(tempfile.mkdtemp()) / "payments.json")
+        pstate.data = state.data
+        with (
+            patch("src.payments.wallet.get_eth_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdc_balance", return_value=0.0),
+            patch("src.payments.wallet.get_usdt_balance", return_value=25.0),
+            patch("src.payments.wallet._notify", return_value=True),
+        ):
+            check_payments(self.cfg, state)
+        daily = build_daily_report(self.cfg, state, pstate)
+        self.assertIn("Payments received today (balance-confirmed): 25.0 USDT (ethereum)", daily)
+        monthly = build_monthly_report(self.cfg, state, pstate)
+        self.assertIn("Income this month (balance-confirmed): 25 USDT", monthly)
+        pstate.save()
+        self.cfg["app"]["payments_state_path"] = str(pstate.path)
+        reply = handle_command("/payments", self.cfg, state)
+        self.assertIn("Payment confirmations", reply)
+        self.assertIn("+25.0 USDT on ethereum", reply)
+        self.assertIn("balance 25.0", reply)
+
+    def test_payments_command_without_receipts(self):
+        from src.notify.commands import handle_command
+
+        empty = StateStore(path=Path(tempfile.mkdtemp()) / "empty.json")
+        empty.save()
+        self.cfg["app"]["payments_state_path"] = str(empty.path)
+        reply = handle_command("/payments", self.cfg, empty)
+        self.assertIn("No confirmed receipts yet.", reply)
+
+
 class DryRunRetryTests(unittest.TestCase):
     def test_dry_run_action_is_retryable_live(self):
         state = StateStore(path=Path(tempfile.mkdtemp()) / "state.json")

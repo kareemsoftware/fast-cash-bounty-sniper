@@ -569,19 +569,33 @@ def _fetch_network_balances(
     return {}
 
 
-def _notify(config: dict[str, Any], text: str) -> None:
+def _notify(config: dict[str, Any], text: str) -> bool:
+    """Send a payment Telegram alert. Returns False only when a configured
+    Telegram delivery actually failed (so confirmations can be retried)."""
     tg = config.get("telegram", {})
     token = str(tg.get("bot_token") or "").strip()
     chat_id = str(tg.get("chat_id") or "").strip()
     if not tg.get("enabled", True) or not token or not chat_id:
-        return
+        return True
     try:
         send_telegram_message(token=token, chat_id=chat_id, text=text)
+        return True
     except Exception as e:
         log.warning("Payment Telegram notify failed: %s", e)
+        return False
 
 
-def _reconcile_payouts(state: Any, asset: str, amount: float, network: str) -> list[str]:
+def _next_receipt_id(receipts: list[dict[str, Any]]) -> str:
+    used = {str(r.get("id")) for r in receipts if isinstance(r, dict)}
+    n = len(receipts) + 1
+    while f"rcv_{n:06d}" in used:
+        n += 1
+    return f"rcv_{n:06d}"
+
+
+def _reconcile_payouts(
+    state: Any, asset: str, amount: float, network: str, receipt_id: str = ""
+) -> list[str]:
     """Mark pending cash expected payouts as paid when a stablecoin deposit matches.
 
     Credits entries (``currency == 'credits'`` / no ``amount_usd``) are never
@@ -612,6 +626,8 @@ def _reconcile_payouts(state: Any, asset: str, amount: float, network: str) -> l
         payout["payment_asset"] = asset.upper()
         payout["payment_network"] = network
         payout["payment_amount"] = round(usd, 2)
+        if receipt_id:
+            payout["payment_receipt_id"] = receipt_id
         budget -= usd
         matched.append(str(payout.get("id") or ""))
         if budget <= 0.009:
@@ -620,18 +636,23 @@ def _reconcile_payouts(state: Any, asset: str, amount: float, network: str) -> l
 
 
 def check_payments(config: dict[str, Any], state: Any) -> dict[str, Any]:
-    """Check all configured payout addresses for new deposits and reconcile payouts.
+    """Check all configured payout addresses for new deposits and confirm receipts.
 
-    State stores the last seen per-network balances in ``state.data['payments']``
-    keyed by wallet address (EVM primary, or first configured address). Legacy
-    top-level ``eth``/``usdc`` fields are still written for compatibility.
-    Never raises.
+    Every balance increase creates a balance-confirmed receipt in
+    ``state.data['received_payments']`` and sends a Telegram confirmation
+    (failed confirmations are retried on later runs). Stablecoin receipts are
+    reconciled against pending cash ``expected_payouts`` and linked via
+    ``payment_receipt_id``. State stores the last seen per-network balances in
+    ``state.data['payments']`` keyed by wallet address (EVM primary, or first
+    configured address). Legacy top-level ``eth``/``usdc`` fields are still
+    written for compatibility. Never raises.
     """
     payments = config.get("payments", {}) if isinstance(config.get("payments"), dict) else {}
     result: dict[str, Any] = {
         "enabled": False,
         "checked": False,
         "new_payments": [],
+        "confirmed_payments": [],
         "reconciled": [],
         "errors": [],
     }
@@ -655,6 +676,10 @@ def check_payments(config: dict[str, Any], state: Any) -> dict[str, Any]:
     rpc_urls = list(rpc_urls)
 
     stored = state.data.setdefault("payments", {})
+    receipts = state.data.setdefault("received_payments", [])
+    if not isinstance(receipts, list):
+        receipts = []
+        state.data["received_payments"] = receipts
     prev = stored.get(primary_key) or {}
     prev_networks = prev.get("networks") if isinstance(prev.get("networks"), dict) else {}
     prev_eth = float(prev.get("eth") or 0.0)
@@ -698,25 +723,72 @@ def check_payments(config: dict[str, Any], state: Any) -> dict[str, Any]:
                 continue
             delta = balance - before
             unit = 2 if asset in {"USDT", "USDC"} else 6
-            msg = f"Payment received: +{delta:.{unit}f} {asset} on {network} (balance {balance:.{unit}f} {asset})"
-            result["new_payments"].append(msg)
             addr_key = (
                 "evm"
                 if network in EVM_NETWORKS
                 else {"solana": "sol", "bitcoin": "btc"}.get(network, network)
             )
+            receipt_id = _next_receipt_id(receipts)
+            addr = addresses.get(addr_key) or primary_key
+            matched = _reconcile_payouts(state, asset, delta, network, receipt_id=receipt_id)
+            msg = (
+                f"✅ Payment confirmed: +{delta:.{unit}f} {asset} on {network} "
+                f"(new balance {balance:.{unit}f} {asset})"
+            )
+            if matched:
+                msg += " | Confirmed payout(s): " + ", ".join(matched)
+            else:
+                msg += " | No pending expected payout matched"
+            receipt = {
+                "id": receipt_id,
+                "status": "confirmed",
+                "confirmed": True,
+                "confirmation_method": "balance_increase",
+                "received_at": utc_now_iso(),
+                "asset": asset,
+                "amount": round(delta, 8),
+                "previous_balance": round(before, 8),
+                "balance_after": round(balance, 8),
+                "network": network,
+                "address": addr,
+                "matched_payouts": list(matched),
+                "notified": False,
+                "message": msg,
+            }
+            receipts.append(receipt)
+            if len(receipts) > 500:
+                del receipts[:-500]
             history.append(
                 {
-                    "at": utc_now_iso(),
+                    "at": receipt["received_at"],
                     "asset": asset,
                     "amount": round(delta, 8),
                     "network": network,
-                    "address": addresses.get(addr_key) or primary_key,
+                    "address": addr,
+                    "receipt_id": receipt_id,
+                    "confirmed": True,
+                    "matched_payouts": list(matched),
                 }
             )
-            matched = _reconcile_payouts(state, asset, delta, network)
+            result["new_payments"].append(msg)
+            result["confirmed_payments"].append(receipt)
             result["reconciled"].extend(matched)
-            _notify(config, "Bounty Sniper: " + msg)
+            delivered = _notify(config, "Bounty Sniper: " + msg)
+            receipt["notified"] = delivered is not False
+            if receipt["notified"]:
+                receipt["notified_at"] = utc_now_iso()
+
+    # Retry confirmation alerts whose Telegram delivery failed on an earlier run.
+    current_ids = {str(r.get("id")) for r in result["confirmed_payments"]}
+    for receipt in receipts:
+        if not isinstance(receipt, dict):
+            continue
+        if receipt.get("notified") is not False or str(receipt.get("id")) in current_ids:
+            continue
+        if _notify(config, "Bounty Sniper: " + str(receipt.get("message") or "Payment confirmed")) is not False:
+            receipt["notified"] = True
+            receipt["notified_at"] = utc_now_iso()
+            result["retried_notifications"] = int(result.get("retried_notifications", 0)) + 1
 
     if checked_any:
         eth_val = current_networks.get("ethereum", {}).get("ETH")

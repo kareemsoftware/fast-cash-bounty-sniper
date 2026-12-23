@@ -206,7 +206,11 @@ def main() -> int:
             print(f"payment check error: {err}")
         if not config.get("app", {}).get("dry_run", False) and p_res.get("enabled"):
             p_state.save()
-        print(f"payments check done | checked={p_res.get('checked')} new={len(p_res.get('new_payments', []))}")
+        print(
+            f"payments check done | checked={p_res.get('checked')} "
+            f"new={len(p_res.get('new_payments', []))} "
+            f"confirmed={len(p_res.get('confirmed_payments', []))}"
+        )
         return 0
 
     log.info("Starting %s", config.get("app", {}).get("name", "Bounty Sniper"))
@@ -379,7 +383,13 @@ def main() -> int:
     # Check the payout wallet for new ETH/USDC deposits (alerts via Telegram on increase).
     payments_state = StateStore.load(config.get("app", {}).get("payments_state_path", "data/payments_state.json"))
     if args.market_only:
-        payments_result = {"enabled": False, "checked": False, "new_payments": [], "errors": []}
+        payments_result = {
+            "enabled": False,
+            "checked": False,
+            "new_payments": [],
+            "confirmed_payments": [],
+            "errors": [],
+        }
     else:
         payments_result = check_payments(config, payments_state)
         if payments_result.get("new_payments"):
@@ -440,6 +450,7 @@ def main() -> int:
         "market_accepted": settlement_result.get("accepted", 0),
         "payments_checked": payments_result.get("checked", False),
         "new_payments": payments_result.get("new_payments", []),
+        "confirmed_payments": payments_result.get("confirmed_payments", []),
         "prs_checked": pr_result.get("checked", 0),
         "prs_merged": pr_result.get("merged", 0),
         "prs_closed": pr_result.get("closed", 0),

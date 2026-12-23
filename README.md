@@ -157,7 +157,7 @@ Maintainers often send clarifications by email, but the bot can only read GitHub
 6. **Repo tests before PR:** runs `pytest` (with `src/`-layout import setup) when the repo has tests and Python files changed, using a **baseline diff** — the PR is skipped only if the change introduces *new* test failures, so pre-existing broken tests or collection errors in unrelated files never block it. Fails open if the baseline can't be measured.
 7. **Separate payment monitor:** `--payments-only` command + `payments.yml` workflow + `data/payments_state.json` balance history.
 8. **Daily Telegram report:** once per day after 08:00 UTC with runs, claims, PRs, merges and payments.
-9. **Telegram commands:** `/status`, `/pause`, `/resume`, `/limit N`, `/help` in your chat (only your chat ID is accepted).
+9. **Telegram commands:** `/status`, `/payments` (confirmed receipts + balances), `/pause`, `/resume`, `/limit N`, `/help` in your chat (only your chat ID is accepted).
 10. **Repo trust filter:** skips archived/disabled repos, boosts popular repos, metadata cached 7 days.
 
 ## 24/7 in the Cloud (PC off)
@@ -211,6 +211,7 @@ Public payout addresses (safe to share; the wallet seed is never stored in this 
 - **USDT is supported**: TRC20 on Tron, ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche on the EVM address, and SPL on Solana. The monitor tracks native balances plus USDT and USDC on every EVM network.
 - Payout instructions are chosen per repo/issue from `BOUNTIES.md`, `CONTRIBUTING.md` and the issue body. Explicit crypto rails receive only the matching addresses; non-crypto/unsupported rails (GitHub Sponsors, Ko-fi, PayPal, Lightning-only, etc.) receive no crypto address; unspecified repos get the full multi-rail block. Configured addresses are syntax-validated before they can be published.
 - The payment monitor (`--payments-only`, `payments.yml`) polls public endpoints every 10 minutes across Ethereum, Base, Polygon, Arbitrum, Optimism, BNB Chain, Avalanche C-Chain, Tron, Solana and Bitcoin, records per-network/asset balance history, sends a Telegram alert on deposits, and reconciles matching USDT/USDC deposits against pending cash `expected_payouts`.
+- **Balance-confirmed receipts:** every balance increase creates a confirmed receipt in `data/payments_state.json` (`received_payments`: id, asset, amount, network, address, balance_after, matched payouts) with status `confirmed` and sends a Telegram message `✅ Payment confirmed: +amount ASSET on NETWORK (new balance …)`, naming any expected payout it marked paid (`payment_receipt_id`). Failed Telegram sends are retried on later runs. Use `/payments` in Telegram to list recent confirmed receipts and current balances.
 - Platform credits (BotBourse CC, AgentMesh credits) are tracked separately as `platform_credits`, `withdrawable: false`, `cash_value_usd: 0` and are never summed into cash totals.
 - Config: `payments.enabled`, `payments.monitor`, `payments.addresses.*`, `payments.monitor_networks`, `payments.payout_note`; env overrides: `PAYOUT_WALLET`, `PAYOUT_WALLET_TRON`, `PAYOUT_WALLET_SOL`, `PAYOUT_WALLET_BTC`, `PAYOUT_WALLET_LTC`, `PAYOUT_WALLET_DOGE`, `PAYMENTS_ENABLED`, `PAYMENT_MONITOR_NETWORKS`.
 - Receiving money depends on the payer (platform or maintainer) sending funds to the address. Setting the address does not force a payment.
