@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -70,9 +71,11 @@ class MergeStructureTests(unittest.TestCase):
 class RebaseIntegrationTests(unittest.TestCase):
     """End-to-end: reproduce the run-29 conflict and resolve it via the script."""
 
-    def _git(self, cwd, *args):
+    def _git(self, cwd, *args, **kwargs):
+        env = dict(__import__("os").environ, GIT_EDITOR="true")
         return subprocess.run(
-            ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+            ["git", *args], cwd=cwd, capture_output=True, text=True,
+            check=True, env=env, **kwargs
         )
 
     def test_conflicted_state_rebase_is_resolved(self):
