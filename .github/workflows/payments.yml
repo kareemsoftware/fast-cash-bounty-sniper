@@ -52,12 +52,26 @@ jobs:
           git commit -m "chore(payments): update payments state [skip ci]"
           pushed=0
           for i in 1 2 3; do
-            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
-              pushed=1
-              break
+            if git pull --rebase --autostash origin main; then
+              if git push origin HEAD:main; then
+                pushed=1
+                break
+              fi
+            else
+              # Concurrent run changed data/*.json: merge both states structurally.
+              python scripts/merge_state.py
+              git add data/ 2>/dev/null || true
+              if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; then
+                GIT_EDITOR=true git rebase --continue || true
+              fi
+              if [ -z "$(git ls-files -u)" ] && git push origin HEAD:main; then
+                pushed=1
+                break
+              fi
             fi
             sleep 5
           done
+          git rebase --abort 2>/dev/null || true
           if [ "$pushed" != "1" ]; then
             echo "ERROR: could not push payments state" >&2
             exit 1
