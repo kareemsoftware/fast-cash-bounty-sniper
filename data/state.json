@@ -1,8 +1,8 @@
 {
   "version": 1,
   "created_at": "2026-12-21T21:49:26+00:00",
-  "updated_at": "2026-12-24T02:48:24+00:00",
-  "last_run_at": "2026-12-24T02:48:24+00:00",
+  "updated_at": "2026-12-24T03:45:16+00:00",
+  "last_run_at": "2026-12-24T03:45:16+00:00",
   "seen": {
     "github:arakoodev/EdgeChains#290": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
@@ -9873,6 +9873,11 @@
       "notified_at": "2026-12-24T02:48:24+00:00",
       "score": 89,
       "url": "https://github.com/sybil-solutions/local-ai-registry/issues/786"
+    },
+    "github:sybil-solutions/local-ai-registry#788": {
+      "notified_at": "2026-12-24T03:45:16+00:00",
+      "score": 85,
+      "url": "https://github.com/sybil-solutions/local-ai-registry/issues/788"
     }
   },
   "runs": [
@@ -10897,6 +10902,18 @@
       "arbitrage_boosted": 46,
       "new_platforms": 0,
       "spawner_drafts": 0
+    },
+    {
+      "started_at": "2026-12-24T03:45:04+00:00",
+      "finished_at": "2026-12-24T03:45:16+00:00",
+      "fetched_total": 156,
+      "merged_total": 156,
+      "new_count": 0,
+      "notifiable_count": 0,
+      "notified_count": 0,
+      "top_score": 85,
+      "dry_run": false,
+      "fast_claimed": 1
     }
   ],
   "auto_actions": [
@@ -11140,6 +11157,29 @@
       "currency": "USD",
       "source": "github_search",
       "payout_line": "Payout address (EVM — ETH / BNB / POL / AVAX / USDT / USDC (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base, Avalanche)): `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551`\nPayout address (Tron — USDT-TRC20 / TRX): `TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD`\nPayout address (Solana — SOL / USDT-SPL / USDC-SPL): `EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB`\nPayout address (Bitcoin — BTC (native SegWit)): `bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy`\nPayout address (Litecoin — LTC (native SegWit)): `ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs`\nPayout address (Dogecoin — DOGE): `D5WSn58Sv6febiQiMhagz59vitALix7HfD`\nPayment methods: USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
+      "fast_claim": true
+    },
+    {
+      "id": "github:sybil-solutions/local-ai-registry#788",
+      "repo": "sybil-solutions/local-ai-registry",
+      "number": 788,
+      "title": "[Bounty Proposal][Docs] Simplified Chinese README (README.zh-CN.md) — $50",
+      "url": "https://github.com/sybil-solutions/local-ai-registry/issues/788",
+      "claim": true,
+      "at": "2026-12-24T03:45:16+00:00",
+      "claim_url": "https://github.com/sybil-solutions/local-ai-registry/issues/788#issuecomment-8019491784",
+      "status": "claimed",
+      "skill_tags": [
+        "bugfix",
+        "docs",
+        "frontend",
+        "translation"
+      ],
+      "retry_count": 0,
+      "bounty_amount_usd": 50.0,
+      "currency": "USD",
+      "source": "github_search",
+      "payout_line": "Payout address (EVM — ETH / BNB / POL / AVAX / USDT / USDC (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base, Avalanche)): `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551`\nPayout address (Tron — USDT-TRC20 / TRX): `TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD`\nPayout address (Solana — SOL / USDT-SPL / USDC-SPL): `EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB`\nPayout address (Solana (additional address) — SOL / USDT-SPL / USDC-SPL): `9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE`\nPayout address (Bitcoin — BTC (native SegWit)): `bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy`\nPayout address (Litecoin — LTC (native SegWit)): `ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs`\nPayout address (Dogecoin — DOGE): `D5WSn58Sv6febiQiMhagz59vitALix7HfD`\nPayment methods: USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
       "fast_claim": true
     }
   ],
