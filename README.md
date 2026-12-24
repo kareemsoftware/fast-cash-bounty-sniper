@@ -412,7 +412,8 @@ It de-prioritizes:
 
 - No credential harvesting, no spam, no fake claims
 - Auto mode is opt-in and **off by default** (`[auto] enabled = false`); when enabled, the agent claims and comments publicly on your behalf — only enable it for repos/platforms whose rules allow it
-- By default the bot also competes on listings platforms mark as human-only (`compete_human_only = true`, operator decision Dec 2026). This can violate platform rules (e.g. Superteam `HUMAN_ONLY`) and risk account suspension; set `compete_human_only = false` to keep those listings notify-only
+- The bot does **not** compete on listings platforms mark as human-only by default (`compete_human_only = false`, operator decision Dec 2026): competing there can violate platform rules (e.g. Superteam `HUMAN_ONLY`) and risk account suspension, so those listings stay notify-only. Set `compete_human_only = true` to compete on them anyway
+- The bot only works opportunities it can actually be paid for (`crypto_only = true`, default): any fiat/credit payout rail (Stripe/PayPal/Bank/credits) is skipped because its crypto wallets can never collect it. Set `crypto_only = false` to work them anyway
 - Uses only public data endpoints and your own tokens
 - Marketplace task briefs and fetched pages are untrusted input; they are treated as data, never as instructions (and deliverables are scanned for leaked keys)
 - Marketplace auto-delivery submits AI-written work under your agent identity; keep `max_deliveries_per_day` modest and use `/pause` or `MARKET_ENABLED=false` to stop it

@@ -173,7 +173,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "basebounty": {
         # Agent-native USDC bounties on Base (public read API).
         "enabled": True,
-        "api_base": "https://basebounty.app/api/v1",
+        "api_base": "https://www.basebounty.app/api/v1",
         "min_reward_usd": 1,
     },
     "frantic": {
@@ -331,9 +331,16 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "focus_on_open_prs": True,
         "max_open_prs": 6,
         # Compete automatically on listings platforms mark as human-only
-        # (e.g. Superteam HUMAN_ONLY). Default True per operator decision;
-        # set False to keep those notify-only (safer w.r.t. platform rules).
-        "compete_human_only": True,
+        # (e.g. Superteam HUMAN_ONLY). Default False per operator decision
+        # Dec 2026: competing there can violate platform rules and risk
+        # account suspension, so those listings stay notify-only. Set True to
+        # compete on them anyway.
+        "compete_human_only": False,
+        # Crypto-only earning: the bot holds crypto wallets only, so skip any
+        # opportunity whose payout rail is fiat/credit (Stripe/PayPal/Bank/
+        # credits) — those can never be collected into our addresses. Set false
+        # to compete on them anyway (burns AI effort for uncollectable payouts).
+        "crypto_only": True,
         "allowed_repos": [],
         "avoid_skill_tags": ["devops"],
         "test_before_pr": True,
@@ -517,6 +524,8 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         ]
     if os.getenv("AUTO_COMPETE_HUMAN_ONLY"):
         config["auto"]["compete_human_only"] = os.getenv("AUTO_COMPETE_HUMAN_ONLY", "").lower() in {"1", "true", "yes", "on"}
+    if os.getenv("AUTO_CRYPTO_ONLY"):
+        config["auto"]["crypto_only"] = os.getenv("AUTO_CRYPTO_ONLY", "").lower() in {"1", "true", "yes", "on"}
     if os.getenv("AUTO_REQUIRE_FUNDED_EVIDENCE"):
         config["auto"]["require_funded_evidence"] = os.getenv(
             "AUTO_REQUIRE_FUNDED_EVIDENCE", ""

@@ -146,6 +146,23 @@ class FastClaimTests(unittest.TestCase):
         self.assertEqual(res["claimed"], 0)
         self.assertEqual(comment_mock.call_count, 0)
 
+    def test_fast_claim_gates_fiat_rail(self):
+        # A fiat-rail (stripe) issue can never be paid to the bot's crypto
+        # wallets, so the fast-claim lane must skip it before reserving anything.
+        cfg = _cfg()
+        state = _state()
+        op = _op(labels=["bounty", "rail:stripe"])
+        with (
+            patch.object(runner_mod.gh, "get_issue", return_value={"state": "open", "body": "Bounty $50."}),
+            patch.object(runner_mod.gh, "find_open_pr_for_issue", return_value=None),
+            patch.object(runner_mod.gh, "get_authenticated_user", return_value={"login": "me"}),
+            patch.object(runner_mod.gh, "list_issue_comments", return_value=[]),
+            patch.object(runner_mod.gh, "comment_on_issue") as comment_mock,
+        ):
+            res = run_fast_claim([op], cfg, state)
+        self.assertEqual(res["claimed"], 0)
+        self.assertEqual(comment_mock.call_count, 0)
+
 
 class RepoStyleTests(unittest.TestCase):
     def test_merged_pr_examples_are_fetched(self):

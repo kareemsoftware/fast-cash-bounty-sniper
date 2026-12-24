@@ -81,7 +81,11 @@ jobs:
           # Optional comma-separated whitelist of repos you trust, e.g. "owner/repo".
           AUTO_ALLOWED_REPOS: ${{ vars.AUTO_ALLOWED_REPOS || '' }}
           # Compete on listings platforms mark as human-only (Superteam HUMAN_ONLY).
-          AUTO_COMPETE_HUMAN_ONLY: ${{ vars.AUTO_COMPETE_HUMAN_ONLY || 'true' }}
+          # Default false: competing there can violate platform rules / risk suspension.
+          AUTO_COMPETE_HUMAN_ONLY: ${{ vars.AUTO_COMPETE_HUMAN_ONLY || 'false' }}
+          # Crypto-only earning: skip opportunities whose payout rail is fiat/credit
+          # (Stripe/PayPal/Bank/credits) the bot's crypto wallets can never collect.
+          AUTO_CRYPTO_ONLY: ${{ vars.AUTO_CRYPTO_ONLY || 'true' }}
           PAYOUT_WALLET: ${{ vars.PAYOUT_WALLET || '0x336B69ce5708b83c388F9d41F1D2fA8CEB409551' }}
           PAYOUT_WALLET_TRON: ${{ vars.PAYOUT_WALLET_TRON || 'TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD' }}
           PAYOUT_WALLET_SOL: ${{ vars.PAYOUT_WALLET_SOL || 'EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB' }}

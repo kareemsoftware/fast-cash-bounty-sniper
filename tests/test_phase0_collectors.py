@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.ai.client import AiClient, ProviderTarget
-from src.auto.runner import monitor_pending_prs, run_automation
+from src.auto.runner import _op_declared_rail, _payout_is_collectable, monitor_pending_prs, run_automation
 from src.collectors.issuehunt import collect_issuehunt_bounties
 from src.collectors.opire import _price_to_usd, collect_opire_bounties
 from src.collectors.superteam import collect_superteam_listings
@@ -297,17 +297,88 @@ class HumanOnlyGuardTests(unittest.TestCase):
     def _client(self):
         return AiClient([ProviderTarget("nvidia", "https://a/v1", "qwen", "k")])
 
-    def test_default_competes_on_human_only(self):
+    def test_default_skips_human_only(self):
+        # compete_human_only defaults to False (Dec 2026 operator decision):
+        # human-only listings stay notify-only to respect platform rules.
         state = StateStore(path=Path("/tmp/unused-state.json"))
         result = run_automation([self._op()], self._cfg(), state, client=self._client())
-        self.assertEqual(result["attempted"], 1)
+        self.assertEqual(result["attempted"], 0)
 
-    def test_guard_blocks_when_disabled(self):
+    def test_competes_when_enabled(self):
         cfg = self._cfg()
-        cfg["auto"]["compete_human_only"] = False
+        cfg["auto"]["compete_human_only"] = True
         state = StateStore(path=Path("/tmp/unused-state.json"))
         result = run_automation([self._op()], cfg, state, client=self._client())
-        self.assertEqual(result["attempted"], 0)
+        self.assertEqual(result["attempted"], 1)
+
+
+class CryptoOnlyRailGateTests(unittest.TestCase):
+    """The crypto_only gate skips payout rails the bot's wallets can never collect."""
+
+    def _op(self, rail=None):
+        labels = ["bounty"]
+        if rail:
+            labels.append(f"rail:{rail}")
+        return Opportunity(
+            id="superteam:crypto-gate",
+            source="superteam",  # funded source -> passes the funding gate
+            title="Fix the parser crash",
+            url="https://earn.superteam.fun/listing/crypto-gate",
+            repo="acme/tool",
+            issue_number=1,
+            score=90,
+            recommended_action="claim_now",
+            labels=labels,
+        )
+
+    def _cfg(self):
+        cfg = load_config("config/config.example.toml")
+        cfg["auto"]["enabled"] = True
+        cfg["app"]["dry_run"] = True
+        cfg["github"]["write_token"] = "ghp_test"
+        return cfg
+
+    def _client(self):
+        return AiClient([ProviderTarget("nvidia", "https://a/v1", "qwen", "k")])
+
+    def _attempted(self, op, cfg=None):
+        state = StateStore(path=Path("/tmp/unused-state.json"))
+        result = run_automation([op], cfg or self._cfg(), state, client=self._client())
+        return result["attempted"]
+
+    def test_fiat_rail_gated_by_default(self):
+        # Stripe/PayPal/Bank rails can never be collected into crypto wallets.
+        self.assertEqual(self._attempted(self._op(rail="stripe")), 0)
+
+    def test_credits_rail_gated_by_default(self):
+        self.assertEqual(self._attempted(self._op(rail="credits")), 0)
+
+    def test_crypto_rail_passes(self):
+        self.assertEqual(self._attempted(self._op(rail="usdc")), 1)
+
+    def test_x402_rail_passes(self):
+        # x402 settles in USDC on Base — a rail the bot CAN collect.
+        self.assertEqual(self._attempted(self._op(rail="x402")), 1)
+
+    def test_unlabeled_rail_fails_open(self):
+        # No rail label = not blocked here; the funding gate decides.
+        self.assertEqual(self._attempted(self._op()), 1)
+
+    def test_crypto_only_disabled_allows_fiat(self):
+        cfg = self._cfg()
+        cfg["auto"]["crypto_only"] = False
+        self.assertEqual(self._attempted(self._op(rail="stripe"), cfg), 1)
+
+    def test_helper_semantics(self):
+        self.assertFalse(_payout_is_collectable(self._op(rail="stripe")))
+        self.assertFalse(_payout_is_collectable(self._op(rail="paypal")))
+        self.assertFalse(_payout_is_collectable(self._op(rail="credits")))
+        self.assertTrue(_payout_is_collectable(self._op(rail="usdc")))
+        self.assertTrue(_payout_is_collectable(self._op(rail="x402")))
+        self.assertTrue(_payout_is_collectable(self._op(rail="solana")))
+        self.assertTrue(_payout_is_collectable(self._op()))  # unlabeled fails open
+        self.assertEqual(_op_declared_rail(self._op(rail="usdc")), "usdc")
+        self.assertIsNone(_op_declared_rail(self._op()))
 
 
 class MonthlyPayoutReportTests(unittest.TestCase):

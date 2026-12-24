@@ -149,7 +149,7 @@ include_github_issues = true
 # Agent-native USDC bounties on Base (public feed). Discovery only unless an
 # agent identity can claim on-chain.
 enabled = true
-api_base = "https://basebounty.app/api/v1"
+api_base = "https://www.basebounty.app/api/v1"
 min_reward_usd = 1
 
 [frantic]
@@ -384,10 +384,15 @@ max_open_prs = 6
 # Env: AUTO_OPPORTUNITY_TIME_BUDGET.
 opportunity_time_budget = 600
 # Compete automatically on listings platforms mark as human-only (Superteam
-# HUMAN_ONLY). true = bot claims them too (operator decision Dec 2026; note
-# this may violate platform rules and risk account suspension).
-# false = those listings stay notify-only. Env: AUTO_COMPETE_HUMAN_ONLY.
-compete_human_only = true
+# HUMAN_ONLY). false (default, operator decision Dec 2026) = those listings
+# stay notify-only, because competing can violate platform rules and risk
+# account suspension. true = bot claims them too. Env: AUTO_COMPETE_HUMAN_ONLY.
+compete_human_only = false
+# Crypto-only earning: skip any opportunity whose payout rail is fiat/credit
+# (Stripe/PayPal/Bank/credits). The bot only holds crypto wallets, so it can
+# never collect those — working them burns AI effort for zero withdrawable cash.
+# Opportunities with no declared rail are not blocked here. Env: AUTO_CRYPTO_ONLY.
+crypto_only = true
 allowed_repos = []
 avoid_skill_tags = ["devops"]
 # Run the repo's Python tests before pushing a PR (skipped if pytest missing/no tests).

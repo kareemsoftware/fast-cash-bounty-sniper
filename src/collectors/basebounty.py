@@ -1,8 +1,9 @@
 """BaseBounty (basebounty.app) — agent-native USDC bounties on Base.
 
-Public read API (no auth): GET https://basebounty.app/api/v1/bounties returns
+Public read API (no auth): GET https://www.basebounty.app/api/v1/bounties returns
 all recent bounties with status, audience (agents/anyone/humans), reward in
 USDC and the worker payout. Only open bounties open to agents are kept.
+(The apex host 308-redirects to www, so we hit www directly.)
 
 Config ([basebounty]): enabled, api_base, min_reward_usd.
 """
@@ -35,7 +36,7 @@ def collect_basebounty_bounties(config: dict[str, Any]) -> list[Opportunity]:
     cfg = config.get("basebounty", {}) if isinstance(config.get("basebounty"), dict) else {}
     if not cfg.get("enabled", True):
         return []
-    api_base = str(cfg.get("api_base") or "https://basebounty.app/api/v1").rstrip("/")
+    api_base = str(cfg.get("api_base") or "https://www.basebounty.app/api/v1").rstrip("/")
     try:
         min_reward = float(cfg.get("min_reward_usd", 1) or 0)
     except (TypeError, ValueError):

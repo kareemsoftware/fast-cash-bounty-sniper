@@ -81,6 +81,43 @@ def _issue_looks_funded(op: Opportunity) -> bool:
     return bool(_AMOUNT_RE.search(haystack))
 
 
+# Payout rails the bot can NEVER receive into its own crypto wallets. The bot is
+# configured with crypto addresses only (payments.addresses: EVM/Tron/Solana/
+# BTC/LTC/DOGE). Fiat rails (Stripe, PayPal, bank transfer) and platform
+# credits/points are physically uncollectable — working on them burns AI effort
+# and an auto-lane slot for zero withdrawable cash. Verified live: jobbi maps
+# Stripe-rail GitHub gigs (e.g. $5,000 microg/GmsCore) into the auto lane.
+_NON_COLLECTABLE_RAILS = {
+    "stripe", "paypal", "bank", "ach", "wire", "sepa",
+    "credit", "credits", "points", "giftcard", "gift_card",
+    "amazon", "cashapp", "venmo", "zelle", "bitcoin_gift",
+}
+
+
+def _op_declared_rail(op: Opportunity) -> str | None:
+    """Return the explicit ``rail:<x>`` payout label on an opportunity, if any."""
+    for label in op.labels or []:
+        low = str(label).lower().strip()
+        if low.startswith("rail:"):
+            return low.split(":", 1)[1].strip()
+    return None
+
+
+def _payout_is_collectable(op: Opportunity) -> bool:
+    """True when the bot can actually receive this opportunity's payout.
+
+    Absolute gate (independent of compete_human_only): the bot only holds crypto
+    wallets, so any explicitly fiat/credit rail is uncollectable. An opportunity
+    with no declared rail is NOT blocked here — the funding gate and scoring
+    handle those, and most real crypto bounties (TaskMarket/Opire/Superteam)
+    carry no ``rail:`` label, so failing open on unlabeled gigs is correct.
+    """
+    rail = _op_declared_rail(op)
+    if rail is None:
+        return True
+    return rail not in _NON_COLLECTABLE_RAILS
+
+
 def _find_action(state: StateStore, op_id: str) -> dict[str, Any] | None:
     for a in state.data.get("auto_actions") or []:
         if a.get("id") == op_id:
@@ -1652,6 +1689,7 @@ def run_automation(
     max_per_day = int(auto_cfg.get("max_claims_per_day", 3))
     min_score = int(auto_cfg.get("min_score_auto", 60))
     compete_human_only = bool(auto_cfg.get("compete_human_only", True))
+    crypto_only = bool(auto_cfg.get("crypto_only", True))
     max_retries = int(auto_cfg.get("max_retries", 2))
     allowed_repos = {str(r).lower() for r in (auto_cfg.get("allowed_repos") or [])}
     risky = set(auto_cfg.get("avoid_skill_tags", ["devops"]))
@@ -1762,6 +1800,12 @@ def run_automation(
     fresh_candidates = []
     for op in opportunities:
         if op.recommended_action != "claim_now":
+            continue
+        # Absolute crypto-only gate: the bot holds crypto wallets only, so any
+        # explicitly fiat/credit payout rail (Stripe/PayPal/Bank/credits) can
+        # never be collected. Independent of compete_human_only — "cannot be
+        # paid to us" is a hard fact, not an operator preference.
+        if crypto_only and not _payout_is_collectable(op):
             continue
         # Operator setting: compete on listings platforms mark human-only
         # (Superteam HUMAN_ONLY) or keep them notify-only. Default: compete.
@@ -1893,11 +1937,16 @@ def run_fast_claim(
     allowed_repos = {str(r).lower() for r in (auto_cfg.get("allowed_repos") or [])}
     risky = set(auto_cfg.get("avoid_skill_tags", ["devops"]))
     require_funded = bool(auto_cfg.get("require_funded_evidence", True))
+    crypto_only = bool(auto_cfg.get("crypto_only", True))
     result["enabled"] = True
     for op in opportunities:
         if result["claimed"] >= max_per_run:
             break
         if not op.issue_number or "/" not in (op.repo or ""):
+            continue
+        # Absolute crypto-only gate (mirrors run_automation): never reserve a
+        # fiat/credit-rail issue the bot can never be paid for.
+        if crypto_only and not _payout_is_collectable(op):
             continue
         if op.recommended_action == "skip" or op.score < min_score:
             continue

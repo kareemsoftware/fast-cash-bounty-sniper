@@ -35,6 +35,8 @@ jobs:
           AUTO_ENABLED: "true"
           AUTO_MAX_CLAIMS_PER_DAY: ${{ vars.AUTO_MAX_CLAIMS_PER_DAY || '3' }}
           AUTO_REQUIRE_FUNDED_EVIDENCE: ${{ vars.AUTO_REQUIRE_FUNDED_EVIDENCE || 'true' }}
+          # Crypto-only: skip fiat/credit payout rails the bot's wallets can never collect.
+          AUTO_CRYPTO_ONLY: ${{ vars.AUTO_CRYPTO_ONLY || 'true' }}
           AUTO_ALLOWED_REPOS: ${{ vars.AUTO_ALLOWED_REPOS || '' }}
           FAST_CLAIM_ENABLED: ${{ vars.FAST_CLAIM_ENABLED || 'true' }}
           FAST_CLAIM_MIN_SCORE: ${{ vars.FAST_CLAIM_MIN_SCORE || '72' }}

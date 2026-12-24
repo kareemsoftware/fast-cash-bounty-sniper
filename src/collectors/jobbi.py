@@ -154,6 +154,10 @@ def collect_jobbi_gigs(config: dict[str, Any]) -> list[Opportunity]:
                 currency=currency,
                 created_at=str(item.get("date_published") or "") or None,
                 updated_at=str(item.get("date_modified") or "") or None,
+                # Mirror the non-GitHub path: fiat rails need a human to collect.
+                # (The runner's crypto_only rail gate is the primary defence; this
+                # keeps the flag honest for when that gate is disabled.)
+                human_required=rail in {"stripe", "paypal", "bank"},
                 body_excerpt=body,
                 market_slug="jobbi",
                 market_task_id=str(item.get("id") or ""),

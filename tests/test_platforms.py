@@ -117,6 +117,11 @@ class JobbiTests(unittest.TestCase):
         self.assertEqual(op.issue_number, 12)
         self.assertEqual(op.bounty_amount_usd, 90)
         self.assertIn("board:issuehunt", op.labels)
+        # A fiat (stripe) rail on a GitHub-mapped gig must be flagged human_required
+        # and carry its rail label, so the runner's crypto_only gate keeps it out
+        # of the bot's auto lane (it can never be paid to a crypto wallet).
+        self.assertIn("rail:stripe", op.labels)
+        self.assertTrue(op.human_required)
 
     def test_min_reward_gate_can_be_lowered_for_x402_gigs(self):
         cfg = _cfg()
