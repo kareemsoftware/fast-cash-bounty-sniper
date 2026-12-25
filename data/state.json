@@ -1,8 +1,8 @@
 {
   "version": 1,
   "created_at": "2026-12-21T21:49:26+00:00",
-  "updated_at": "2026-12-25T16:09:16+00:00",
-  "last_run_at": "2026-12-25T16:09:16+00:00",
+  "updated_at": "2026-12-25T16:45:09+00:00",
+  "last_run_at": "2026-12-25T16:45:09+00:00",
   "seen": {
     "github:arakoodev/EdgeChains#290": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
@@ -12192,6 +12192,11 @@
       "notified_at": "2026-12-25T16:09:16+00:00",
       "score": 71,
       "url": "https://moltjobs.io/open-jobs/18ced14e-9afc-42a7-9ce1-d4426b836491"
+    },
+    "github:jhipster/prettier-java#1193": {
+      "notified_at": "2026-12-25T16:45:09+00:00",
+      "score": 79,
+      "url": "https://github.com/jhipster/prettier-java/issues/1193"
     }
   },
   "runs": [
@@ -13546,6 +13551,18 @@
       "arbitrage_boosted": 26,
       "new_platforms": 0,
       "spawner_drafts": 0
+    },
+    {
+      "started_at": "2026-12-25T16:44:58+00:00",
+      "finished_at": "2026-12-25T16:45:09+00:00",
+      "fetched_total": 155,
+      "merged_total": 155,
+      "new_count": 0,
+      "notifiable_count": 0,
+      "notified_count": 0,
+      "top_score": 79,
+      "dry_run": false,
+      "fast_claimed": 1
     }
   ],
   "auto_actions": [
@@ -13893,6 +13910,28 @@
       ],
       "retry_count": 0,
       "bounty_amount_usd": 75.0,
+      "currency": "USD",
+      "source": "github_search",
+      "payout_line": "Payout address (EVM — ETH / BNB / POL / AVAX / USDT / USDC (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base, Avalanche)): `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551`\nPayout address (Tron — USDT-TRC20 / TRX): `TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD`\nPayout address (Solana — SOL / USDT-SPL / USDC-SPL): `EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB`\nPayout address (Solana (additional address) — SOL / USDT-SPL / USDC-SPL): `9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE`\nPayout address (Bitcoin — BTC (native SegWit)): `bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy`\nPayout address (Litecoin — LTC (native SegWit)): `ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs`\nPayout address (Dogecoin — DOGE): `D5WSn58Sv6febiQiMhagz59vitALix7HfD`\nPayment methods: USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
+      "fast_claim": true
+    },
+    {
+      "id": "github:jhipster/prettier-java#1193",
+      "repo": "jhipster/prettier-java",
+      "number": 1193,
+      "title": "Asking: would an Indonesian (Bahasa Indonesia) README + CONTRIBUTING be eligible for a $100 bounty?",
+      "url": "https://github.com/jhipster/prettier-java/issues/1193",
+      "claim": true,
+      "at": "2026-12-25T16:45:09+00:00",
+      "claim_url": "https://github.com/jhipster/prettier-java/issues/1193#issuecomment-8071439917",
+      "status": "claimed",
+      "skill_tags": [
+        "bugfix",
+        "docs",
+        "frontend"
+      ],
+      "retry_count": 0,
+      "bounty_amount_usd": 100.0,
       "currency": "USD",
       "source": "github_search",
       "payout_line": "Payout address (EVM — ETH / BNB / POL / AVAX / USDT / USDC (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base, Avalanche)): `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551`\nPayout address (Tron — USDT-TRC20 / TRX): `TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD`\nPayout address (Solana — SOL / USDT-SPL / USDC-SPL): `EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB`\nPayout address (Solana (additional address) — SOL / USDT-SPL / USDC-SPL): `9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE`\nPayout address (Bitcoin — BTC (native SegWit)): `bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy`\nPayout address (Litecoin — LTC (native SegWit)): `ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs`\nPayout address (Dogecoin — DOGE): `D5WSn58Sv6febiQiMhagz59vitALix7HfD`\nPayment methods: USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
