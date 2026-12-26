@@ -1,8 +1,8 @@
 {
   "version": 1,
   "created_at": "2026-12-21T21:49:26+00:00",
-  "updated_at": "2026-12-26T01:45:30+00:00",
-  "last_run_at": "2026-12-26T01:45:30+00:00",
+  "updated_at": "2026-12-26T07:50:35+00:00",
+  "last_run_at": "2026-12-26T07:50:35+00:00",
   "seen": {
     "github:arakoodev/EdgeChains#290": {
       "first_seen_at": "2026-12-21T21:49:29+00:00",
@@ -12469,6 +12469,11 @@
       "notified_at": "2026-12-26T01:45:30+00:00",
       "score": 83,
       "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4565"
+    },
+    "github:mautic/user-documentation#1346": {
+      "notified_at": "2026-12-26T07:50:35+00:00",
+      "score": 83,
+      "url": "https://github.com/mautic/user-documentation/issues/1346"
     }
   },
   "runs": [
@@ -13902,6 +13907,18 @@
       "top_score": 83,
       "dry_run": false,
       "fast_claimed": 1
+    },
+    {
+      "started_at": "2026-12-26T07:50:24+00:00",
+      "finished_at": "2026-12-26T07:50:35+00:00",
+      "fetched_total": 157,
+      "merged_total": 157,
+      "new_count": 0,
+      "notifiable_count": 0,
+      "notified_count": 0,
+      "top_score": 83,
+      "dry_run": false,
+      "fast_claimed": 1
     }
   ],
   "auto_actions": [
@@ -14293,6 +14310,28 @@
       ],
       "retry_count": 0,
       "bounty_amount_usd": 100.0,
+      "currency": "USD",
+      "source": "github_search",
+      "payout_line": "Payout address (EVM — ETH / BNB / POL / AVAX / USDT / USDC (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base, Avalanche)): `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551`\nPayout address (Tron — USDT-TRC20 / TRX): `TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD`\nPayout address (Solana — SOL / USDT-SPL / USDC-SPL): `EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB`\nPayout address (Solana (additional address) — SOL / USDT-SPL / USDC-SPL): `9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE`\nPayout address (Bitcoin — BTC (native SegWit)): `bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy`\nPayout address (Litecoin — LTC (native SegWit)): `ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs`\nPayout address (Dogecoin — DOGE): `D5WSn58Sv6febiQiMhagz59vitALix7HfD`\nPayment methods: USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
+      "fast_claim": true
+    },
+    {
+      "id": "github:mautic/user-documentation#1346",
+      "repo": "mautic/user-documentation",
+      "number": 1346,
+      "title": "[Bounty proposal] Beginner guide: Mautic in 30 minutes — contacts, segment, first email (+ video) — $90",
+      "url": "https://github.com/mautic/user-documentation/issues/1346",
+      "claim": true,
+      "at": "2026-12-26T07:50:35+00:00",
+      "claim_url": "https://github.com/mautic/user-documentation/issues/1346#issuecomment-8088006641",
+      "status": "claimed",
+      "skill_tags": [
+        "docs",
+        "frontend",
+        "python"
+      ],
+      "retry_count": 0,
+      "bounty_amount_usd": 90.0,
       "currency": "USD",
       "source": "github_search",
       "payout_line": "Payout address (EVM — ETH / BNB / POL / AVAX / USDT / USDC (Ethereum, BNB Chain, Polygon, Arbitrum, Optimism, Base, Avalanche)): `0x336B69ce5708b83c388F9d41F1D2fA8CEB409551`\nPayout address (Tron — USDT-TRC20 / TRX): `TJFZHE9rSEiQUaRsf5FZunTBwRR43zd1dD`\nPayout address (Solana — SOL / USDT-SPL / USDC-SPL): `EajUGksk88WdzqhWrswBWcvaavzA6tNJxqC94CuWFPSB`\nPayout address (Solana (additional address) — SOL / USDT-SPL / USDC-SPL): `9E82K2kfMSuJ6jD9jCpbc6GxvPMFkYuCbpoVe6B8WgJE`\nPayout address (Bitcoin — BTC (native SegWit)): `bc1qx4558k6xmhcxadwvq083cn4g89t83vhpjj2fuy`\nPayout address (Litecoin — LTC (native SegWit)): `ltc1qrcpggcjn0yy9ez0dl4668qppjv6v3n2ft48rzs`\nPayout address (Dogecoin — DOGE): `D5WSn58Sv6febiQiMhagz59vitALix7HfD`\nPayment methods: USDT (TRC20/ERC20/BEP20/Polygon/Arbitrum/Optimism/Base/Avalanche/Solana) · USDC · ETH · BNB · POL · AVAX · BTC · LTC · DOGE · SOL · TRX",
